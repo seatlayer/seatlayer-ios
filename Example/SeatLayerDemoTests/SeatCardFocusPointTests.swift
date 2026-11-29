@@ -110,8 +110,14 @@ final class SeatCardFocusPointTests: XCTestCase {
     private func settle() async throws {
         for _ in 0..<6 {
             try await Task.sleep(nanoseconds: 50_000_000)
-            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+            turnRunLoop()
         }
+    }
+
+    /// One short run-loop turn, so SwiftUI lays out what the last change
+    /// asked for. Not callable from an async context under Swift 6.
+    private func turnRunLoop() {
+        RunLoop.current.run(until: Date().addingTimeInterval(0.02))
     }
 
     /// Whether the map shows through at `point`: white, not under the veil.
