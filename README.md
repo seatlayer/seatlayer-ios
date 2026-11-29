@@ -191,6 +191,8 @@ SeatLayerSeasonPicker(
 - For a Season, the hold belongs to the buyer access session that placed it.
   To open it again, give the page that same session's token while it is
   still valid: a new session made for the same buyer does not see the hold.
+  The Season then opens with nothing held, and `errors` gets `.bridge` with
+  code `season_operation_not_found`.
 - With `themeMode: .auto` the page follows the app between light and dark
   without a reload.
 
