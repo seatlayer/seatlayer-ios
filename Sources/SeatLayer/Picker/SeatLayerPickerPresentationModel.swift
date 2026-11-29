@@ -400,7 +400,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         defer { actionInFlight = false }
         do {
             _ = try await controller.deselectObjects([pending.label])
-            if let identity = identity(of: pending) { answered.insert(identity) }
+            settleDeselected(pending)
             setPendingSeat(nextPending(in: controller.snapshot))
             return true
         } catch let error as SeatLayerError {
@@ -422,7 +422,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         defer { actionInFlight = false }
         do {
             _ = try await controller.deselectObjects([table.label])
-            if let identity = identity(of: table) { answered.insert(identity) }
+            settleDeselected(table)
             pendingTable = nextTable(in: controller.snapshot)
             return true
         } catch let error as SeatLayerError {
@@ -854,6 +854,19 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
 
     private func identity(of seat: SelectedSeat) -> String? {
         SeatLayerPickerProjections.seatIdentity(seat)
+    }
+
+    /// Marks a seat Cancel just deselected as answered only while the snapshot
+    /// in hand still lists it, so that stale snapshot does not ask about it
+    /// again. The reply to the deselection can carry the snapshot that drops
+    /// the seat, and `apply` has then already pruned `answered`; marking it
+    /// after that would outlive the removal, and the next tap on the same seat
+    /// would read as answered and join the cart with no card.
+    private func settleDeselected(_ seat: SelectedSeat) {
+        guard let identity = identity(of: seat),
+              controller.snapshot?.selection.contains(where: { self.identity(of: $0) == identity }) == true
+        else { return }
+        answered.insert(identity)
     }
 
     private func setPendingSeat(_ next: SelectedSeat?) {

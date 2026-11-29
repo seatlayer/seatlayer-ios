@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1
+
+- **A seat tapped again after Cancel asks again.** When the runtime's reply
+  to Cancel carried the snapshot that dropped the seat, the next tap on that
+  seat added it to the cart with no card. The same held for a party table and
+  its guests prompt. Now the tap opens the card (or the guests prompt), and
+  the seat stays out of the cart until the buyer answers.
+
 ## 0.6.0
 
 **The map: 1.0.9 to 1.2.0**

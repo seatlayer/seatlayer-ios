@@ -549,6 +549,66 @@ final class PickerPresentationTests: XCTestCase {
         XCTAssertEqual(presentation.cardIntent, .add)
     }
 
+    /// Cancel's reply carries the snapshot that drops the seat, so that
+    /// snapshot is applied before `cancelPending()` resumes. Tapping the same
+    /// seat again is a new question: it asks again and stays out of the cart.
+    func testATapAfterCancelAsksAgainWhenTheReplyCarriedTheRemoval() async throws {
+        let transport = PresentationTransportSpy(responses: [
+            "picker.deselectObjects": ["snapshot": snapshot(revision: 2, labels: [])],
+        ])
+        let controller = readyController(transport: transport, commands: ["picker.deselectObjects"])
+        let presentation = SeatLayerPickerPresentationModel(controller: controller)
+
+        controller.accept(snapshot: snapshot(revision: 1, labels: ["A-1"]))
+        XCTAssertEqual(presentation.pendingSeat?.label, "A-1")
+        let cancelled = await presentation.cancelPending()
+        XCTAssertTrue(cancelled)
+        XCTAssertNil(presentation.pendingSeat)
+
+        controller.accept(snapshot: snapshot(revision: 3, labels: ["A-1"]))
+        XCTAssertEqual(presentation.pendingSeat?.label, "A-1")
+        XCTAssertTrue(presentation.confirmedCartLines.isEmpty)
+        XCTAssertEqual(presentation.confirmedTicketCount, 0)
+    }
+
+    /// The same for a party table: a tap after Cancel asks for its guests again.
+    func testATapAfterCancellingATableAsksForItsGuestsAgain() async throws {
+        let transport = PresentationTransportSpy(responses: [
+            "picker.deselectObjects": ["snapshot": snapshot(revision: 2, labels: [])],
+        ])
+        let controller = readyController(transport: transport, commands: ["picker.deselectObjects"])
+        let presentation = SeatLayerPickerPresentationModel(controller: controller)
+
+        controller.accept(snapshot: snapshot(revision: 1, labels: ["T2"], variableTable: true))
+        XCTAssertEqual(presentation.pendingTable?.label, "T2")
+        let cancelled = await presentation.cancelTable()
+        XCTAssertTrue(cancelled)
+        XCTAssertNil(presentation.pendingTable)
+
+        controller.accept(snapshot: snapshot(revision: 3, labels: ["T2"], variableTable: true))
+        XCTAssertEqual(presentation.pendingTable?.label, "T2")
+        XCTAssertTrue(presentation.confirmedCartLines.isEmpty)
+    }
+
+    /// With no snapshot in the reply, the seat Cancel took is still in the
+    /// snapshot in hand until the runtime's next one, and no card asks about
+    /// it in between.
+    func testCancelDoesNotAskAgainWhileTheOldSnapshotStillListsTheSeat() async throws {
+        let transport = PresentationTransportSpy()
+        let controller = readyController(transport: transport, commands: ["picker.deselectObjects"])
+        let presentation = SeatLayerPickerPresentationModel(controller: controller)
+
+        controller.accept(snapshot: snapshot(revision: 1, labels: ["A-1"]))
+        let cancelled = await presentation.cancelPending()
+        XCTAssertTrue(cancelled)
+        XCTAssertEqual(controller.snapshot?.selection.map(\.label), ["A-1"])
+        XCTAssertNil(presentation.pendingSeat)
+
+        controller.accept(snapshot: snapshot(revision: 2, labels: []))
+        controller.accept(snapshot: snapshot(revision: 3, labels: ["A-1"]))
+        XCTAssertEqual(presentation.pendingSeat?.label, "A-1")
+    }
+
     func testACandidateTheBuyerHasNotAgreedToIsNotCounted() throws {
         let transport = PresentationTransportSpy()
         let controller = readyController(transport: transport, commands: [])
