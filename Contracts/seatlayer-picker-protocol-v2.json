@@ -34,6 +34,7 @@
     "accessibility-focus-v1",
     "section-access-counts-v1",
     "connection-state-v1",
+    "seat-focus-point-v1",
     "seat-screen-point-v1",
     "category-availability-v1"
   ],
@@ -87,7 +88,8 @@
   "requiredEvents": [],
   "usedEvents": [
     "picker.snapshot",
-    "seat.retap"
+    "seat.retap",
+    "picker.focusPoint"
   ],
   "optionalEvents": [
     "seatView.changed",

@@ -511,6 +511,11 @@ public final class SeatLayerView: UIView {
                 delegate?.seatLayerView(self, didRetapSeat: seat)
             }
 
+        case seatLayerFocusPointEvent:
+            if bridgeProfile.isPicker {
+                pickerController?.accept(focusPoint: payload, owner: runtimeOwner)
+            }
+
         case "deck.tap":
             if let floorId = payload?["floorId"]?.stringValue {
                 delegate?.seatLayerView(self, didTapFloor: floorId)

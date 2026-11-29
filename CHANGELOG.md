@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+**The seat card names its seat, and the clear circle stays on it**
+
+- The seat card now sends `picker.setSelectionFocus` when it opens and clears
+  it when it closes, as the Android, React Native and Flutter pickers do. The
+  runtime rings the seat the card asks about and pales its neighbours.
+- With a page that names `seat-focus-point-v1`, the page reports where that
+  seat is on every camera frame (`picker.focusPoint`), and the clear circle
+  in the glass behind the card is drawn there. It was placed from the last
+  snapshot plus the card's own pans, so a move the page made by itself, such
+  as keeping the seat above the card after a resize, left it off the seat.
+  The Remove card gets its circle the same way. An older page places it as
+  before.
+
 **A phone held sideways**
 
 - The picker keeps the phone layout on a phone held sideways. The wide
