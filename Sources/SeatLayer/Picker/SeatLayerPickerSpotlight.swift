@@ -24,6 +24,15 @@ struct SeatLayerPickerSpotlight: View {
     /// seat's reported point is where it sat before the lift. Without this the
     /// hole lands a whole lift band away from the seat.
     let anchorDy: Double
+    /// The runtime's own reports of where the seat is, every camera frame.
+    ///
+    /// The page moves its map on its own — a re-frame after a resize or new
+    /// insets, a glide still under way — and publishes no snapshot for it, so
+    /// `seatPoint` plus `anchorDy` can only be where the seat was. A reported
+    /// point is where it is, and the hole follows it once one has arrived.
+    @ObservedObject var focus: SeatLayerPickerFocusPoint
+    /// The seat the card is asking about.
+    let seatId: String
     /// The host's own scrim colour, where it named one.
     let tint: Color?
     let onPress: () -> Void
@@ -48,8 +57,8 @@ struct SeatLayerPickerSpotlight: View {
 
     @ViewBuilder
     private func mask(in size: CGSize) -> some View {
-        if let seatPoint {
-            let centre = CGPoint(x: seatPoint.x, y: seatPoint.y + anchorDy)
+        if let centre = focus.point(for: seatId)
+            ?? seatPoint.map({ CGPoint(x: $0.x, y: $0.y + anchorDy) }) {
             let clear = SeatLayerPickerSizeTokens.confirmScrimClearRadius
             let feather = SeatLayerPickerSizeTokens.confirmScrimFeatherRadius
             RadialGradient(

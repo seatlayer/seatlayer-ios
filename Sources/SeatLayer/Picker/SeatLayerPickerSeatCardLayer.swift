@@ -53,6 +53,8 @@ public struct SeatLayerPickerSeatCardLayer: View {
                     SeatLayerPickerSpotlight(
                         seatPoint: seatPoint(for: subject.seat),
                         anchorDy: lift.anchorDy,
+                        focus: controller.focusPoint,
+                        seatId: subject.seat.id,
                         tint: slots.scrim,
                         // Tapping the glass gives the seat back. On this
                         // platform the map behind a decision is inert, so the
@@ -76,11 +78,13 @@ public struct SeatLayerPickerSeatCardLayer: View {
                 cardHeight = height
             }
             .onChange(of: subject?.seat.id) { seatId in
+                focus(seatId)
                 // The question is over: the map goes back where the buyer had
                 // it, at a fixed resting place and only if they have not moved
                 // it themselves since.
                 if seatId == nil { lift.release() }
             }
+            .onAppear { if let seatId = subject?.seat.id { focus(seatId) } }
         }
         .animation(
             seatLayerPickerAnimation(.cardEnter, reduceMotion: reduceMotion, curve: .spring),
@@ -185,6 +189,16 @@ public struct SeatLayerPickerSeatCardLayer: View {
               let x = point.x,
               let y = point.y else { return nil }
         return CGPoint(x: x, y: y)
+    }
+
+    /// Name the card's seat to the runtime, or clear it when the card goes.
+    ///
+    /// The runtime rings that seat and pales its neighbours, and on a runtime
+    /// with `seat-focus-point-v1` reports where it is on every camera frame
+    /// for the glass to follow.
+    private func focus(_ seatId: String?) {
+        if let seatId { controller.focusPoint.focus(seatId) }
+        Task { await controller.setSelectionFocus(seatId) }
     }
 
     private func dismissByPress(_ subject: SeatLayerPickerCardSubject) {
