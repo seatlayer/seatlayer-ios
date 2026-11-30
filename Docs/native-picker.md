@@ -186,7 +186,7 @@ the single renderer instance. Builder execution is fail-safe: an absent or
 throwing builder renders `defaultContent` rather than a blank or partially
 owned buyer surface.
 
-The canonical 25 parts are:
+The canonical 28 parts are:
 
 | Part | Default component |
 | --- | --- |
@@ -215,6 +215,9 @@ The canonical 25 parts are:
 | `loading` | `SeatLayerPickerLoadingView` |
 | `error` | `SeatLayerPickerErrorView` |
 | `empty` | `SeatLayerPickerEmptyView` |
+| `accessPanel` | `SeatLayerPickerAccessPanel` |
+| `bookedOverlay` | `SeatLayerPickerBookedOverlay` |
+| `toast` | `SeatLayerPickerToastBand` |
 
 `SeatLayerPickerAttribution` and `SeatLayerPickerTestModeIndicator` are truth
 components and intentionally are not builder points. The ready picker always
@@ -226,12 +229,12 @@ renders nothing when runtime branding says it is not required.
 
 `SeatLayerPickerStrings` resolves an exact BCP-47 locale, then its base
 language, then English. It ships the same 43 canonical locale dictionaries as
-Flutter and React Native. Host overrides use stable key names:
+Flutter and React Native. Host overrides are keyed by `SeatLayerPickerStringKey`:
 
 ```swift
 let strings = SeatLayerPickerStrings(
     overrides: [
-        SeatLayerPickerStringKey.continueWord.rawValue: "Review order"
+        .continueWord: "Review order"
     ],
     localeIdentifier: "fr-FR"
 )
