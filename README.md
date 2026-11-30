@@ -276,7 +276,7 @@ let options = SeatLayerPickerOptions(
 )
 let strings = SeatLayerPickerStrings(
     overrides: [
-        SeatLayerPickerStringKey.continueWord.rawValue: "Review order"
+        .continueWord: "Review order"
     ],
     localeIdentifier: "fr-FR"
 )
@@ -416,9 +416,12 @@ is composed from the same public surface.
 | `loading` | `SeatLayerPickerLoadingView` | Pre-ready progress |
 | `error` | `SeatLayerPickerErrorView` | Retryable and fatal failures |
 | `empty` | `SeatLayerPickerEmptyView` | Empty, sold-out, sales-closed truth |
+| `accessPanel` | `SeatLayerPickerAccessPanel` | Expired or unavailable access, with its one action |
+| `bookedOverlay` | `SeatLayerPickerBookedOverlay` | "You're all set" once a hand-off is booked |
+| `toast` | `SeatLayerPickerToastBand` | Short notices on the map, with their action |
 
 `SeatLayerPickerTestModeIndicator` and `SeatLayerPickerAttribution` are public
-truth components outside the 25 replaceable parts. The attribution uses the
+truth components outside the 28 replaceable parts. The attribution uses the
 shared three-bar mark and occupies the safe bottom-right location when the API
 requires it; when the API disables it, the adjacent controls reclaim that
 space.
