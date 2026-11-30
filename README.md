@@ -6,8 +6,8 @@
 [![iOS](https://img.shields.io/badge/iOS-%E2%89%A515-000000.svg)](https://developer.apple.com/ios/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-111827.svg)](LICENSE)
 
-> **Latest release: 0.5.1.** Add it with Swift Package Manager from this
-> repository's `v0.5.1` tag.
+> **Latest release: 0.6.0.** Add it with Swift Package Manager from this
+> repository's `v0.6.0` tag.
 
 The official SeatLayer iOS seat map SDK for Swift and SwiftUI adds an
 interactive seating chart and a ready-made native seat picker to ticketing apps.
@@ -61,7 +61,7 @@ Or declare it explicitly in a manifest:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/seatlayer/seatlayer-ios.git", from: "0.5.1")
+    .package(url: "https://github.com/seatlayer/seatlayer-ios.git", from: "0.6.0")
 ]
 ```
 
@@ -191,6 +191,8 @@ SeatLayerSeasonPicker(
 - For a Season, the hold belongs to the buyer access session that placed it.
   To open it again, give the page that same session's token while it is
   still valid: a new session made for the same buyer does not see the hold.
+  The Season then opens with nothing held, and `errors` gets `.bridge` with
+  code `season_operation_not_found`.
 - With `themeMode: .auto` the page follows the app between light and dark
   without a reload.
 
