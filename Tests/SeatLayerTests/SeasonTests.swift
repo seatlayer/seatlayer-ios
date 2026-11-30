@@ -339,7 +339,7 @@ final class SeasonTests: XCTestCase {
         capabilities: [String] = ["season-surface-v1", "season-app-shell-v1", "connection-state-v1"]
     ) -> BundleInfo {
         BundleInfo([
-            "bundle": "1.2.0",
+            "bundle": "1.2.1",
             "protocol": ["min": 1, "max": 2],
             "capabilities": .array(capabilities.map(JSONValue.string)),
             "commands": ["season.requestClose", "season.setThemeMode", "season.setViewportInsets"],

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.6.1
+
+**The map: 1.2.0 to 1.2.1**
+
+Views load `https://cdn.seatlayer.io/seatlayer-js@1.2.1/mobile.html`.
+
+- A Season or a run with one date no longer speaks of every date: the
+  lines that say the same seats are held for every date, or count the
+  dates, are hidden.
+
+**A seat tapped again after Cancel**
+
+- **A seat tapped again after Cancel asks again.** When the runtime's reply
+  to Cancel carried the snapshot that dropped the seat, the next tap on that
+  seat added it to the cart with no card. The same held for a party table and
+  its guests prompt. Now the tap opens the card (or the guests prompt), and
+  the seat stays out of the cart until the buyer answers.
+
 ## 0.6.0
 
 **The map: 1.0.9 to 1.2.0**
