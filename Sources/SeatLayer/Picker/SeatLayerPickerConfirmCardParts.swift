@@ -394,13 +394,14 @@ struct SeatLayerPickerConfidenceTeaser: View {
             style: .continuous
         ))
         .overlay {
-            RoundedRectangle(
+            // The divider is see-through, so the accent is laid over it rather
+            // than mixed with it.
+            let edge = RoundedRectangle(
                 cornerRadius: SeatLayerPickerSizeTokens.confidenceTeaserRadius,
                 style: .continuous
-            ).stroke(
-                seatLayerPickerBlend(palette.accent, 0.35, over: palette.divider),
-                lineWidth: 1
             )
+            edge.stroke(palette.divider, lineWidth: 1)
+            edge.stroke(palette.accent.opacity(0.35), lineWidth: 1)
         }
     }
 }

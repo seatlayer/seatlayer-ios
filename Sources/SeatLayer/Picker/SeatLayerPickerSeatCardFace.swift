@@ -217,7 +217,7 @@ struct SeatLayerPickerCardAction: View {
             HStack(spacing: SeatLayerPickerSizeTokens.confirm3dGap) {
                 Image(systemName: symbol)
                     .seatLayerPickerFont(
-                        size: SeatLayerPickerSizeTokens.confirmActionIconSize,
+                        size: SeatLayerPickerSizeTokens.confirmActionIconSize * glyphScale,
                         weight: .semibold
                     )
                 if let label {
@@ -239,6 +239,16 @@ struct SeatLayerPickerCardAction: View {
         .buttonStyle(.plain)
         .disabled(action == nil)
         .accessibilityLabel(name)
+    }
+
+    /// The size is that of the box a glyph is drawn in. A cross fills the box
+    /// where the others leave air, and an eye is wider than it is tall.
+    private var glyphScale: Double {
+        switch symbol {
+        case "xmark": return 0.8
+        case "eye": return 0.85
+        default: return 1
+        }
     }
 
     private var ink: Color {
