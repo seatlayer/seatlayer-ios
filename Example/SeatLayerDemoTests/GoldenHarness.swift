@@ -6,6 +6,8 @@ import XCTest
 /// Fixed phone canvas every chrome golden is rendered on.
 enum GoldenCanvas {
     static let size = CGSize(width: 390, height: 844)
+    /// A tablet held sideways, for what only the wide layout draws.
+    static let tablet = CGSize(width: 1180, height: 820)
     static let scale: CGFloat = 2
     /// Rendering is not bit-identical across simulator runtimes, so a golden
     /// fails on a visible change rather than on font rasterisation noise.
@@ -23,14 +25,17 @@ enum GoldenCanvas {
 @available(iOS 16.0, *)
 @MainActor
 enum GoldenRenderer {
-    /// Renders `view` on the phone canvas in one colour scheme.
+    /// Renders `view` on a canvas, the phone's unless told otherwise, in one
+    /// colour scheme. `settle` is how long the view may take to come to rest.
     ///
     /// A hosting controller inside a real window is what performs the layout
     /// pass: the chrome contains lazy stacks and UIKit-backed form surfaces,
     /// and `ImageRenderer` leaves both of those blank.
     static func image<Content: View>(
         of view: Content,
-        colorScheme: ColorScheme
+        colorScheme: ColorScheme,
+        size: CGSize = GoldenCanvas.size,
+        settle: TimeInterval = 0.1
     ) -> UIImage? {
         // Arrival motion is skipped rather than played: a surface still
         // moving when the shutter opens records differently every time.
@@ -43,7 +48,7 @@ enum GoldenRenderer {
         .environment(\.colorScheme, colorScheme)
 
         let controller = UIHostingController(rootView: host)
-        controller.view.frame = CGRect(origin: .zero, size: GoldenCanvas.size)
+        controller.view.frame = CGRect(origin: .zero, size: size)
         controller.view.backgroundColor = colorScheme == .dark ? .black : .white
 
         let window: UIWindow
@@ -51,9 +56,9 @@ enum GoldenRenderer {
             .compactMap({ $0 as? UIWindowScene })
             .first {
             window = UIWindow(windowScene: scene)
-            window.frame = CGRect(origin: .zero, size: GoldenCanvas.size)
+            window.frame = CGRect(origin: .zero, size: size)
         } else {
-            window = UIWindow(frame: CGRect(origin: .zero, size: GoldenCanvas.size))
+            window = UIWindow(frame: CGRect(origin: .zero, size: size))
         }
         window.overrideUserInterfaceStyle = colorScheme == .dark ? .dark : .light
         window.rootViewController = controller
@@ -61,13 +66,13 @@ enum GoldenRenderer {
         window.makeKeyAndVisible()
         window.layoutIfNeeded()
         // One run-loop turn lets lazy content and async layout settle.
-        RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        RunLoop.current.run(until: Date().addingTimeInterval(settle))
         window.layoutIfNeeded()
 
         let format = UIGraphicsImageRendererFormat.preferred()
         format.scale = GoldenCanvas.scale
         format.opaque = true
-        let image = UIGraphicsImageRenderer(size: GoldenCanvas.size, format: format).image { _ in
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
         window.isHidden = true
@@ -130,13 +135,15 @@ func assertGolden<Content: View>(
     colorScheme: ColorScheme,
     _ view: Content,
     allowedDifferingFraction: Double = GoldenCanvas.allowedDifferingFraction,
+    size: CGSize = GoldenCanvas.size,
+    settle: TimeInterval = 0.1,
     file: StaticString = #filePath,
     line: UInt = #line
 ) throws {
     let suffix = colorScheme == .dark ? "dark" : "light"
     let key = "\(name)-\(suffix)"
     let rendered = try XCTUnwrap(
-        GoldenRenderer.image(of: view, colorScheme: colorScheme),
+        GoldenRenderer.image(of: view, colorScheme: colorScheme, size: size, settle: settle),
         "\(key) did not render",
         file: file,
         line: line
