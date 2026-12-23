@@ -17,6 +17,9 @@ public struct SeatLayerPickerFloorStrip: View {
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.seatLayerPickerWideLayout) private var pickerWide
+    /// How wide the levels are together, once they have been laid out.
+    @State private var levelsWidth: CGFloat?
     private let compact: Bool
     private let onFloorInfo: (@MainActor () -> Void)?
 
@@ -49,7 +52,7 @@ public struct SeatLayerPickerFloorStrip: View {
     public var body: some View {
         let snapshot = controller.snapshot
         let floors = snapshot?.map.floors ?? []
-        let palette = seatLayerPickerMapChromePalette(
+        let palette = resolveSeatLayerPickerPalette(
             style: style,
             colorScheme: colorScheme,
             snapshot: snapshot
@@ -97,6 +100,14 @@ public struct SeatLayerPickerFloorStrip: View {
                 }
                 .padding(.horizontal, SeatLayerPickerSizeTokens.floorRailPadding)
                 .frame(height: track + reach * 2)
+                .background {
+                    GeometryReader { geometry in
+                        Color.clear.preference(
+                            key: SeatLayerPickerLevelsWidthKey.self,
+                            value: geometry.size.width
+                        )
+                    }
+                }
             }
             // The level being drawn is always in view: a venue with more
             // levels than the track shows scrolls to it when it changes.
@@ -104,22 +115,30 @@ public struct SeatLayerPickerFloorStrip: View {
             .onChange(of: chosen) { reveal($0, with: scroller, animated: true) }
             }
             .frame(height: track + reach * 2)
-            .fixedSize(horizontal: true, vertical: false)
-            .background {
-                Capsule()
-                    .fill(palette.surface.opacity(0.92))
-                    .overlay { Capsule().stroke(palette.divider, lineWidth: 1) }
-                    .frame(height: track)
+            // On the map the pill is as wide as its levels. In a panel it is
+            // never wider than the panel, and scrolls.
+            .fixedSize(horizontal: compact, vertical: false)
+            .frame(maxWidth: compact ? nil : levelsWidth)
+            .onPreferenceChange(SeatLayerPickerLevelsWidthKey.self) { width in
+                if width > 0, width != levelsWidth { levelsWidth = width }
             }
             // Drawn as the track alone; the band around it is for presses.
             .mask { Capsule().frame(height: track) }
-            .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
+            .background {
+                Color.clear
+                    .frame(height: track)
+                    .seatLayerPickerMapPlate(palette, shape: Capsule())
+            }
             .padding(.vertical, -reach)
             .dynamicTypeSize(...seatLayerPickerRailTypeCeiling)
             // tokens.json gap: the rail wants a group name of its own
             // ("floors"); there is no string key for one.
             .accessibilityElement(children: .contain)
-            .seatLayerPickerMapChromeRegion(SeatLayerPickerMapChromeKey.floorRail)
+            // In the wide layout it stands in the panel, beside the map.
+            .seatLayerPickerMapChromeRegion(
+                SeatLayerPickerMapChromeKey.floorRail,
+                enabled: pickerWide != true
+            )
         }
     }
 
@@ -194,6 +213,13 @@ public struct SeatLayerPickerFloorStrip: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(style.strings.text(.viewGroupTitle))
+    }
+}
+
+private struct SeatLayerPickerLevelsWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
     }
 }
 

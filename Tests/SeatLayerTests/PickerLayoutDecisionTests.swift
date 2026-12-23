@@ -123,12 +123,57 @@ final class PickerLayoutDecisionTests: XCTestCase {
         )
     }
 
-    func testMultipleFloorsAddTheFloorRail() throws {
+    func testAPhonesLevelsStandInTheCornerAndTakeNoBandOfTheMap() throws {
         let decision = SeatLayerPickerLayoutDecision(
             makeContext(snapshot: try makeSnapshot(floors: ["Stalls", "Circle"]))
         )
 
+        XCTAssertTrue(decision.levelButtonVisible)
+        XCTAssertFalse(decision.floorRailVisible)
+        XCTAssertFalse(decision.panelFloorStripVisible)
+        XCTAssertEqual(decision.primaryChromeHeight, SeatLayerPickerReadyMetrics.topRailHeight)
+    }
+
+    func testATabletsLevelsStandInItsPanelAndTakeNoBandOfTheMap() throws {
+        let decision = SeatLayerPickerLayoutDecision(makeContext(
+            snapshot: try makeSnapshot(floors: ["Stalls", "Circle"]),
+            options: stripAskedFor,
+            containerWidth: 1180,
+            containerHeight: 820
+        ))
+
+        XCTAssertTrue(decision.panelFloorStripVisible)
+        XCTAssertFalse(decision.floorRailVisible)
+        XCTAssertFalse(decision.levelButtonVisible)
+        XCTAssertEqual(decision.primaryChromeHeight, SeatLayerPickerReadyMetrics.topRailHeight)
+    }
+
+    func testTheSceneHasNoLevelsToChoose() throws {
+        for wide in [false, true] {
+            let decision = SeatLayerPickerLayoutDecision(makeContext(
+                snapshot: try makeSnapshot(floors: ["Stalls", "Circle"], buyerView: "venue3d"),
+                isRegularWidth: wide,
+                options: stripAskedFor
+            ))
+            XCTAssertFalse(decision.floorRailVisible)
+            XCTAssertFalse(decision.panelFloorStripVisible)
+            XCTAssertFalse(decision.levelButtonVisible)
+        }
+    }
+
+    /// The strip on a phone's map, which a host has to ask for.
+    private var stripAskedFor: SeatLayerPickerOptions {
+        SeatLayerPickerOptions(chrome: SeatLayerPickerChromeOptions(floorStrip: true))
+    }
+
+    func testTheStripAskedForAddsItsBand() throws {
+        let decision = SeatLayerPickerLayoutDecision(makeContext(
+            snapshot: try makeSnapshot(floors: ["Stalls", "Circle"]),
+            options: stripAskedFor
+        ))
+
         XCTAssertTrue(decision.floorRailVisible)
+        XCTAssertFalse(decision.levelButtonVisible)
         XCTAssertEqual(
             decision.primaryChromeHeight,
             SeatLayerPickerReadyMetrics.topRailHeight
@@ -143,6 +188,7 @@ final class PickerLayoutDecisionTests: XCTestCase {
         // the one that is drawn.
         let decision = SeatLayerPickerLayoutDecision(makeContext(
             snapshot: try makeSnapshot(floors: ["Stalls", "Circle"]),
+            options: stripAskedFor,
             railScale: 1.24
         ))
 
@@ -158,6 +204,7 @@ final class PickerLayoutDecisionTests: XCTestCase {
     func testSmallerTextKeepsTheRailsDesignHeights() throws {
         let decision = SeatLayerPickerLayoutDecision(makeContext(
             snapshot: try makeSnapshot(floors: ["Stalls", "Circle"]),
+            options: stripAskedFor,
             railScale: 0.82
         ))
 
@@ -171,6 +218,7 @@ final class PickerLayoutDecisionTests: XCTestCase {
         let decision = SeatLayerPickerLayoutDecision(makeContext(
             snapshot: try makeSnapshot(mode: "test", floors: ["Stalls", "Circle"]),
             isRegularHeight: false,
+            options: stripAskedFor,
             containerWidth: 852,
             containerHeight: 393,
             levelsFitTopLine: true
@@ -185,19 +233,16 @@ final class PickerLayoutDecisionTests: XCTestCase {
         )
     }
 
-    func testTheLevelsKeepTheirOwnLineUprightWideOrWhenTheyDoNotFit() throws {
+    func testTheLevelsKeepTheirOwnLineUprightOrWhenTheyDoNotFit() throws {
         let floors = try makeSnapshot(floors: ["Stalls", "Circle"])
         let cases: [(String, SeatLayerPickerLayoutContext)] = [
             ("upright", makeContext(
-                snapshot: floors, containerWidth: 393, containerHeight: 852, levelsFitTopLine: true
+                snapshot: floors, options: stripAskedFor,
+                containerWidth: 393, containerHeight: 852, levelsFitTopLine: true
             )),
             ("sideways, too wide", makeContext(
-                snapshot: floors, isRegularHeight: false,
+                snapshot: floors, isRegularHeight: false, options: stripAskedFor,
                 containerWidth: 852, containerHeight: 393, levelsFitTopLine: false
-            )),
-            ("tablet", makeContext(
-                snapshot: floors, isRegularWidth: true,
-                containerWidth: 1180, containerHeight: 820, levelsFitTopLine: true
             )),
         ]
         for (name, context) in cases {
