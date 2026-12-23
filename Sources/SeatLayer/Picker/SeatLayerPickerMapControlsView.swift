@@ -97,6 +97,9 @@ public struct SeatLayerPickerBuyerViewControl: View {
         action: @escaping @MainActor () async throws -> Void
     ) -> some View {
         Button {
+            // The half that is on has nothing to do. It is not disabled, which
+            // would fade the one word that says where the buyer is.
+            guard !selected else { return }
             runPickerAction(controller, action)
         } label: {
             Text(label)
@@ -119,7 +122,7 @@ public struct SeatLayerPickerBuyerViewControl: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!controller.isReady || selected)
+        .disabled(!controller.isReady)
         .accessibilityLabel(name)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }

@@ -34,6 +34,8 @@
   button with nothing to do is faded as a whole. With Increase Contrast on, the
   outline is there in the text colour.
 - The button for the whole venue shows the corners of a frame.
+- The half of the Map | 3D control that is on, and the level that is shown, are
+  in the full accent colour. They looked switched off before.
 
 **One small level button on an iPhone**
 

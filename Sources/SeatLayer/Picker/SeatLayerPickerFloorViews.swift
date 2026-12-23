@@ -154,6 +154,9 @@ public struct SeatLayerPickerFloorStrip: View {
         palette: SeatLayerPickerPalette
     ) -> some View {
         Button {
+            // The level being drawn has nothing to do. It is not disabled,
+            // which would fade the one name that says where the buyer is.
+            guard !selected else { return }
             runPickerAction(controller) { _ = try await controller.setFloor(id) }
         } label: {
             Text(label)
@@ -180,7 +183,7 @@ public struct SeatLayerPickerFloorStrip: View {
         }
         .buttonStyle(.plain)
         .id(id)
-        .disabled(!controller.isReady || selected)
+        .disabled(!controller.isReady)
         .accessibilityLabel(label)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }

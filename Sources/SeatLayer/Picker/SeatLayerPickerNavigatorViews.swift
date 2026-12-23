@@ -5,16 +5,23 @@ import SwiftUI
 public struct SeatLayerPickerSectionNavigator: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @Environment(\.seatLayerPickerStyle) private var style
+    @Environment(\.colorScheme) private var colorScheme
 
     public init() {}
 
     public var body: some View {
         if controller.snapshot?.map.buyerView == "map" {
+            let palette = resolveSeatLayerPickerPalette(
+                style: style,
+                colorScheme: colorScheme,
+                snapshot: controller.snapshot
+            )
             ScrollView {
                 LazyVStack(spacing: 4) {
                     Button(style.strings.text(.overview)) {
                         runPickerAction(controller) { _ = try await controller.overview() }
                     }
+                    .foregroundColor(palette.accent)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     ForEach(controller.snapshot?.sections ?? [], id: \.id) { section in
                         Button {
