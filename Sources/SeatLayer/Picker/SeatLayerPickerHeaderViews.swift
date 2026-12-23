@@ -34,7 +34,7 @@ public struct SeatLayerPickerHeader: View {
                 snapshot: controller.snapshot
             ),
             title: eventName,
-            venue: controller.snapshot?.event.venue,
+            details: SeatLayerPickerPanelModel.eventLine(controller.snapshot?.event),
             logoURL: controller.snapshot?.branding.logoURL,
             showsDetails: !style.options.hideEventDetails,
             compact: compact,
@@ -83,13 +83,15 @@ public struct SeatLayerPickerHeader: View {
 }
 
 /// The bar the event picker and the run picker wear: brand mark, name, an
-/// optional venue line, a pill (the hold clock) and close.
+/// optional line under it with the date and the venue, a pill (the hold clock)
+/// and close.
 struct SeatLayerHeaderBar<Pill: View>: View {
     @Environment(\.seatLayerPickerStyle) private var style
     let palette: SeatLayerPickerPalette
     /// Nil until a name is known: the bar reads "Choose seats".
     let title: String?
-    let venue: String?
+    /// When and where. The phone's bar keeps to the name.
+    let details: String?
     let logoURL: String?
     let showsDetails: Bool
     let compact: Bool
@@ -107,15 +109,14 @@ struct SeatLayerHeaderBar<Pill: View>: View {
                     // from the first frame rather than as a generic heading
                     // that changes under the buyer.
                     Text(title ?? style.strings.text(.chooseSeats))
-                        .seatLayerPickerFont(size: compact ? 14 : 16, weight: .bold)
+                        .seatLayerPickerFont(size: compact ? 14 : 16, weight: compact ? .bold : .heavy)
                         .foregroundColor(palette.text)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                    if !compact,
-                       let venue,
-                       !venue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Text(venue)
-                            .seatLayerPickerFont(size: 11, weight: .medium)
+                        .accessibilityAddTraits(.isHeader)
+                    if !compact, let details {
+                        Text(details)
+                            .seatLayerPickerFont(size: 12)
                             .foregroundColor(palette.mutedText)
                             .lineLimit(1)
                             .truncationMode(.tail)
@@ -141,7 +142,7 @@ struct SeatLayerHeaderBar<Pill: View>: View {
                 .accessibilityLabel(style.strings.text(.close))
             }
         }
-        .padding(.leading, 12)
+        .padding(.leading, compact ? 12 : 16)
         .padding(.trailing, 4)
         .padding(.vertical, compact ? 0 : 6)
         .frame(minHeight: SeatLayerPickerSizeTokens.headerHeight)
@@ -150,7 +151,6 @@ struct SeatLayerHeaderBar<Pill: View>: View {
             Rectangle().fill(palette.divider).frame(height: 1)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isHeader)
         .accessibilitySortPriority(headerReadingOrder)
     }
 

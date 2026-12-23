@@ -403,6 +403,9 @@ The checkout handoff keeps one line per seat, each with its `suite`.
 and `colorblind` master switches. Dense phone layouts keep those actions in
 native sheets by default; enable `phoneOverview`, `phoneZoom`, or
 `phoneColorblind` to duplicate an enabled master action directly on the map.
+A tablet's side panel lists the venue's sections only with
+`SeatLayerPickerChromeOptions(sectionNavigator: true)`, with your own
+`sectionNavigator` builder, or while VoiceOver is on.
 
 UIKit apps that own all chrome use `SeatLayerPickerMapView` or
 `SeatLayerPickerMapViewController`, observe `pickerController.snapshot`, and
@@ -419,10 +422,10 @@ is composed from the same public surface.
 | Part | Public default component | Responsibility |
 | --- | --- | --- |
 | `header` | `SeatLayerPickerHeader` | Event identity, active hold or turn in the waiting line, close |
-| `legend` | `SeatLayerPickerPriceLegend` | Runtime price/category filters |
+| `legend` | `SeatLayerPickerPriceLegend`, on a tablet `SeatLayerPickerPriceList` | Runtime price/category filters |
 | `floorSelector` | `SeatLayerPickerFloorSelector` | The level button on a phone's map |
 | `floorStrip` | `SeatLayerPickerFloorStrip` | The strip of levels in a tablet's side panel |
-| `sectionNavigator` | `SeatLayerPickerSectionNavigator` | Section context and stepping |
+| `sectionNavigator` | `SeatLayerPickerSectionNavigator` | Section context and stepping, where a tablet's side panel lists the sections |
 | `dockBar` | `SeatLayerPickerDockBar` | Focused section and cart entry |
 | `accessibilityFilters` | `SeatLayerPickerAccessibilityFilters` | Runtime-authored access needs |
 | `map` | `SeatLayerPickerMap` | The single renderer-owned venue surface |

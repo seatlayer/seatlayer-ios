@@ -119,7 +119,7 @@ private struct SeatLayerSeasonPickerLayout: View {
                     // Until the page names the Season, the bar keeps the event
                     // picker's loading words.
                     title: controller.status?.seasonName,
-                    venue: nil,
+                    details: nil,
                     logoURL: controller.status?.branding?.logoURL,
                     showsDetails: true,
                     compact: !wide,

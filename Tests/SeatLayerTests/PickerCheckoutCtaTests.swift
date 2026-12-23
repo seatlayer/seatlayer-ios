@@ -198,6 +198,25 @@ final class PickerCheckoutCtaTests: XCTestCase {
         XCTAssertTrue(cta.findsBestSeats)
     }
 
+    /// The side panel shows the best-seats card over the button, so there the
+    /// button says what to do and is not a second door to it.
+    func testInTheSidePanelTheButtonIsNoSecondDoorToTheBestSeats() {
+        let find = resolve {
+            $0.ticketCount = 0
+            $0.canOfferFind = true
+        }
+        let panel = seatLayerPickerCheckoutCtaInPanel(find, inPanel: true)
+        XCTAssertEqual(panel.label, strings.text(.findBestSeatsCta))
+        XCTAssertFalse(panel.enabled)
+        XCTAssertFalse(panel.findsBestSeats)
+        XCTAssertEqual(seatLayerPickerCheckoutCtaInPanel(find, inPanel: false), find)
+
+        // With tickets it is the same button everywhere.
+        let ready = resolve { $0.ticketCount = 2 }
+        XCTAssertTrue(ready.enabled)
+        XCTAssertEqual(seatLayerPickerCheckoutCtaInPanel(ready, inPanel: true), ready)
+    }
+
     func testTheDoorIsWithheldWhereTheFormWouldBeRefused() {
         let noOffer = resolve { $0.ticketCount = 0 }
         XCTAssertEqual(noOffer.label, strings.text(.selectSeats))

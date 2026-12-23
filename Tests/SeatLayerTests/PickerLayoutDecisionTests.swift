@@ -145,7 +145,25 @@ final class PickerLayoutDecisionTests: XCTestCase {
         XCTAssertTrue(decision.panelFloorStripVisible)
         XCTAssertFalse(decision.floorRailVisible)
         XCTAssertFalse(decision.levelButtonVisible)
-        XCTAssertEqual(decision.primaryChromeHeight, SeatLayerPickerReadyMetrics.topRailHeight)
+        XCTAssertEqual(decision.primaryChromeHeight, 0)
+    }
+
+    /// The prices of the wide layout are a list in its side panel: the map
+    /// keeps the band that the phone's row of chips takes.
+    func testATabletsPricesTakeNoBandOverTheMap() throws {
+        let tablet = SeatLayerPickerLayoutDecision(makeContext(
+            snapshot: try makeSnapshot(), containerWidth: 1180, containerHeight: 820
+        ))
+        XCTAssertTrue(tablet.priceLegendVisible)
+        XCTAssertFalse(tablet.topRailVisible)
+        XCTAssertEqual(tablet.viewportInsets.top, 0)
+        XCTAssertEqual(tablet.wideRailWidth, SeatLayerPickerSizeTokens.widePanelWidth)
+
+        let phone = SeatLayerPickerLayoutDecision(makeContext(
+            snapshot: try makeSnapshot(), containerWidth: 390, containerHeight: 844
+        ))
+        XCTAssertTrue(phone.topRailVisible)
+        XCTAssertEqual(phone.viewportInsets.top, SeatLayerPickerReadyMetrics.topRailHeight)
     }
 
     func testTheSceneHasNoLevelsToChoose() throws {

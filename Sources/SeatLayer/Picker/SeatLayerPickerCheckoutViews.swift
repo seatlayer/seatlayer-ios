@@ -27,6 +27,7 @@ private struct SeatLayerPickerCheckoutButtonFace: View {
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.seatLayerPickerCartBarButton) private var inRow
+    @Environment(\.seatLayerPickerCheckoutInPanel) private var inPanel
     let onCheckout: SeatLayerPickerCheckoutHandler
 
     var body: some View {
@@ -35,7 +36,10 @@ private struct SeatLayerPickerCheckoutButtonFace: View {
             colorScheme: colorScheme,
             snapshot: controller.snapshot
         )
-        let cta = seatLayerCheckoutCtaState(ctaInput, strings: style.strings)
+        let cta = seatLayerPickerCheckoutCtaInPanel(
+            seatLayerCheckoutCtaState(ctaInput, strings: style.strings),
+            inPanel: inPanel
+        )
         Button {
             if cta.joinsLine {
                 runPickerAction(controller) { _ = try await controller.joinLine() }
@@ -70,8 +74,9 @@ private struct SeatLayerPickerCheckoutButtonFace: View {
                 } else {
                     HStack(spacing: 8) {
                         if cta.busy { ProgressView().tint(ink(cta, palette: palette)) }
-                        if cta.saysLine {
-                            // The line's words take the lines they need.
+                        if cta.saysLine || inPanel {
+                            // The line's words take the lines they need, and
+                            // the panel has the height for a second one.
                             words(cta)
                                 .multilineTextAlignment(.center)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -94,12 +99,12 @@ private struct SeatLayerPickerCheckoutButtonFace: View {
                     SeatLayerPickerLineFill(fill: fill, color: palette.accent)
                 }
             }
-            .background(cta.enabled ? palette.accent : palette.surface)
+            .background(ground(cta, palette: palette))
             .clipShape(RoundedRectangle(cornerRadius: radius))
             // A designed disabled state: the button keeps its shape and takes
             // an inset hairline, rather than becoming a grey system rectangle.
             .overlay {
-                if !cta.enabled {
+                if !cta.enabled, !inPanel {
                     RoundedRectangle(cornerRadius: radius)
                         .stroke(palette.divider, lineWidth: 1)
                 }
@@ -121,6 +126,16 @@ private struct SeatLayerPickerCheckoutButtonFace: View {
     /// move its own words each second.
     private func words(_ cta: SeatLayerPickerCheckoutCta) -> Text {
         cta.saysLine ? Text(cta.label).monospacedDigit() : Text(cta.label)
+    }
+
+    /// The panel is drawn on the surface itself, so a button that is off takes
+    /// a shade of it there.
+    private func ground(
+        _ cta: SeatLayerPickerCheckoutCta,
+        palette: SeatLayerPickerPalette
+    ) -> Color {
+        if cta.enabled { return palette.accent }
+        return inPanel ? seatLayerPickerBlend(palette.text, 0.08, over: palette.surface) : palette.surface
     }
 
     private func ink(

@@ -246,7 +246,7 @@ The canonical 28 parts are:
 | Part | Default component |
 | --- | --- |
 | `header` | `SeatLayerPickerHeader` |
-| `legend` | `SeatLayerPickerPriceLegend` |
+| `legend` | `SeatLayerPickerPriceLegend`, in the wide layout's side panel `SeatLayerPickerPriceList` |
 | `floorSelector` | `SeatLayerPickerFloorSelector` |
 | `floorStrip` | `SeatLayerPickerFloorStrip` |
 | `sectionNavigator` | `SeatLayerPickerSectionNavigator` |
@@ -308,7 +308,9 @@ label, text, and selection roles. `auto`, `light`, and `dark` are supported.
 `overview`, `zoom`, and `colorblind` remain Boolean master gates for source
 compatibility. Compact layouts place these actions in their native sheets by
 default; `phoneOverview`, `phoneZoom`, and `phoneColorblind` opt an enabled
-master action into direct map chrome. Layout remains `adaptive`, `phone`, or
+master action into direct map chrome. `sectionNavigator`, off by default, lists
+the venue's sections in the wide layout's side panel; the list is drawn all the
+same for a `sectionNavigator` builder and while VoiceOver is on. Layout remains `adaptive`, `phone`, or
 `wide` through `SeatLayerPickerLayoutMode`. The legacy `attribution` Boolean is
 also retained for source compatibility, but it is deliberately
 non-authoritative; setting it cannot force or suppress API-owned branding.

@@ -240,6 +240,16 @@ public func seatLayerCheckoutCtaState(
     return SeatLayerPickerCheckoutCta(label: input.label, enabled: input.canCheckout)
 }
 
+/// The button as the side panel draws it: the best-seats card stands over it,
+/// so it names the way to seats and does not offer it a second time.
+func seatLayerPickerCheckoutCtaInPanel(
+    _ cta: SeatLayerPickerCheckoutCta,
+    inPanel: Bool
+) -> SeatLayerPickerCheckoutCta {
+    guard inPanel, cta.findsBestSeats else { return cta }
+    return SeatLayerPickerCheckoutCta(label: cta.label, enabled: false)
+}
+
 /// Whether the event, as the snapshot tells it, leaves room for the finder:
 /// not sold out or closed, no hold made yet (or held by the app), and a
 /// selection the event takes. While the event's waiting line speaks, sales

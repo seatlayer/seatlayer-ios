@@ -1,9 +1,6 @@
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
 
-/// The inset of everything in the wide layout's side panel.
-let seatLayerPickerPanelInset: Double = 12
-
 /// How tall the cart's cards want to be, before the sheet caps them.
 struct SeatLayerPickerCartContentHeightKey: PreferenceKey {
     static var defaultValue: Double = 0
@@ -20,6 +17,7 @@ public struct SeatLayerPickerCartList: View {
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.seatLayerPickerWideLayout) private var pickerWide
+    @Environment(\.seatLayerPickerPanelScrolls) private var panelScrolls
     /// Lines the buyer has dropped and the runtime has not answered for yet.
     @State private var removing: Set<String> = []
     /// Lines that were already on screen the last time the list was measured.
@@ -30,47 +28,61 @@ public struct SeatLayerPickerCartList: View {
     public init() {}
 
     public var body: some View {
-        ScrollView {
-            // Not lazy. A cart is a handful of cards, so laziness buys nothing
-            // — and it cost the second one: the stack materialises rows against
-            // the scroll view's visible rect, and the sheet is still growing
-            // into its detent when the list is built, so a row below the fold
-            // of a box that had not finished opening was never built and never
-            // asked for again. Two tickets drew one card and a card-shaped hole.
-            VStack(spacing: SeatLayerPickerSizeTokens.cartCardGap) {
-                ForEach(rows, id: \.id) { row in
-                    SeatLayerPickerCartCard(
-                        line: row.line,
-                        held: held,
-                        removing: removing.contains(row.id),
-                        suite: row.suite,
-                        onRemove: { remove(row) }
-                    )
-                    .seatLayerPickerArrivalPop(index: arrivals[row.id] ?? -1)
-                }
-            }
-            // In the side panel the cards stand in line with its other parts.
-            .padding(.horizontal, pickerWide == true
-                ? seatLayerPickerPanelInset
-                : SeatLayerPickerSizeTokens.cartTrayPadX)
-            .padding(.top, SeatLayerPickerSizeTokens.cartTrayPadTop)
-            .padding(.bottom, SeatLayerPickerSizeTokens.cartTrayPadBottom)
-            .background {
-                GeometryReader { geometry in
-                    Color.clear.preference(
-                        key: SeatLayerPickerCartContentHeightKey.self,
-                        value: geometry.size.height
-                    )
-                }
+        Group {
+            if panelScrolls {
+                // The whole panel scrolls, and the cards with it.
+                cards.accessibilityElement(children: .contain)
+            } else {
+                // One card on the phone's sheet always fits. In the side panel
+                // it scrolls where the parts above leave it little room.
+                ScrollView { cards }
+                    .scrollDisabledIfPossible(rows.count <= 1 && pickerWide != true)
             }
         }
-        .scrollDisabledIfPossible(rows.count <= 1)
         .accessibilityIdentifier("seatlayer-cart-list")
         .onAppear { noteArrivals() }
         // The identities the list draws under, not the runtime's keys: a
         // row-keyed chart repeats one key across a row, so a swap inside that
         // row moved no key and no card was ever landed.
         .onChange(of: rows.map(\.id)) { _ in noteArrivals() }
+    }
+
+    private var cards: some View {
+        // Not lazy. A cart is a handful of cards, so laziness buys nothing
+        // — and it cost the second one: the stack materialises rows against
+        // the scroll view's visible rect, and the sheet is still growing
+        // into its detent when the list is built, so a row below the fold
+        // of a box that had not finished opening was never built and never
+        // asked for again. Two tickets drew one card and a card-shaped hole.
+        VStack(spacing: SeatLayerPickerSizeTokens.cartCardGap) {
+            ForEach(rows, id: \.id) { row in
+                SeatLayerPickerCartCard(
+                    line: row.line,
+                    held: held,
+                    removing: removing.contains(row.id),
+                    suite: row.suite,
+                    onRemove: { remove(row) }
+                )
+                .seatLayerPickerArrivalPop(index: arrivals[row.id] ?? -1)
+            }
+        }
+        // In the side panel the cards stand in line with its other parts, as
+        // far under the best-seats card as from each other.
+        .padding(.horizontal, pickerWide == true
+            ? SeatLayerPickerSizeTokens.widePanelPadX
+            : SeatLayerPickerSizeTokens.cartTrayPadX)
+        .padding(.top, pickerWide == true
+            ? SeatLayerPickerSizeTokens.cartCardGap
+            : SeatLayerPickerSizeTokens.cartTrayPadTop)
+        .padding(.bottom, SeatLayerPickerSizeTokens.cartTrayPadBottom)
+        .background {
+            GeometryReader { geometry in
+                Color.clear.preference(
+                    key: SeatLayerPickerCartContentHeightKey.self,
+                    value: geometry.size.height
+                )
+            }
+        }
     }
 
     /// Works out which cards are new, so the next redraw lands them in order.

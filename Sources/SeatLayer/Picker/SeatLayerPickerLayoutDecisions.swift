@@ -21,7 +21,7 @@ enum SeatLayerPickerReadyMetrics {
     static func floorRailHeight(railScale: Double) -> Double {
         floorRailHeight + SeatLayerPickerSizeTokens.floorChipHeight * (railScale - 1)
     }
-    static let wideRailWidth = 320.0
+    static let wideRailWidth = SeatLayerPickerSizeTokens.widePanelWidth
     static let accessibilityWideRailWidth = 380.0
 }
 
@@ -232,7 +232,9 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         }
         showsBuyerViewControl = buyerViewControl
 
-        topRailVisible = priceLegendVisible || buyerViewControl
+        // The wide layout's prices stand in the side panel, and take no band
+        // over the map.
+        topRailVisible = (priceLegendVisible && !usesWideLayout) || buyerViewControl
         let levels = SeatLayerPickerLevelPlacement(
             chrome: chrome,
             wide: usesWideLayout,

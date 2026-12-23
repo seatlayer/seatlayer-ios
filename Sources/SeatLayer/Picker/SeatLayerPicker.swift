@@ -220,10 +220,10 @@ private struct SeatLayerPickerReadyLayout: View {
             }
             // A row of the column rather than chrome on the map: the prices
             // are the key to what the buyer is looking at, so they never sit
-            // on top of it.
-            if priceLegendVisible {
+            // on top of it. The wide layout lists them in its side panel.
+            if priceLegendVisible, !usesWideLayout {
                 SeatLayerPickerPartHost(.legend) {
-                    SeatLayerPickerPriceLegend(compact: !usesWideLayout)
+                    SeatLayerPickerPriceLegend(compact: true)
                 }
                 // A rail: it grows to `type.scaleClamp.rail`, and its band
                 // with it.
@@ -374,13 +374,15 @@ private struct SeatLayerPickerReadyLayout: View {
                 }
 
                 if usesWideLayout {
-                    wideRail(palette: palette)
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    sidePanel(palette: palette)
                 }
 
+                // Over the map alone: beside it the panel keeps its own shape
+                // while the event loads.
                 statusOverlay
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
+                    .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
                     .allowsHitTesting(statusOverlayVisible || awaitingFraming)
                     .animation(
                         seatLayerPickerAnimation(.enter, reduceMotion: reduceMotion),
@@ -650,76 +652,29 @@ private struct SeatLayerPickerReadyLayout: View {
         .transition(.scale(scale: 0.965).combined(with: .opacity))
     }
 
-    /// What the buyer waits for, above the wide panel's cart.
-    @ViewBuilder
-    private var lineNote: some View {
-        if controller.lineShape.hasNote {
-            SeatLayerPickerLineNoteCard(waitingLine: controller.waitingLine)
-                .padding(.horizontal, 12)
-        }
-    }
-
-    private func wideRail(palette: SeatLayerPickerPalette) -> some View {
+    /// The wide layout's side panel, at the trailing edge of the map.
+    private func sidePanel(palette: SeatLayerPickerPalette) -> some View {
         HStack(spacing: 0) {
             Spacer(minLength: 0)
-            VStack(spacing: 0) {
-                if !chromeVisibility.immersive {
-                    if decision.panelFloorStripVisible {
-                        SeatLayerPickerPartHost(.floorStrip) {
-                            SeatLayerPickerFloorStrip(compact: false)
-                        }
-                        .dynamicTypeSize(...seatLayerPickerRailTypeCeiling)
-                        .padding(.horizontal, seatLayerPickerPanelInset)
-                        .padding(.vertical, 8)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    SeatLayerPickerPartHost(.sectionNavigator) {
-                        SeatLayerPickerSectionNavigator()
-                    }
-                    .padding(.horizontal, 12)
-                    .frame(maxHeight: 190)
-                    Rectangle().fill(palette.divider).frame(height: 1)
-                }
-                if !presentation.confirmedCartLines.isEmpty {
-                    lineNote.padding(.top, 12)
-                    SeatLayerPickerPartHost(.cartList) { SeatLayerPickerCartList() }
-                    SeatLayerPickerPartHost(.actionError) { SeatLayerPickerActionError() }
-                    SeatLayerPickerPartHost(.checkoutBar) {
-                        SeatLayerPickerCheckoutBar(onCheckout: onCheckout)
-                    }
-                    .padding(12)
-                } else {
-                    if !chromeVisibility.immersive {
-                        SeatLayerPickerPartHost(.bestAvailable) { SeatLayerBestSeatsForm() }
-                            .padding(12)
-                    }
-                    lineNote.padding(.top, chromeVisibility.immersive ? 12 : 0)
-                    // The waiting line speaks through the button, so it stands
-                    // under an empty cart too.
-                    if controller.lineShape.hasButton, controller.snapshot?.hold.active != true {
-                        SeatLayerPickerPartHost(.actionError) { SeatLayerPickerActionError() }
-                        SeatLayerPickerPartHost(.checkoutBar) {
-                            SeatLayerPickerCheckoutBar(onCheckout: onCheckout)
-                        }
-                        .padding(12)
-                    }
-                }
-                Spacer(minLength: 0)
-                if attributionVisible {
-                    HStack {
-                        Spacer(minLength: 0)
-                        SeatLayerPickerAttribution()
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, 6)
-                }
-            }
+            SeatLayerPickerWidePanel(
+                palette: palette,
+                pricesVisible: priceLegendVisible,
+                floorStripVisible: decision.panelFloorStripVisible,
+                besideMap: !chromeVisibility.immersive,
+                attributionVisible: attributionVisible,
+                onCheckout: onCheckout
+            )
             .frame(width: wideRailWidth)
+            .frame(maxHeight: .infinity)
             .background(palette.surface)
             .overlay(alignment: .leading) {
                 Rectangle().fill(palette.divider).frame(width: 1)
             }
+            // Read whole, and after the map: a question over the map is never
+            // heard between two headings of the panel.
+            .accessibilityElement(children: .contain)
         }
+        .accessibilitySortPriority(-1)
         .accessibilityHidden(interactionBlocked)
         .allowsHitTesting(!interactionBlocked)
     }

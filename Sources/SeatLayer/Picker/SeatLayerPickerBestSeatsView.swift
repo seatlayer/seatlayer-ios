@@ -300,11 +300,14 @@ public struct SeatLayerBestSeatsForm: View {
                         : style.strings.findBestSeats(quantity)
                 )
                 .seatLayerPickerFont(SeatLayerPickerTypeTokens.bestSeatsGo)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                // Large text takes a second line rather than lose the words
+                // that say what the press does.
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundColor(palette.onAccent)
             .padding(.horizontal, SeatLayerPickerBestSeatsMetrics.actionPadX)
+            .padding(.vertical, 4)
             .frame(
                 maxWidth: .infinity,
                 minHeight: SeatLayerPickerSizeTokens.selectorHeight

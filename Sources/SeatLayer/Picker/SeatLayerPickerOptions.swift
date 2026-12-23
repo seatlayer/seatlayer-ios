@@ -191,6 +191,11 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
     /// switches remain source-compatible master gates.
     public var phoneOverview: Bool
     public var phoneColorblind: Bool
+    /// Whether the wide layout's side panel lists the venue's sections. Off by
+    /// default: the map is the way to a section. The list is drawn all the same
+    /// where the app builds its own (`SeatLayerPickerBuilders.sectionNavigator`)
+    /// and while VoiceOver is on.
+    public var sectionNavigator: Bool
 
     /// Retired. The phone's control column now carries `+` and the whole-venue
     /// disc for every buyer, so there is nothing left for this to reveal.
@@ -242,7 +247,8 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
         phoneOverview: Bool = false,
         phoneZoom: Bool = false,
         phoneColorblind: Bool = false,
-        phoneFit: Bool = false
+        phoneFit: Bool = false,
+        sectionNavigator: Bool = false
     ) {
         self.header = header
         self.priceLegend = priceLegend
@@ -270,6 +276,7 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
         self.storedPhoneZoom = phoneZoom
         self.phoneColorblind = phoneColorblind
         self.storedPhoneFit = phoneFit
+        self.sectionNavigator = sectionNavigator
     }
 
     /// Whether a layout draws the strip of levels. Where the host has not said,
