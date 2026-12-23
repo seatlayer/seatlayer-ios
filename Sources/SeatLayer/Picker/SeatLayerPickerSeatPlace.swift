@@ -80,8 +80,10 @@ func seatLayerPickerWordInASentence(_ word: String) -> String {
 
 /// Where a card belongs on a map, so that it stands beside the seat at `seat`.
 ///
-/// Over the seat, or under it where the map has no room above. The card never
-/// covers the seat. On a map with room for neither it stands in the middle.
+/// Over the seat, or under it where the map has no room above. A card too tall
+/// for both stands level with the seat, on the side where the map has more
+/// room, so it never covers the seat it asks about. On a map with room for none
+/// of them it stands in the middle.
 func seatLayerPickerCardBesideSeat(card: CGSize, map: CGSize, seat: CGPoint) -> CGPoint {
     let gap = CGFloat(SeatLayerPickerSizeTokens.confirmCardWideSeatGap)
     let edge = CGFloat(SeatLayerPickerSizeTokens.confirmCardTopInset)
@@ -90,25 +92,34 @@ func seatLayerPickerCardBesideSeat(card: CGSize, map: CGSize, seat: CGPoint) -> 
     if above >= edge { return CGPoint(x: left, y: above) }
     let below = seat.y + gap
     if below + card.height <= map.height - edge { return CGPoint(x: left, y: below) }
-    return seatLayerPickerCardInTheMiddle(card: card, map: map)
+    // The card is measured with the gutter that keeps a phone's card off the
+    // screen's edges. Beside a seat it is air, and part of the gap.
+    let air = CGFloat(SeatLayerPickerSizeTokens.confirmCardGutter)
+    let side = seat.x <= map.width / 2
+        ? seat.x + gap - air
+        : seat.x - gap + air - card.width
+    guard side + air >= edge, side + card.width - air <= map.width - edge else {
+        return seatLayerPickerCardInTheMiddle(card: card, map: map)
+    }
+    let level = max(edge, min(seat.y - card.height / 2, map.height - edge - card.height))
+    return CGPoint(x: side, y: level)
 }
 
 /// How tall that card may be: the larger of the two rooms, over the seat and
-/// under it, so a long card scrolls its notes rather than cover the seat. On a
-/// map with no room worth the name it may take the whole height.
+/// under it, so a long card scrolls its notes rather than cover the seat.
+///
+/// Where that room is less than a card can be read in, the card keeps its own
+/// height, up to the map's, and stands beside the seat.
 func seatLayerPickerCardRoomBesideSeat(map: CGSize, seat: CGPoint) -> Double {
     let gap = SeatLayerPickerSizeTokens.confirmCardWideSeatGap
     let edge = SeatLayerPickerSizeTokens.confirmCardTopInset
     let above = Double(seat.y) - gap - edge
     let below = Double(map.height) - edge - Double(seat.y) - gap
     let room = max(above, below)
-    return room >= seatLayerPickerCardLeastRoom
+    return room >= SeatLayerPickerSizeTokens.confirmCardWideMinHeight
         ? room
         : max(0, Double(map.height) - edge * 2)
 }
-
-/// The room a card needs to show its line, one note and its answers.
-let seatLayerPickerCardLeastRoom: Double = 200
 
 /// The middle of a map, for a card whose seat has no reported point.
 func seatLayerPickerCardInTheMiddle(card: CGSize, map: CGSize) -> CGPoint {

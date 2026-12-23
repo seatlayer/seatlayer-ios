@@ -236,6 +236,36 @@ final class PickerCardDecisionTests: XCTestCase {
         }
     }
 
+    /// With less room over and under the seat than a card can be read in, the
+    /// card keeps its height and stands level with the seat, on the side where
+    /// the map has more room.
+    func testACardTooTallForBothRoomsStandsOnTheSideOfItsSeat() {
+        let wide = CGSize(width: 1000, height: 460)
+        let least = SeatLayerPickerSizeTokens.confirmCardWideMinHeight
+        let air = SeatLayerPickerSizeTokens.confirmCardGutter
+        for x in [200.0, 800.0] {
+            let seat = CGPoint(x: x, y: 230)
+            let room = seatLayerPickerCardRoomBesideSeat(map: wide, seat: seat)
+            XCTAssertEqual(room, 460 - edge * 2, "neither room reaches \(least)")
+            let tall = CGSize(width: 396, height: 340)
+            let at = seatLayerPickerCardBesideSeat(card: tall, map: wide, seat: seat)
+            // The card itself, without the gutter it is measured with.
+            let left = Double(at.x) + air
+            let right = Double(at.x) + 396 - air
+            if x < 500 {
+                XCTAssertEqual(left, x + gap)
+            } else {
+                XCTAssertEqual(right, x - gap)
+            }
+            XCTAssertEqual(Double(at.y), 230 - 170)
+        }
+        // Beside a seat near the foot of the map it stays on the map.
+        let low = seatLayerPickerCardBesideSeat(
+            card: CGSize(width: 396, height: 340), map: wide, seat: CGPoint(x: 200, y: 330)
+        )
+        XCTAssertEqual(Double(low.y), 460 - edge - 340)
+    }
+
     func testOnAMapWithRoomForNeitherTheCardStandsInTheMiddle() {
         let low = CGSize(width: 860, height: 240)
         let seat = CGPoint(x: 430, y: 120)
