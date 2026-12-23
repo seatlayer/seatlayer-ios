@@ -1965,7 +1965,8 @@ foot's gutters, height `size.checkoutButtonHeight`, corner `radius.button`,
 label only**; the total is on the line above it. Disabled is a designed state,
 not a Material grey: a surface-toned ground, muted ink, an inset hairline.
 
-Label ladder, in priority order:
+Label ladder, in priority order. No seats held and a `line.button` from a waiting
+line (§3.13.15) → its words, before anything below. Otherwise:
 
 1. sales closed → disabled, `strings.salesClosedCta`
 2. a general-admission prompt is unanswered → disabled,
@@ -2486,6 +2487,96 @@ the hold after handoff, which is checkout's contract, not the picker's.
 
 Dart file: `lib/src/picker/picker_errors.dart`.
 
+#### 3.13.15 The waiting line
+
+An event with a waiting line lets buyers hold only in their turn (capability
+`waiting-line-v1`). The page runs the line; native draws what it says.
+`snapshot.line` is null on every other event. On one with a line it is
+`{ button, note, turn }`, each of them nullable, and `evt picker.line { line }`
+carries the same object whenever it changes, once a second during a countdown,
+with no snapshot. The last of the two received is the truth. A change redraws
+only the three things below, never the whole picker. All words arrive in the
+page's language, ready to print: they are not in the string table.
+
+- **Button** (`line.button { words, fill, joins }`). The checkout button says
+  `words`, in the collapsed bar, in the open sheet and in the wide panel, with an
+  empty cart too. It is disabled, unless `joins` is true: then it is the primary
+  button, and a press sends `picker.joinLine`, once, disabled until the answer.
+  `fill` (0 to 100, or null) is painted on the disabled button's own ground, from
+  the reading start: the accent at 30 per cent opacity over `fill` per cent of
+  the width, under the words, inside the button's corner. Long words take two
+  lines and are never cut.
+- **Note** (`line.note { heading, sentence }`). The card of
+  `SeatLayerPickerSalesClosedStatement` (§3.13.4) with these two texts, in its
+  place. In the wide panel it stands above the cart. On a phone it stands above
+  the cart row, in both states of the sheet.
+- **Turn** (`line.turn { words, endsAt }`). The header's hold pill (§3.13.6) with
+  `words` before the clock, counting to `endsAt` (milliseconds, this device's
+  clock), with the same last minute. It stops at 0:00 until the page says what
+  follows. A hold's own clock takes the pill: never two.
+- **Message** (`evt picker.notice { message, tone }`). One toast (§3.12) in the
+  tone given: `neutral`, `success` or `warning`. `success` also plays
+  `haptics.holdCreated`: it says that the buyer's turn has come, and the phone may
+  be lying on a table.
+- **Sales closed.** While `line.button` or `line.note` is there, nothing else on
+  the picker says that sales are closed: no pill, no statement, no toast. The
+  sale has not opened yet, and the button says when it does.
+- **Choosing while waiting** works as on any event. The cart stays.
+- **A hold asked for outside the turn** is refused with `line_waiting`. The
+  buyer reads the refusal's own sentence (§3.13.14) and keeps the cart. The seats
+  are free: never say that they were taken.
+- **Seats already held** keep their own button and clock, whatever `line` says.
+- **Accessibility.** The button's words are its name and no live region: they
+  change every second. The note is announced once, when it appears. The turn's
+  pill reads its words and the time left, as the hold's does.
+
+#### 3.13.16 The ticket limit on the map
+
+The page answers a tap past the order's limit with `evt selection.limit
+{ maxSelection }` and selects nothing. Say it in a warning toast:
+`strings.maxTicketsForOrder` with the number, `strings.maxOneTicketForOrder` for
+one. Without a number say nothing. A second tap replaces the toast, never stacks
+a second. A host that listens to the limit still hears it.
+
+#### 3.13.17 Whole suites
+
+An event can sell a section as one suite: all of its seats to one buyer
+(capability `whole-suites-v1`). The page keeps the seats together: a tap takes or
+gives back all of them, and a limit counts a suite as one ticket. Native draws
+them as ONE thing and never shows one seat of a suite or a part of its price.
+
+`snapshot.suites[]` lists each suite that is chosen or held: `{ id, name, guests,
+guestsText, kindText, placeText, includedText, addText, removeText, price,
+currency, labels, seatIds }`. A seat of `selection.seats[]` that stands for one
+carries `suite { id, name, seats }`, also in `evt seat.retap`, and each cart line
+of it carries `suiteId`. The words arrive in the page's language.
+
+- **Seat card** (§3.8). One card for the suite, on the first of its new seats.
+  - Identity grid: two equal cells, `strings.sectionWord` with `name` and
+    `strings.guestsWord` with `guests`.
+  - Band: the category's colour, `kindText` in the place of the ticket type, and
+    `price`, the price of the whole suite. No ticket type to choose.
+  - Under the band `placeText`, then `includedText`, each on lines of its own in
+    the style of a seat note without an icon, and left out when null.
+  - The photograph and the 3D button are those of the seat the card stands on.
+  - Primary answer `addText`; on the card that asks to remove, `removeText`.
+  - `Cancel` on a new suite and `removeText` on a chosen one send one command for
+    one of its seats (`picker.deselectObjects`): the page gives back the suite.
+- **Cart.** The lines of one `suiteId` are one card, where the first of them
+  stood: the category's dot, `name`, `guestsText · kindText`, `placeText` when
+  there is one, `price`. Its × names `name`, and sends one removal for any one of
+  its lines, by the way a single line is removed. A tap on the card asks as a tap
+  on a seat's does.
+- **Count.** `cart.countText` ("1 suite · 12 guests") takes the place of the
+  ticket count wherever the picker prints one. Null: the picker's own words.
+- **A suite whose card is still open** is not in the cart yet: hide all of its
+  lines and leave its price out of the total. While a card asks about something
+  new, the cart keeps the `countText` it had before the card opened.
+- **For a moment `suites` can lack a suite** that a seat names. The card then
+  shows `suite.name` and `suite.seats`, and a band without a price, until the
+  next snapshot.
+- **The handoff** keeps one line per seat, each with `suite` (`{ id, name, seats }`).
+
 ### 3.14 3D chrome
 
 **Name** `SeatLayerVenue3D` · **slot** `pillStyle` · **file**
@@ -2857,6 +2948,8 @@ from the wrong one.
 | `hold-ownership-v1`, `hold-selection-v1` | who owns a hold, and holding a named selection |
 | `checkout-handoff-v1`, `checkout-handoff-reject-v1` | the hold crossing to the host, and giving it back |
 | `cart-line-remove-v1` | removing a cart line the selection cannot name |
+| `waiting-line-v1` | a big on-sale's waiting line: `snapshot.line`, `evt picker.line`, `evt picker.notice`, `picker.joinLine` (§3.13.15) |
+| `whole-suites-v1` | a section sold as one: `snapshot.suites`, `cart.countText`, `suiteId` on cart lines, `suite` on seats (§3.13.17) |
 
 A capability the runtime does not advertise is a feature that is **not offered**,
 never a feature that fails.
