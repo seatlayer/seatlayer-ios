@@ -158,6 +158,8 @@ public enum SeatLayerPickerSizeTokens {
     public static let confirmCardWideMaxWidth: Double = 372
     /// `56`
     public static let confirmCardWideSeatGap: Double = 56
+    /// `240`
+    public static let confirmCardWideMinHeight: Double = 240
     /// `14`
     public static let confirmCardRestInset: Double = 14
     /// `12`
@@ -539,6 +541,7 @@ public enum SeatLayerPickerSizeTokens {
         "confirmCardMaxWidth": confirmCardMaxWidth,
         "confirmCardWideMaxWidth": confirmCardWideMaxWidth,
         "confirmCardWideSeatGap": confirmCardWideSeatGap,
+        "confirmCardWideMinHeight": confirmCardWideMinHeight,
         "confirmCardRestInset": confirmCardRestInset,
         "confirmCardSeatGap": confirmCardSeatGap,
         "confirmCardTopInset": confirmCardTopInset,
