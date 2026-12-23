@@ -150,6 +150,8 @@ struct SeatLayerPickerAddSeatButton: View {
         }
         .buttonStyle(.plain)
         .disabled(action == nil)
+        // The words alone: a symbol brings a name of its own.
+        .accessibilityLabel(label)
         // Reaching the button by keyboard is the same answer as putting a
         // finger on the card: the invitation has done its job and must not keep
         // moving under a focus ring the buyer is already reading.
@@ -179,7 +181,7 @@ struct SeatLayerPickerAddSeatButton: View {
     private var ink: Color {
         if action == nil { return palette.mutedText.opacity(0.58) }
         guard destructive else { return palette.onAccent }
-        return seatLayerPickerBandInk(palette.error)
+        return SeatLayerPickerInk.wordInk(on: SeatLayerPickerInkColor(palette.error)).color
     }
 }
 

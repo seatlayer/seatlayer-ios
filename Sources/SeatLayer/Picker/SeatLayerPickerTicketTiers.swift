@@ -46,6 +46,12 @@ public struct SeatLayerPickerTicketTierChoices: View {
         VStack(spacing: SeatLayerPickerSizeTokens.confirmTierGap) {
             ForEach(tiers, id: \.id) { tier in
                 let selected = selection == tier.id
+                // What marks the row is seen on its own tint: a pale or a navy
+                // accent is walked toward the ink until it is.
+                let mark = palette.accentInk(
+                    on: rowGround(selected: true, palette: palette),
+                    floor: 3
+                )
                 let guidance = SeatLayerPickerTiering.guidance(
                     for: tier,
                     companionFallback: style.strings.text(.tierCompanionGuidance)
@@ -70,18 +76,17 @@ public struct SeatLayerPickerTicketTierChoices: View {
                     .background(rowGround(selected: selected, palette: palette))
                     .overlay(alignment: .leading) {
                         if selected {
-                            Rectangle().fill(palette.accent).frame(width: 3)
+                            Rectangle().fill(mark).frame(width: 3)
                         }
                     }
                     .overlay {
                         RoundedRectangle(cornerRadius: SeatLayerPickerRadiusTokens.button)
-                            .stroke(selected ? palette.accent : palette.divider, lineWidth: 1)
+                            .stroke(selected ? mark : palette.divider, lineWidth: 1)
                     }
                     .clipShape(RoundedRectangle(cornerRadius: SeatLayerPickerRadiusTokens.button))
                 }
                 .buttonStyle(.plain)
                 .disabled(!enabled)
-                .accessibilityElement(children: .ignore)
                 .accessibilityLabel(accessibilityLabel(for: tier, guidance: guidance))
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityIdentifier("seatlayer-tier-\(tier.id)")

@@ -81,7 +81,7 @@ struct SeatLayerPickerMapDisc: View {
                 size: SeatLayerPickerSizeTokens.mapControlIconSize * 0.85,
                 weight: .semibold
             ))
-            .foregroundColor(active ? palette.accent : palette.text)
+            .foregroundColor(active ? activeInk : palette.text)
             .frame(width: size, height: size)
             .seatLayerPickerMapPlate(
                 palette,
@@ -95,6 +95,14 @@ struct SeatLayerPickerMapDisc: View {
                 height: SeatLayerPickerSizeTokens.minimumHitTarget
             )
             .contentShape(Rectangle())
+    }
+
+    /// The accent as it is seen on a plate that is tinted with it.
+    private var activeInk: Color {
+        palette.accentInk(
+            on: seatLayerPickerBlend(palette.accent, 0.13, over: palette.chrome),
+            floor: 3
+        )
     }
 }
 #endif
