@@ -1,6 +1,9 @@
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
 
+/// The inset of everything in the wide layout's side panel.
+let seatLayerPickerPanelInset: Double = 12
+
 /// How tall the cart's cards want to be, before the sheet caps them.
 struct SeatLayerPickerCartContentHeightKey: PreferenceKey {
     static var defaultValue: Double = 0
@@ -16,6 +19,7 @@ public struct SeatLayerPickerCartList: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.seatLayerPickerWideLayout) private var pickerWide
     /// Lines the buyer has dropped and the runtime has not answered for yet.
     @State private var removing: Set<String> = []
     /// Lines that were already on screen the last time the list was measured.
@@ -45,7 +49,10 @@ public struct SeatLayerPickerCartList: View {
                     .seatLayerPickerArrivalPop(index: arrivals[row.id] ?? -1)
                 }
             }
-            .padding(.horizontal, SeatLayerPickerSizeTokens.cartTrayPadX)
+            // In the side panel the cards stand in line with its other parts.
+            .padding(.horizontal, pickerWide == true
+                ? seatLayerPickerPanelInset
+                : SeatLayerPickerSizeTokens.cartTrayPadX)
             .padding(.top, SeatLayerPickerSizeTokens.cartTrayPadTop)
             .padding(.bottom, SeatLayerPickerSizeTokens.cartTrayPadBottom)
             .background {
