@@ -1,7 +1,8 @@
 import Combine
 import Foundation
 
-/// What the page asks the picker to say for a moment, in its one toast.
+/// What the page asks the picker to say for a moment, and the order's limit
+/// said when a tap runs into it. Both end up in the picker's one toast.
 
 /// The page's message to show for a moment.
 let seatLayerNoticeEvent = "picker.notice"
@@ -32,12 +33,32 @@ func decodeSeatLayerPickerNotice(_ payload: JSONValue?) -> SeatLayerPickerNotice
     return SeatLayerPickerNotice(message: message, tone: tone)
 }
 
+/// The most tickets one order may have, from a `selection.limit` payload.
+func decodeSeatLayerSelectionLimit(_ payload: JSONValue?) -> Int? {
+    guard let limit = payload?["maxSelection"]?.doubleValue,
+          let whole = Int(exactly: limit), whole > 0 else { return nil }
+    return whole
+}
+
+/// The sentence that names the order's limit.
+func seatLayerPickerLimitWords(_ limit: Int, strings: SeatLayerPickerStrings) -> String {
+    limit == 1
+        ? strings.text(.maxOneTicketForOrder)
+        : strings.text(.maxTicketsForOrder, replacing: ["count": String(limit)])
+}
+
 @MainActor
 extension SeatLayerPickerController {
     /// Messages the page asks to show for a moment. The ready-made picker shows
     /// each as a toast.
     public var notices: AnyPublisher<SeatLayerPickerNotice, Never> {
         noticeSubject.eraseToAnyPublisher()
+    }
+
+    /// The buyer tapped past the order's limit: the most tickets it may have.
+    /// Nothing was selected. The ready-made picker names the limit in a toast.
+    public var selectionLimits: AnyPublisher<Int, Never> {
+        selectionLimitSubject.eraseToAnyPublisher()
     }
 
     /// A `picker.notice` from the mounted runtime. Good news is felt as well:
@@ -47,5 +68,13 @@ extension SeatLayerPickerController {
               let notice = decodeSeatLayerPickerNotice(payload) else { return }
         if notice.tone == .success { play([.holdCreated]) }
         noticeSubject.send(notice)
+    }
+
+    /// A `selection.limit` from the mounted runtime. Without a number there is
+    /// nothing true to say.
+    func accept(selectionLimit payload: JSONValue?, owner: UUID? = nil) {
+        guard acceptsRuntimeOwner(owner),
+              let limit = decodeSeatLayerSelectionLimit(payload) else { return }
+        selectionLimitSubject.send(limit)
     }
 }

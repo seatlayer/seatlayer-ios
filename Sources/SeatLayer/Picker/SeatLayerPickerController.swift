@@ -196,6 +196,7 @@ public final class SeatLayerPickerController: ObservableObject {
     let selectedObjectUnavailableSubject = PassthroughSubject<SelectedObjectUnavailableEvent, Never>()
     let seatRetapSubject = PassthroughSubject<SelectedSeat, Never>()
     let noticeSubject = PassthroughSubject<SeatLayerPickerNotice, Never>()
+    let selectionLimitSubject = PassthroughSubject<Int, Never>()
     /// Where the focused seat is on screen, every camera frame (`seat-focus-point-v1`).
     let focusPoint = SeatLayerPickerFocusPoint()
     var lastPublishedSelectionValidity: SelectionValidity?

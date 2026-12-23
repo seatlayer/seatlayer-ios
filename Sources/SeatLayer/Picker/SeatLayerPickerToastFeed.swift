@@ -30,6 +30,16 @@ struct SeatLayerPickerToastFeed: ViewModifier {
             .onReceive(controller.notices) { notice in
                 say(SeatLayerPickerToast(notice.message, tone: notice.tone))
             }
+            .onReceive(controller.selectionLimits) { limit in
+                // Another tap past the limit says it again from the start,
+                // in the place of the message that stands.
+                let queue = seatLayerPickerToasts(for: controller)
+                queue.dismiss()
+                queue.show(SeatLayerPickerToast(
+                    seatLayerPickerLimitWords(limit, strings: style.strings),
+                    tone: .warning
+                ))
+            }
             .onChange(of: controller.snapshot?.event.salesClosed) { closed in
                 let previous = reportedSalesClosed
                 reportedSalesClosed = closed
