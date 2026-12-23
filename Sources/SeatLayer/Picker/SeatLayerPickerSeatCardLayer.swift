@@ -8,6 +8,10 @@ import SwiftUI
 /// hole follows the seat wherever the runtime has panned it to, and the lift is
 /// asked for and given back in step with the card arriving and leaving.
 ///
+/// Over the 3D venue only the card is left of the three. The seat is already
+/// the picture, so there is nothing to spotlight, and the flat map's pan has
+/// nothing to move in the scene.
+///
 /// Drop it over the map. It draws nothing at all when no card is up.
 public struct SeatLayerPickerSeatCardLayer: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
@@ -48,21 +52,35 @@ public struct SeatLayerPickerSeatCardLayer: View {
                         card: CGSize(width: 0, height: cardHeight),
                         area: geometry.size,
                         topInset: topInset,
-                        bottomInset: bottomInset
+                        bottomInset: bottomInset,
+                        restInset: inVenue
+                            ? SeatLayerPickerSizeTokens.confirmCardImmersiveRestInset
+                            : seatLayerConfirmCardRestInset
                     )
-                    SeatLayerPickerSpotlight(
-                        seatPoint: seatPoint(for: subject.seat),
-                        anchorDy: lift.anchorDy,
-                        focus: controller.focusPoint,
-                        seatId: subject.seat.id,
-                        tint: slots.scrim,
-                        // Tapping the glass gives the seat back. On this
-                        // platform the map behind a decision is inert, so the
-                        // press cannot also reach it — letting it through would
-                        // select a second seat under the buyer's own finger
-                        // while they were still answering about the first.
-                        onPress: { dismissByPress(subject) }
-                    )
+                    if inVenue {
+                        // Nothing is drawn over the scene, and a tap on it
+                        // still gives the seat back, as on the map.
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture { dismissByPress(subject) }
+                            .ignoresSafeArea()
+                            .accessibilityHidden(true)
+                    } else {
+                        SeatLayerPickerSpotlight(
+                            seatPoint: seatPoint(for: subject.seat),
+                            anchorDy: lift.anchorDy,
+                            focus: controller.focusPoint,
+                            seatId: subject.seat.id,
+                            tint: slots.scrim,
+                            // Tapping the glass gives the seat back. On this
+                            // platform the map behind a decision is inert, so
+                            // the press cannot also reach it — letting it
+                            // through would select a second seat under the
+                            // buyer's own finger while they were still
+                            // answering about the first.
+                            onPress: { dismissByPress(subject) }
+                        )
+                    }
                     card(subject: subject, cardTop: cardTop, area: geometry.size)
                         .task(id: liftKey(
                             subject: subject,
@@ -84,6 +102,11 @@ public struct SeatLayerPickerSeatCardLayer: View {
                 // it themselves since.
                 if seatId == nil { lift.release() }
             }
+            .onChange(of: inVenue) { inVenue in
+                // The buyer went to the scene with the card up: the flat map is
+                // not under it any more, and goes back to where it was.
+                if inVenue { lift.release() }
+            }
             .onAppear { if let seatId = subject?.seat.id { focus(seatId) } }
         }
         .animation(
@@ -94,6 +117,11 @@ public struct SeatLayerPickerSeatCardLayer: View {
             // The picker is going away: there is nothing left to pan on.
             lift.forget()
         }
+    }
+
+    /// Whether the 3D venue, not the flat map, is under the card.
+    private var inVenue: Bool {
+        controller.snapshot?.map.isVenue3D == true
     }
 
     private func card(
@@ -148,6 +176,7 @@ public struct SeatLayerPickerSeatCardLayer: View {
             String(format: "%.0f", cardTop),
             String(controller.snapshot?.revision ?? -1),
             presentation.mapMayMove ? "1" : "0",
+            inVenue ? "3d" : "map",
         ].joined(separator: "|")
     }
 
@@ -156,7 +185,7 @@ public struct SeatLayerPickerSeatCardLayer: View {
         area: CGSize,
         cardTop: Double
     ) {
-        guard cardHeight > 0 else { return }
+        guard cardHeight > 0, !inVenue else { return }
         // The pull-back after an answer runs once the chip has landed, not
         // under it: a map that re-frames while a ticket is still in the air
         // takes the buyer's eye off the thing that has just changed.
