@@ -317,7 +317,7 @@ final class PickerSuiteTests: XCTestCase {
             revision: 2,
             selected: stallsDSeats,
             countText: countText,
-            hold: ["active": true, "expiresAt": 1_900_000_000_000, "ownership": "host"]
+            hold: ["active": true, "expiresAt": 1_900_000_000_000, "ownership": "picker"]
         ))
 
         let tapped = try XCTUnwrap(controller.snapshot?.selection.first { $0.label == "E-2" })
