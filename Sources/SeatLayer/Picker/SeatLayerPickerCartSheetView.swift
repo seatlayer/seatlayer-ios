@@ -389,7 +389,9 @@ public struct SeatLayerPickerCartSheetFoot: View {
                 SeatLayerPickerCartBarRuler.widths($0, size: SeatLayerPickerCartBar.buttonFont, weight: weight, category: category)
             },
             label: SeatLayerPickerCartBar.letters.map {
-                SeatLayerPickerCartBarRuler.widths(label, size: $0, weight: weight, category: category)
+                SeatLayerPickerCartBarRuler.widths(
+                    label, size: $0, weight: weight, category: category, evenFigures: cta.saysLine
+                )
             },
             labelIsOwn: own.contains(label),
             neverCut: cta.saysLine

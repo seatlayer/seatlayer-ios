@@ -626,6 +626,15 @@ private struct SeatLayerPickerReadyLayout: View {
         }
     }
 
+    /// What the buyer waits for, above the wide panel's cart.
+    @ViewBuilder
+    private var lineNote: some View {
+        if controller.lineShape.hasNote {
+            SeatLayerPickerLineNoteCard(waitingLine: controller.waitingLine)
+                .padding(.horizontal, 12)
+        }
+    }
+
     private func wideRail(palette: SeatLayerPickerPalette) -> some View {
         HStack(spacing: 0) {
             Spacer(minLength: 0)
@@ -643,12 +652,8 @@ private struct SeatLayerPickerReadyLayout: View {
                     .frame(maxHeight: 190)
                     Rectangle().fill(palette.divider).frame(height: 1)
                 }
-                if controller.lineShape.hasNote {
-                    SeatLayerPickerLineNoteCard(waitingLine: controller.waitingLine)
-                        .padding(.horizontal, 12)
-                        .padding(.top, 12)
-                }
                 if !presentation.confirmedCartLines.isEmpty {
+                    lineNote.padding(.top, 12)
                     SeatLayerPickerPartHost(.cartList) { SeatLayerPickerCartList() }
                     SeatLayerPickerPartHost(.actionError) { SeatLayerPickerActionError() }
                     SeatLayerPickerPartHost(.checkoutBar) {
@@ -660,6 +665,7 @@ private struct SeatLayerPickerReadyLayout: View {
                         SeatLayerPickerPartHost(.bestAvailable) { SeatLayerBestSeatsForm() }
                             .padding(12)
                     }
+                    lineNote.padding(.top, chromeVisibility.immersive ? 12 : 0)
                     // The waiting line speaks through the button, so it stands
                     // under an empty cart too.
                     if controller.lineShape.hasButton, controller.snapshot?.hold.active != true {

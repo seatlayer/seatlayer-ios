@@ -54,7 +54,7 @@ private struct SeatLayerPickerCheckoutButtonFace: View {
                     // the row chose.
                     HStack(spacing: 6) {
                         if cta.busy { ProgressView().tint(ink(cta, palette: palette)) }
-                        Text(cta.label)
+                        words(cta)
                             .seatLayerPickerFont(
                                 size: inRow.letters,
                                 weight: .seatLayerPickerWeight(SeatLayerPickerTypeTokens.bookButton.weight)
@@ -72,7 +72,7 @@ private struct SeatLayerPickerCheckoutButtonFace: View {
                         if cta.busy { ProgressView().tint(ink(cta, palette: palette)) }
                         if cta.saysLine {
                             // The line's words take the lines they need.
-                            Text(cta.label)
+                            words(cta)
                                 .multilineTextAlignment(.center)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .padding(.horizontal, SeatLayerPickerCartBar.buttonPadX)
@@ -117,11 +117,19 @@ private struct SeatLayerPickerCheckoutButtonFace: View {
         }
     }
 
+    /// The line's figures are all of one width, so that a countdown does not
+    /// move its own words each second.
+    private func words(_ cta: SeatLayerPickerCheckoutCta) -> Text {
+        cta.saysLine ? Text(cta.label).monospacedDigit() : Text(cta.label)
+    }
+
     private func ink(
         _ cta: SeatLayerPickerCheckoutCta,
         palette: SeatLayerPickerPalette
     ) -> Color {
-        cta.enabled ? palette.onAccent : palette.mutedText
+        if cta.enabled { return palette.onAccent }
+        // The muted ink is too faint over the painted part of the ground.
+        return cta.fill == nil ? palette.mutedText : palette.text
     }
 
     private var ctaInput: SeatLayerPickerCheckoutCtaInput {

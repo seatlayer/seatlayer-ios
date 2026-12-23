@@ -280,6 +280,7 @@ public struct SeatLayerPickerHoldCountdown: View {
 struct SeatLayerHoldClock: View {
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Epoch milliseconds.
     let expiresAt: Double
     let palette: SeatLayerPickerPalette
@@ -301,10 +302,14 @@ struct SeatLayerHoldClock: View {
             let clock = seatLayerPickerHoldClock(remaining)
             HStack(spacing: 5) {
                 statusLight(expiring: expiring, palette: palette, date: context.date)
-                if let words { Text(words).lineLimit(1) }
-                Text(clock).monospacedDigit()
+                if let words {
+                    Text(words)
+                        .lineLimit(1)
+                        .frame(maxWidth: wordsLimit(words))
+                }
+                Text(clock).monospacedDigit().fixedSize()
             }
-            .seatLayerPickerFont(size: 12, weight: .bold)
+            .seatLayerPickerFont(size: letters, weight: .bold)
             .foregroundColor(expiring ? palette.onAccent : waiting ? palette.mutedText : palette.text)
             .padding(.horizontal, 10)
             .frame(minHeight: pillHeight)
@@ -325,6 +330,19 @@ struct SeatLayerHoldClock: View {
             .accessibilityAddTraits(.updatesFrequently)
             .accessibilityIdentifier("seatlayer-hold-countdown")
         }
+    }
+
+    /// The page's words can be long in some languages: past this share of the
+    /// screen they are cut, before the clock is. Nil where they are shorter.
+    private func wordsLimit(_ words: String) -> CGFloat? {
+        let most: CGFloat = UIScreen.main.bounds.width * wordsShare
+        let width = SeatLayerPickerCartBarRuler.width(
+            words,
+            size: letters,
+            weight: .bold,
+            category: UIContentSizeCategory(dynamicTypeSize)
+        )
+        return CGFloat(width) > most ? most : nil
     }
 
     @ViewBuilder
@@ -353,6 +371,8 @@ struct SeatLayerHoldClock: View {
     // constants in `picker_header.dart`.
     private let tickSeconds = 0.5
     private let pillHeight = 28.0
+    private let letters = 12.0
+    private let wordsShare: CGFloat = 0.4
     private let statusLightSize = 7.0
     private let breathedOpacity = 0.35
 }

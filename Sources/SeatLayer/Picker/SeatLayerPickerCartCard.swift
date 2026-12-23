@@ -19,6 +19,9 @@ enum SeatLayerPickerCartCardMetrics {
     static let amountGap: Double = 8
     static let padLeading: Double = 12
     static let padOther: Double = 4
+    /// More above and below three lines of words, so that they have the air
+    /// that two have.
+    static let padThirdLine: Double = 4
     /// The bin on the plate a swipe uncovers: a 16 pt glyph, 14 pt in from the
     /// removing edge.
     static let plateGlyph: Double = 16
@@ -90,6 +93,10 @@ public struct SeatLayerPickerCartCard: View {
                 // A suite says nothing about one of its seats.
                 if suite == nil { notes(palette: palette) }
             }
+            .padding(
+                .vertical,
+                suite?.placeText == nil ? 0 : SeatLayerPickerCartCardMetrics.padThirdLine
+            )
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.trailing, SeatLayerPickerCartCardMetrics.amountGap)
             Text(amount)
@@ -172,7 +179,9 @@ public struct SeatLayerPickerCartCard: View {
 
     /// Where the seat is, and what kind it is; for a suite, its guests and what
     /// kind it is.
-    private var position: String { suite?.detail ?? words.position }
+    private var position: String {
+        suite.map { seatLayerPickerSuitePosition($0, strings: style.strings) } ?? words.position
+    }
 
     /// The ticket's price. A suite has the price the page gives for the whole
     /// of it, and none until the page has said it.
