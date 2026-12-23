@@ -291,15 +291,13 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
             + ":\(Int(insets.top)):\(Int(insets.right))"
             + ":\(Int(insets.bottom)):\(Int(insets.left))"
 
-        var inspection = false
-        if let pendingSeatId = context.pendingSeatId {
-            if snapshot?.map.buyerView == "venue3d" {
-                inspection = true
-            } else {
-                inspection = context.seatView?.hasContent == true
-                    && context.seatView?.seatId == pendingSeatId
-            }
-        }
+        // Only the seat's own view takes the card off the screen: it answers the
+        // same question. In the 3D venue the buyer still looks at the seat from
+        // outside, and a seat tapped there has no other way into the cart.
+        let inspection = context.pendingSeatId.map { pendingSeatId in
+            context.seatView?.hasContent == true
+                && context.seatView?.seatId == pendingSeatId
+        } ?? false
         immersiveInspectionVisible = inspection
 
         decisionVisible = (context.pendingSeatId != nil && !inspection)
