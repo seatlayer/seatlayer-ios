@@ -149,6 +149,61 @@ required test truth remain, along with attribution when runtime branding
 requires it. While panorama is open, hardware
 Escape and Command-[ are left to the renderer's close surface.
 
+## The waiting line
+
+On a page with `waiting-line-v1` an event can let buyers hold seats only in
+their turn. The page joins the line, waits and takes the turn; the picker draws
+what it says.
+
+| What the page sends | Where to read it |
+| --- | --- |
+| `snapshot.line`, and `picker.line` between snapshots | `controller.line`, published by `controller.waitingLine` |
+| `picker.notice` | `controller.notices` |
+| `selection.limit` | `controller.selectionLimits` |
+
+`SeatLayerPickerLine` has three parts, and each can be nil:
+
+- `button` takes the place of the checkout button's own words, also with an
+  empty cart. It is disabled unless `joins` is true; a press then sends
+  `picker.joinLine` through `controller.joinLine()`. `fill` (0 to 100) is how
+  far the buyer has come. Seats already held keep their own button.
+- `note` is a heading and a sentence above the cart.
+- `turn` is a clock to `endsAt` in the header, in milliseconds since 1970. It
+  is nil while seats are held.
+
+`controller.waitingLine` is an observable object of its own because its words
+change once a second during a countdown: a view that observes it redraws, and
+the rest of the picker does not. A hold asked for outside the turn fails with
+the code `line_waiting`; the cart stays, and the picker shows the page's
+sentence. `controller.supportsWaitingLine` is false on a page that cannot run a
+line, and `controller.line` is then always nil.
+
+When an error has `details.buyerMessage`, the picker shows that sentence before
+any of its own for the code.
+
+## Whole suites
+
+On a page with `whole-suites-v1` an event can sell a section as one suite. The
+page selects and gives back all of its seats together, and a ticket limit counts
+the suite as one.
+
+- `snapshot.suites` lists each suite that is chosen or held
+  (`SeatLayerPickerSuite`): its name, guests, words, `price` and `currency`.
+- `SelectedSeat.suite` and `SeatLayerPickerCartLine.suite` name the suite a seat
+  or a line belongs to; `SeatLayerPickerCartLine.suiteId` is its id. The lines of
+  the checkout handoff carry it too, one line per seat.
+- `snapshot.suite(of:)` gives the whole suite for a seat or a line. For a moment
+  after a suite is chosen it can lack a `price`; the next snapshot has it.
+- `snapshot.cartCountText` ("1 suite · 8 guests") takes the place of the ticket
+  count. `presentation.confirmedCountText` is the same for the confirmed cart:
+  while a card asks about something new it stays as it was before.
+- `controller.removeCartLine(label:)` with any one label of the suite, or
+  `controller.deselectObjects(_:)` with any one of its seats, gives back all of
+  it. Send one command, not one for each seat.
+
+The price of a suite is `SeatLayerPickerSuite.price`. Each cart line has only a
+part of it.
+
 ## Whole-part builders
 
 Builders replace or wrap one complete ownership point in the ready tree:
@@ -297,7 +352,8 @@ theme, builder, strings, or chrome values.
   state.
 - The newest unanswered seat is excluded from the confirmed cart. Confirming
   it is local because runtime selection already contains it; cancelling sends
-  one exact-label deselection.
+  one exact-label deselection. For a whole suite one answer is for all of its
+  seats, and none of its lines is in the confirmed cart before it.
 - Back consumes exactly one native layer at a time: exclusive prompt, expanded
   cart, pending confirmation, focused section, immersive venue, then host
   close. Inside the runtime-owned immersive venue it resolves panorama →
