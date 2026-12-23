@@ -301,6 +301,7 @@ private struct SeatLayerPickerReadyLayout: View {
                             topInset: topChromeHeight,
                             bottomInset: bottomChromeHeight
                         )
+                        .environment(\.seatLayerPickerOwnSheetHeight, ownSheetHeight)
                         .accessibilitySortPriority(100)
                     }
                 }
@@ -623,15 +624,15 @@ private struct SeatLayerPickerReadyLayout: View {
         _ prompt: SeatLayerPickerPrompt,
         palette: SeatLayerPickerPalette
     ) -> some View {
-        (chromeVisibility.venue3D
-            ? Color.clear
-            : palette.background.opacity(SeatLayerPickerTransparency.scrimOpacity(
-                requested: 0.48,
-                reduceTransparency: reduceTransparency
-            )))
-        .ignoresSafeArea()
-        .contentShape(Rectangle())
-        .accessibilityHidden(true)
+        SeatLayerPickerMapWash(
+            color: chromeVisibility.venue3D
+                ? Color.clear
+                : palette.background.opacity(SeatLayerPickerTransparency.scrimOpacity(
+                    requested: 0.48,
+                    reduceTransparency: reduceTransparency
+                )),
+            sheetHeight: ownSheetHeight
+        )
         .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
         decisionSurface {
             switch prompt {
@@ -939,6 +940,12 @@ private struct SeatLayerPickerReadyLayout: View {
     /// so the floating one would be the same mark twice.
     private var phoneCartSheetVisible: Bool {
         style.options.chrome.cartSheet && chromeVisibility.cart && !usesWideLayout
+    }
+
+    /// How tall the picker's own ticket sheet stands at the foot of the map: a
+    /// wash over the map ends at it. An app's own sheet has its own shape.
+    private var ownSheetHeight: Double {
+        phoneCartSheetVisible && builders[.cartSheet] == nil ? phoneCartHeight : 0
     }
 
     /// The sheet never opens itself and it gives the map back the moment the

@@ -19,6 +19,7 @@ public struct SeatLayerPickerSeatCardLayer: View {
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.seatLayerPickerCardStyles) private var slots
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.seatLayerPickerOwnSheetHeight) private var ownSheetHeight
 
     /// The band the picker's own chrome stands on above the map.
     private let topInset: Double
@@ -72,6 +73,9 @@ public struct SeatLayerPickerSeatCardLayer: View {
                             focus: controller.focusPoint,
                             seatId: subject.seat.id,
                             tint: slots.scrim,
+                            sheetTop: ownSheetHeight > 0
+                                ? Double(geometry.size.height) - ownSheetHeight
+                                : nil,
                             // Tapping the glass gives the seat back. On this
                             // platform the map behind a decision is inert, so
                             // the press cannot also reach it — letting it
