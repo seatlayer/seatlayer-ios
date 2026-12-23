@@ -67,7 +67,7 @@ public struct SeatLayerPickerSeatCardLayer: View {
                             .accessibilityHidden(true)
                     } else {
                         SeatLayerPickerSpotlight(
-                            seatPoint: seatPoint(for: subject.seat),
+                            seatPoint: seatLayerPickerSeatPoint(of: subject.seat, controller: controller),
                             anchorDy: lift.anchorDy,
                             focus: controller.focusPoint,
                             seatId: subject.seat.id,
@@ -203,21 +203,6 @@ public struct SeatLayerPickerSeatCardLayer: View {
             revision: controller.snapshot?.revision ?? -1,
             controller: controller
         )
-    }
-
-    // MARK: - Where the seat is
-
-    /// Where the runtime says the seat sits on screen, or nil when it reports
-    /// no point at all — an older runtime, or a seat off the current camera.
-    private func seatPoint(for seat: SelectedSeat) -> CGPoint? {
-        guard controller.supports(capability: seatLayerScreenPointCapability),
-              let point = seat.screenPoint,
-              // Half a point would aim the hole at the map's top-left corner
-              // rather than at the seat.
-              point.isComplete,
-              let x = point.x,
-              let y = point.y else { return nil }
-        return CGPoint(x: x, y: y)
     }
 
     /// Name the card's seat to the runtime, or clear it when the card goes.

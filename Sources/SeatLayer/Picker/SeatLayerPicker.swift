@@ -178,6 +178,7 @@ private struct SeatLayerPickerReadyLayout: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.seatLayerPickerBuilders) private var builders
     let configuration: SeatLayerConfiguration
     let callbacks: SeatLayerPickerCallbacks
     let onCheckout: SeatLayerPickerCheckoutHandler
@@ -247,7 +248,7 @@ private struct SeatLayerPickerReadyLayout: View {
                 if floorRailVisible {
                     VStack(spacing: 0) {
                         SeatLayerPickerPartHost(.floorStrip) {
-                            SeatLayerPickerFloorStrip(compact: !usesWideLayout)
+                            SeatLayerPickerFloorStrip(compact: true)
                         }
                         .padding(.top, decision.levelsOnTopLine
                             ? decision.anchorPlan.topLineLevelsTop(
@@ -262,7 +263,6 @@ private struct SeatLayerPickerReadyLayout: View {
                         .dynamicTypeSize(...seatLayerPickerRailTypeCeiling)
                         Spacer(minLength: 0)
                     }
-                    .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
                     .allowsHitTesting(!interactionBlocked)
                     .accessibilityHidden(interactionBlocked)
                 }
@@ -272,28 +272,26 @@ private struct SeatLayerPickerReadyLayout: View {
                     .allowsHitTesting(!interactionBlocked)
                     .accessibilityHidden(interactionBlocked)
 
+                if decision.levelButtonVisible {
+                    SeatLayerPickerLevelLayer(
+                        bottomLift: bottomChromeHeight + levelButtonLift,
+                        asking: decisionVisible || cardIsUp
+                    )
+                    .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
+                    .allowsHitTesting(!interactionBlocked)
+                    .accessibilityHidden(interactionBlocked)
+                }
+
                 if !immersiveInspectionVisible, style.options.chrome.confirmCard {
                     if usesWideLayout {
-                        if presentation.pendingSeat != nil {
-                            // Over the 3D venue nothing is washed out: the
-                            // scene is the picture the question is about.
-                            (chromeVisibility.venue3D
-                                ? Color.clear
-                                : palette.background.opacity(SeatLayerPickerTransparency.scrimOpacity(
-                                    requested: 0.48,
-                                    reduceTransparency: reduceTransparency
-                                )))
-                                .ignoresSafeArea()
-                                .contentShape(Rectangle())
-                                .accessibilityHidden(true)
-                            decisionSurface {
-                                SeatLayerPickerPartHost(.seatConfirmation) {
-                                    SeatLayerPickerSeatConfirmation()
-                                }
-                            }
-                            .transition(.scale(scale: 0.96).combined(with: .opacity))
-                            .accessibilitySortPriority(100)
-                        }
+                        // The panel beside the map stays as it is; only the
+                        // map asks.
+                        SeatLayerPickerWideSeatCardLayer(
+                            topInset: topChromeHeight,
+                            bottomInset: bottomChromeHeight
+                        )
+                        .padding(.trailing, wideRailWidth)
+                        .accessibilitySortPriority(100)
                     } else {
                         // The phone card is a fixed sheet at the foot of the
                         // map, over a veil with a hole where the seat is, and
@@ -308,28 +306,7 @@ private struct SeatLayerPickerReadyLayout: View {
                 }
 
                 if let prompt = presentation.activePrompt {
-                    palette.background.opacity(SeatLayerPickerTransparency.scrimOpacity(
-                        requested: 0.48,
-                        reduceTransparency: reduceTransparency
-                    ))
-                        .ignoresSafeArea()
-                        .contentShape(Rectangle())
-                        .accessibilityHidden(true)
-                    decisionSurface {
-                        Group {
-                            switch prompt {
-                            case .generalAdmission(let area):
-                                SeatLayerPickerPartHost(.generalAdmissionPrompt) {
-                                    SeatLayerPickerGeneralAdmissionPrompt(area: area)
-                                }
-                            case .table(let table):
-                                SeatLayerPickerPartHost(.tablePrompt) {
-                                    SeatLayerPickerTablePrompt(table: table)
-                                }
-                            }
-                        }
-                    }
-                    .transition(.scale(scale: 0.965).combined(with: .opacity))
+                    promptLayer(prompt, palette: palette)
                 }
 
                 if chromeVisibility.venue3D, style.options.chrome.venue3D {
@@ -344,9 +321,12 @@ private struct SeatLayerPickerReadyLayout: View {
                             showsMapBackControl: !showsBuyerViewControl
                         )
                     }
+                    .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
                     .allowsHitTesting(!interactionBlocked)
                     .accessibilityHidden(interactionBlocked)
-                    .opacity(decisionVisible ? 0 : 1)
+                    // A seat card sends away the controls at the foot of the
+                    // scene, which know that themselves.
+                    .opacity(presentation.activePrompt == nil ? 1 : 0)
                 }
                 if chromeVisibility.panorama, style.options.chrome.seatViewChrome {
                     SeatLayerPickerPartHost(.seatViewChrome) {
@@ -395,7 +375,6 @@ private struct SeatLayerPickerReadyLayout: View {
                 if usesWideLayout {
                     wideRail(palette: palette)
                         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                        .opacity(decisionVisible ? 0 : 1)
                 }
 
                 statusOverlay
@@ -613,7 +592,11 @@ private struct SeatLayerPickerReadyLayout: View {
         // One column, and the accessibility disc is its head: the filters, the
         // camera and the way back are one subject in one place rather than a
         // stack in one corner and a lone disc in the other.
-        if style.options.chrome.mapControls, chromeVisibility.mapControls {
+        // In the 3D venue only the Map | 3D control is left of it, and a host's
+        // own controls are not drawn there.
+        if style.options.chrome.mapControls,
+           chromeVisibility.mapControls
+           || (chromeVisibility.venue3D && showsBuyerViewControl && builders[.mapControls] == nil) {
             SeatLayerPickerPartHost(.mapControls) {
                 SeatLayerPickerMapControls(
                     // Everything the ready layout draws along the bottom of
@@ -625,9 +608,43 @@ private struct SeatLayerPickerReadyLayout: View {
                     includeBuyerViewControl: showsBuyerViewControl
                 )
             }
-            .opacity(decisionVisible ? 0 : 1)
+            // The controls step aside for a card themselves. A host's own do
+            // not know of it.
+            .opacity(presentation.activePrompt != nil
+                || (decisionVisible && builders[.mapControls] != nil) ? 0 : 1)
             .allowsHitTesting(!decisionVisible)
         }
+    }
+
+    /// A question about a standing area or a table, over a wash. Beside the
+    /// map the wide panel stays as it is.
+    @ViewBuilder
+    private func promptLayer(
+        _ prompt: SeatLayerPickerPrompt,
+        palette: SeatLayerPickerPalette
+    ) -> some View {
+        palette.background.opacity(SeatLayerPickerTransparency.scrimOpacity(
+            requested: 0.48,
+            reduceTransparency: reduceTransparency
+        ))
+        .ignoresSafeArea()
+        .contentShape(Rectangle())
+        .accessibilityHidden(true)
+        .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
+        decisionSurface {
+            switch prompt {
+            case .generalAdmission(let area):
+                SeatLayerPickerPartHost(.generalAdmissionPrompt) {
+                    SeatLayerPickerGeneralAdmissionPrompt(area: area)
+                }
+            case .table(let table):
+                SeatLayerPickerPartHost(.tablePrompt) {
+                    SeatLayerPickerTablePrompt(table: table)
+                }
+            }
+        }
+        .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
+        .transition(.scale(scale: 0.965).combined(with: .opacity))
     }
 
     /// What the buyer waits for, above the wide panel's cart.
@@ -644,10 +661,14 @@ private struct SeatLayerPickerReadyLayout: View {
             Spacer(minLength: 0)
             VStack(spacing: 0) {
                 if !chromeVisibility.immersive {
-                    if style.options.chrome.floorSelector {
-                        SeatLayerPickerPartHost(.floorSelector) { SeatLayerPickerFloorSelector() }
-                            .padding(.horizontal, 12)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                    if decision.panelFloorStripVisible {
+                        SeatLayerPickerPartHost(.floorStrip) {
+                            SeatLayerPickerFloorStrip(compact: false)
+                        }
+                        .dynamicTypeSize(...seatLayerPickerRailTypeCeiling)
+                        .padding(.horizontal, seatLayerPickerPanelInset)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     SeatLayerPickerPartHost(.sectionNavigator) {
                         SeatLayerPickerSectionNavigator()
@@ -729,7 +750,7 @@ private struct SeatLayerPickerReadyLayout: View {
                         .padding(.top, decision.anchorPlan.testBadgeTop(
                             floorStripHeight: floorRailVisible && !decision.levelsOnTopLine
                                 ? SeatLayerPickerFloorStrip.height(
-                                    compact: !usesWideLayout,
+                                    compact: true,
                                     railScale: seatLayerPickerRailScale(dynamicTypeSize)
                                 )
                                 : nil
@@ -817,8 +838,28 @@ private struct SeatLayerPickerReadyLayout: View {
             levelsFitTopLine: levelsFitTopLine,
             railScale: seatLayerPickerRailScale(dynamicTypeSize),
             bottomSafeInset: bottomSafeInset,
-            lineSpeaks: controller.lineShape.speaks
+            lineSpeaks: controller.lineShape.speaks,
+            supportsFloorStack: controller.supportsFloorStack,
+            hostFloorStrip: builders[.floorStrip] != nil,
+            hostFloorSelector: builders[.floorSelector] != nil
         )
+    }
+
+    private var cardIsUp: Bool {
+        seatLayerPickerCardIsUp(
+            presentation: presentation,
+            controller: controller,
+            options: style.options
+        )
+    }
+
+    /// The colour-blind toggle, where a host puts it in the phone's leading
+    /// corner. The level button stands over it.
+    private var levelButtonLift: Double {
+        let chrome = style.options.chrome
+        guard !usesWideLayout, chrome.mapControls, chrome.showsColorblind(wide: false),
+              accessibilityAvailability.colorblind else { return 0 }
+        return SeatLayerPickerSizeTokens.minimumHitTarget + SeatLayerPickerSizeTokens.mapAnchorGap
     }
 
     /// Whether the levels' pill fits on the map's top line, at the widths the
