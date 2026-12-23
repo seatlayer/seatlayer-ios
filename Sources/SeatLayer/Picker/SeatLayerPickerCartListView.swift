@@ -9,7 +9,8 @@ struct SeatLayerPickerCartContentHeightKey: PreferenceKey {
     }
 }
 
-/// One card per ticket, scrolling inside whatever height the sheet gives it.
+/// One card per ticket or whole suite, scrolling inside whatever height the
+/// sheet gives it.
 public struct SeatLayerPickerCartList: View {
     @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
     @EnvironmentObject private var controller: SeatLayerPickerController
@@ -38,6 +39,7 @@ public struct SeatLayerPickerCartList: View {
                         line: row.line,
                         held: held,
                         removing: removing.contains(row.id),
+                        suite: row.suite,
                         onRemove: { remove(row) }
                     )
                     .seatLayerPickerArrivalPop(index: arrivals[row.id] ?? -1)
@@ -55,7 +57,7 @@ public struct SeatLayerPickerCartList: View {
                 }
             }
         }
-        .scrollDisabledIfPossible(lines.count <= 1)
+        .scrollDisabledIfPossible(rows.count <= 1)
         .accessibilityIdentifier("seatlayer-cart-list")
         .onAppear { noteArrivals() }
         // The identities the list draws under, not the runtime's keys: a
@@ -75,14 +77,12 @@ public struct SeatLayerPickerCartList: View {
         seen = Set(keys)
     }
 
-    /// The lines paired with the identity the list draws them under.
+    /// The cards, each with the identity the list draws it under.
     private var rows: [SeatLayerPickerCartRow] {
-        zip(seatLayerPickerCartRowIdentities(lines), lines)
-            .map(SeatLayerPickerCartRow.init)
-    }
-
-    private var lines: [SeatLayerPickerCartLine] {
-        presentation.confirmedCartLines
+        seatLayerPickerCartRows(
+            presentation.confirmedCartLines,
+            suites: controller.snapshot?.suites ?? []
+        )
     }
 
     /// A held card is inventory the HOST has already been handed. The picker's
@@ -108,12 +108,6 @@ public struct SeatLayerPickerCartList: View {
             try await presentation.removeCartLine(label)
         }
     }
-}
-
-/// One cart line under the identity the list draws it with.
-struct SeatLayerPickerCartRow {
-    let id: String
-    let line: SeatLayerPickerCartLine
 }
 
 extension View {

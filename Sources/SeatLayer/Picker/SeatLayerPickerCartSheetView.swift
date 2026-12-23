@@ -461,7 +461,12 @@ public struct SeatLayerPickerCartTotalLine: View {
         Text(summary)
             .seatLayerPickerFont(size: SeatLayerPickerCartBar.countFont, weight: .semibold)
             .foregroundColor(ink)
-            .lineLimit(presentation.confirmedCartTotals.quantity == 0 && !closed ? 2 : 1)
+            // The page's own words for the cart can be longer than a number of
+            // tickets, and are never cut.
+            .lineLimit(
+                !closed && (presentation.confirmedCartTotals.quantity == 0
+                    || presentation.confirmedCountText != nil) ? 2 : 1
+            )
     }
 
     private func total(_ money: String, ink: Color, scale: Double) -> some View {
@@ -500,7 +505,7 @@ public struct SeatLayerPickerCartTotalLine: View {
         if closed { return style.strings.text(.salesClosed) }
         let totals = presentation.confirmedCartTotals
         guard totals.quantity > 0 else { return style.strings.text(.noSeatsSelected) }
-        return style.strings.ticketCount(totals.quantity)
+        return presentation.confirmedCountText ?? style.strings.ticketCount(totals.quantity)
     }
 
     private var totalText: String? {

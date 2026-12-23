@@ -39,9 +39,12 @@ struct SeatLayerPickerIdentityGrid: View {
     /// Whether the card asks about a line already in the cart (the remove
     /// card), whose party a party table then names.
     var inCart = false
+    /// The whole suite the card asks about, whose name and guests then stand
+    /// in the place of one seat's section, row and number.
+    var suite: SeatLayerPickerSuite?
 
     var body: some View {
-        let cells = seatLayerPickerIdentityCells(
+        let cells = suite.map { seatLayerPickerSuiteCells($0, strings: strings) } ?? seatLayerPickerIdentityCells(
             seat,
             strings: strings,
             sectionCode: sectionCode,

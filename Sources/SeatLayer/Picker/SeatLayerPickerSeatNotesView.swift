@@ -115,16 +115,19 @@ struct SeatLayerPickerSeatNoteBand: View {
     var body: some View {
         let tone = seatLayerSeatNoteToneColors(palette, row.tone)
         HStack(alignment: .top, spacing: SeatLayerPickerSizeTokens.noteIconGap) {
-            SeatLayerPickerSeatIcon(
-                iconKey: row.iconKey,
-                color: tone.iconInk,
-                size: compact
-                    ? SeatLayerPickerSizeTokens.noteCompactIconSize
-                    : SeatLayerPickerSizeTokens.noteIconSize
-            )
-            // The drawing's optical centre sits a point below the cap height
-            // of the title beside it.
-            .padding(.top, 1)
+            // A line about a whole suite wears no glyph.
+            if !row.iconKey.isEmpty {
+                SeatLayerPickerSeatIcon(
+                    iconKey: row.iconKey,
+                    color: tone.iconInk,
+                    size: compact
+                        ? SeatLayerPickerSizeTokens.noteCompactIconSize
+                        : SeatLayerPickerSizeTokens.noteIconSize
+                )
+                // The drawing's optical centre sits a point below the cap
+                // height of the title beside it.
+                .padding(.top, 1)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.title)
                     .seatLayerPickerFont(

@@ -79,6 +79,7 @@ struct SeatLayerBridgeProfile: Sendable, Equatable {
                 "seat-screen-point-v1",
                 "category-availability-v1",
                 "waiting-line-v1",
+                "whole-suites-v1",
             ],
             config: config
         )

@@ -418,7 +418,10 @@ private struct SeatLayerPickerReadyLayout: View {
 
                 if style.options.showBookedOverlay, let booked = bookedTracker.booked {
                     SeatLayerPickerPartHost(.bookedOverlay) {
-                        SeatLayerPickerBookedOverlay(handoff: booked) {
+                        SeatLayerPickerBookedOverlay(
+                            handoff: booked,
+                            countText: presentation.checkoutCountText
+                        ) {
                             bookedTracker.reset()
                             presentation.resumeAfterCheckout()
                         }
