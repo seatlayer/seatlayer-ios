@@ -236,7 +236,9 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         let levels = SeatLayerPickerLevelPlacement(
             chrome: chrome,
             wide: usesWideLayout,
-            offered: visibility.floors && (snapshot?.map.floors.count ?? 0) > 1,
+            offered: visibility.floors
+                && snapshot?.map.buyerView == "map"
+                && (snapshot?.map.floors.count ?? 0) > 1,
             supportsFloorStack: context.supportsFloorStack,
             hostStrip: context.hostFloorStrip,
             hostButton: context.hostFloorSelector
