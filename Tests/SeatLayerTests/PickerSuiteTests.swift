@@ -302,9 +302,31 @@ final class PickerSuiteTests: XCTestCase {
         XCTAssertEqual(presentation.cardIntent, .remove)
         XCTAssertEqual(presentation.confirmedCartLines.count, 8, "it is still in the cart")
 
-        try await presentation.removeSeat(tapped)
+        try await presentation.removeCartLine(tapped.label)
         let calls = await transport.calls
-        XCTAssertEqual(calls, [.init(name: "picker.deselectObjects", payload: ["objects": ["E-2"]])])
+        XCTAssertEqual(calls, [.init(name: "picker.removeCartLine", payload: ["label": "E-2"])])
+    }
+
+    func testAHeldSuiteLeavesItsHoldWhenItsCardIsAnswered() async throws {
+        let transport = PickerPageTransport()
+        let controller = pickerController(transport: transport)
+        let presentation = SeatLayerPickerPresentationModel(controller: controller)
+        controller.accept(snapshot: page(revision: 1, selected: stallsDSeats, countText: countText))
+        presentation.confirmPending()
+        controller.accept(snapshot: page(
+            revision: 2,
+            selected: stallsDSeats,
+            countText: countText,
+            hold: ["active": true, "expiresAt": 1_900_000_000_000, "ownership": "host"]
+        ))
+
+        let tapped = try XCTUnwrap(controller.snapshot?.selection.first { $0.label == "E-2" })
+        controller.accept(seatRetap: tapped)
+        XCTAssertEqual(presentation.cardIntent, .remove)
+        try await presentation.removeCartLine(tapped.label)
+        // Deselecting would leave the seats held, and paid for at checkout.
+        let calls = await transport.calls
+        XCTAssertEqual(calls, [.init(name: "picker.removeCartLine", payload: ["label": "E-2"])])
     }
 
     func testASuiteHasNoTicketTypeToChoose() async {

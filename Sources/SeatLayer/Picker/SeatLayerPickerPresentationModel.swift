@@ -497,6 +497,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         beginRemovalUndo(lines: removed, sessionId: sessionId)
     }
 
+    /// Take one line back out of the cart, and out of its hold when it has one.
+    ///
+    /// One line of a whole suite gives back all of the suite.
     public func removeCartLine(_ label: String) async throws {
         guard !label.isEmpty else { return }
         try requireCartMutation()
@@ -508,24 +511,6 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         defer { actionInFlight = false }
         _ = try await controller.removeCartLine(label: label)
         seatRemovalSubject.send(label)
-        beginRemovalUndo(lines: [line], sessionId: sessionId)
-    }
-
-    /// Take `seat` back out of the cart, as its card's answer asks.
-    ///
-    /// For a suite this deselects the one seat the card stands on, and the page
-    /// gives back all of them.
-    func removeSeat(_ seat: SelectedSeat) async throws {
-        guard let suite = seat.suite else { return try await removeCartLine(seat.label) }
-        try requireCartMutation()
-        let sessionId = try currentSessionId()
-        guard let line = confirmedCartLines.first(where: { $0.suiteId == suite.id }) else {
-            throw cartLineUnavailable()
-        }
-        actionInFlight = true
-        defer { actionInFlight = false }
-        _ = try await controller.deselectObjects([seat.label])
-        seatRemovalSubject.send(seat.label)
         beginRemovalUndo(lines: [line], sessionId: sessionId)
     }
 
