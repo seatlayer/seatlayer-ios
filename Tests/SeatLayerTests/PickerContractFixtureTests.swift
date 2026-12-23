@@ -138,6 +138,7 @@ final class PickerContractFixtureTests: XCTestCase {
         XCTAssertTrue(events.contains("seat.retap"))
         XCTAssertTrue(events.contains(seatLayerLineEvent))
         XCTAssertTrue(events.contains(seatLayerNoticeEvent))
+        XCTAssertTrue(events.contains("selection.limit"))
         XCTAssertEqual(strings(root["optionalCapabilities"]), core.optionalCapabilities)
 
         let complete = SeatLayerBridgeProfile.picker()

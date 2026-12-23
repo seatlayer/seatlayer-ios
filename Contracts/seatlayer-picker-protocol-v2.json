@@ -93,7 +93,8 @@
     "seat.retap",
     "picker.focusPoint",
     "picker.line",
-    "picker.notice"
+    "picker.notice",
+    "selection.limit"
   ],
   "optionalEvents": [
     "seatView.changed",

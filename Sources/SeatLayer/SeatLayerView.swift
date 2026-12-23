@@ -432,6 +432,9 @@ public final class SeatLayerView: UIView {
             pickerController?.accept(notice: payload, owner: runtimeOwner)
 
         case "selection.limit":
+            if bridgeProfile.isPicker {
+                pickerController?.accept(selectionLimit: payload, owner: runtimeOwner)
+            }
             if let maximum = payload?["maxSelection"]?.intValue {
                 delegate?.seatLayerView(self, didReachSelectionLimit: maximum)
             }
