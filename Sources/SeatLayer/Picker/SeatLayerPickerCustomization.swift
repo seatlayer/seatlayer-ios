@@ -262,7 +262,15 @@ struct SeatLayerPickerPartHost<DefaultContent: View>: View {
     var body: some View {
         let child = AnyView(defaultContent())
         let rendered = render(defaultContent: child)
-        rendered.modifier(SeatLayerPickerPartStyleModifier(style: styles[part]))
+        rendered.modifier(SeatLayerPickerPartStyleModifier(
+            style: styles[part],
+            floats: Self.floating.contains(part)
+        ))
+    }
+
+    /// The parts that float on the map and draw a shadow of their own.
+    private static var floating: Set<SeatLayerPickerPart> {
+        [.seatConfirmation, .confirmCard, .floorSelector, .floorStrip]
     }
 
     private func render(defaultContent: AnyView) -> AnyView {
@@ -289,14 +297,18 @@ struct SeatLayerPickerPartHost<DefaultContent: View>: View {
 
 private struct SeatLayerPickerPartStyleModifier: ViewModifier {
     let style: SeatLayerPickerPartStyle?
+    let floats: Bool
 
     func body(content: Content) -> some View {
         let radius = style?.cornerRadius ?? 0
+        // Without a corner of the host's own there is nothing to cut to, and
+        // the cut would take the shadow off a part that floats.
+        let room: CGFloat = floats && style?.cornerRadius == nil ? -80 : 0
         content
             .padding(.horizontal, style?.horizontalPadding ?? 0)
             .padding(.vertical, style?.verticalPadding ?? 0)
             .background(background)
-            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous).inset(by: room))
             .overlay {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .stroke(border, lineWidth: style?.borderWidth ?? 0)

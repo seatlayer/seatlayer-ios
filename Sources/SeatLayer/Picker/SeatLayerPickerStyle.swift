@@ -33,6 +33,7 @@ struct SeatLayerPickerPalette {
     let premiumText: Color
     let chrome: Color
     let chromeLine: Color
+    let chromeShadow: Color
     let accent: Color
     let onAccent: Color
     let mapBackground: Color
@@ -138,6 +139,7 @@ func resolveSeatLayerPickerPalette(
         premiumText: pickerColor(premiumText),
         chrome: pickerColor(chrome),
         chromeLine: pickerColor(chromeLine),
+        chromeShadow: pickerColor(defaults.chromeShadow),
         accent: Color(uiColor: UIColor(slHex: accent) ?? .systemIndigo),
         onAccent: Color(uiColor: UIColor(slHex: onAccent) ?? .white),
         mapBackground: Color(uiColor: UIColor(slHex: mapBackground) ?? .systemBackground),
@@ -217,6 +219,7 @@ private enum PickerHex {
         var premiumText: String { self["premiumText"] }
         var chrome: String { self["chrome"] }
         var chromeLine: String { self["chromeLine"] }
+        var chromeShadow: String { self["chromeShadow"] }
         var accent: String { self["accent"] }
         var onAccent: String { self["onAccent"] }
         var mapBackground: String { self["mapBackground"] }
