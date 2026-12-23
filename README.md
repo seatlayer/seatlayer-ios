@@ -282,6 +282,10 @@ let strings = SeatLayerPickerStrings(
 )
 ```
 
+**Levels.** A phone draws one small button that opens the list of levels, and a
+tablet draws them as a strip in the side panel. `floorStrip: true` draws the strip
+on a phone's map, and `floorStrip: false` draws the button on a tablet too.
+
 **3D limit.** `SeatLayerPickerOptions(max3DSeats:)`: 3D opens for venues up to 60,000 seats; on a touch screen the default is 30,000 unless you set this option.
 
 **Your own prices.** Show the prices your backend charges on the price list, the
@@ -416,8 +420,8 @@ is composed from the same public surface.
 | --- | --- | --- |
 | `header` | `SeatLayerPickerHeader` | Event identity, active hold or turn in the waiting line, close |
 | `legend` | `SeatLayerPickerPriceLegend` | Runtime price/category filters |
-| `floorSelector` | `SeatLayerPickerFloorSelector` | Wide floor selection |
-| `floorStrip` | `SeatLayerPickerFloorStrip` | Compact floor navigation |
+| `floorSelector` | `SeatLayerPickerFloorSelector` | The level button on a phone's map |
+| `floorStrip` | `SeatLayerPickerFloorStrip` | The strip of levels in a tablet's side panel |
 | `sectionNavigator` | `SeatLayerPickerSectionNavigator` | Section context and stepping |
 | `dockBar` | `SeatLayerPickerDockBar` | Focused section and cart entry |
 | `accessibilityFilters` | `SeatLayerPickerAccessibilityFilters` | Runtime-authored access needs |

@@ -2,6 +2,62 @@
 
 ## Unreleased
 
+**A calmer seat card**
+
+- The seat card is one compact card. It says "Stalls D · Row D · Seat 6" after
+  a dot in the category's colour, with the price at the end and the category
+  small under it. Then come the notes and the ticket types, and one row with a
+  square to close the card, "See it in 3D" and "Add seat". The three labelled
+  cells and the band in the category's colour are gone.
+- The button that closes the card shows a cross. VoiceOver still calls it
+  Cancel.
+- A long section name wraps and keeps the row and the seat together on a line of
+  their own. Ticket types each say their own price, so the first line leaves it
+  to them. The card that asks to remove a seat has a bin on its button.
+- The veil behind the card is lighter, and the card's shadow is softer.
+- On an iPad the card stands beside its seat and never covers it. The map keeps
+  its colours behind it, and the side panel stays as it is. A press beside the
+  card gives the seat back, as on an iPhone. A second tap on a seat in the cart
+  asks to remove it there too, where nothing came before.
+
+**Cart lines that say the whole place**
+
+- The first line is the category's dot and the section's name. Under it stand
+  "Row D · Seat 6", the price and the ×, so the seat number is never cut. A
+  table, a whole suite and a standing area have the same two lines. A ticket
+  type that the buyer chose ends the line.
+
+**Lighter buttons on the map**
+
+- The round buttons and the Map | 3D control are white, or raised dark on a dark
+  map, with a soft shadow and no dark outline. The buttons are 40 across, and a
+  button with nothing to do is faded as a whole. With Increase Contrast on, the
+  outline is there in the text colour.
+- The button for the whole venue shows the corners of a frame.
+
+**One small level button on an iPhone**
+
+- A venue with levels has a button in the map's lower corner with the name of
+  the level, and a press opens the list. The strip across the top of the map is
+  gone, so the venue has that room. On an iPad the strip stands in the side
+  panel.
+- The view of every level at once is now called "All levels", in every language.
+- For your own screen: `SeatLayerPickerChromeOptions(floorStrip: true)` puts the
+  strip back on the iPhone's map, and `floorStrip: false` gives the iPad the
+  button too. `showsFloorStrip(wide:)` says which one a layout draws. Your own
+  `floorStrip` builder is drawn as before, with the button beside it.
+  `SeatLayerPickerFloorSelector` in your own layout is this button, and opens
+  the system's menu.
+
+**The picker keeps its light or dark look in 3D**
+
+- The prices and the status bar turned dark in the 3D venue. They now stay as
+  they are over the map. Only the scene's own controls, the test badge, the
+  connection status and the short messages are dark there.
+- The Map | 3D control stands over the 3D venue too, so there is always a way
+  back to the map.
+- The scene's controls at its foot make room for a seat card.
+
 **A waiting line for a big on-sale**
 
 - On an event with a waiting line, the checkout button says where the buyer
