@@ -16,25 +16,33 @@ enum SeatLayerPickerCartBarRuler {
         _ text: String,
         size: Double,
         weight: UIFont.Weight,
-        category: UIContentSizeCategory
+        category: UIContentSizeCategory,
+        evenFigures: Bool = false
     ) -> Double {
         guard !text.isEmpty else { return 0 }
-        let font = UIFont.systemFont(ofSize: scaled(size, category: category), weight: weight)
+        let points = scaled(size, category: category)
+        let font = evenFigures
+            ? UIFont.monospacedDigitSystemFont(ofSize: points, weight: weight)
+            : UIFont.systemFont(ofSize: points, weight: weight)
         return ceil((text as NSString).size(withAttributes: [.font: font]).width)
     }
 
     /// `label` whole, and each part a line may not break.
+    ///
+    /// - Parameter evenFigures: whether the figures are drawn all of one width.
     static func widths(
         _ label: String,
         size: Double,
         weight: UIFont.Weight,
-        category: UIContentSizeCategory
+        category: UIContentSizeCategory,
+        evenFigures: Bool = false
     ) -> SeatLayerPickerCartBarWidths {
-        SeatLayerPickerCartBarWidths(
-            whole: width(label, size: size, weight: weight, category: category),
-            parts: seatLayerPickerCartBarParts(label).map {
-                width($0, size: size, weight: weight, category: category)
-            }
+        func measured(_ text: String) -> Double {
+            width(text, size: size, weight: weight, category: category, evenFigures: evenFigures)
+        }
+        return SeatLayerPickerCartBarWidths(
+            whole: measured(label),
+            parts: seatLayerPickerCartBarParts(label).map(measured)
         )
     }
 

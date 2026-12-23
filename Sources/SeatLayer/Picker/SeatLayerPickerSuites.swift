@@ -359,6 +359,16 @@ func seatLayerPickerBookedNames(_ lines: [SeatLayerPickerCartLine]) -> [String] 
     seatLayerPickerOneLinePerSuite(lines).map { $0.suite?.name ?? $0.label }
 }
 
+/// What a suite's card in the cart says under its name: the page's words, or
+/// the number of its guests until the page has sent them.
+func seatLayerPickerSuitePosition(
+    _ suite: SeatLayerPickerSuite,
+    strings: SeatLayerPickerStrings
+) -> String {
+    if !suite.detail.isEmpty { return suite.detail }
+    return suite.guests > 0 ? "\(strings.text(.guestsWord)) \(suite.guests)" : ""
+}
+
 // MARK: - The seat card
 
 /// The suite's place in the seat card's grid: its name and its guests.

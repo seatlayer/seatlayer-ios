@@ -351,6 +351,15 @@ final class PickerSuiteTests: XCTestCase {
 
     // MARK: - The cart
 
+    func testASuiteThePageHasNotDescribedSaysHowManyGuestsItHas() {
+        let named = SeatLayerPickerSuite(id: "stalls-3", name: "Stalls D", guests: 8)
+        XCTAssertEqual(seatLayerPickerSuitePosition(named, strings: strings), "Guests 8")
+        let told = SeatLayerPickerSuite(
+            id: "stalls-3", name: "Stalls D", guests: 8, guestsText: "8 guests", kindText: "Whole suite"
+        )
+        XCTAssertEqual(seatLayerPickerSuitePosition(told, strings: strings), "8 guests · Whole suite")
+    }
+
     func testTheCartGivesASuiteBackWithOneRemoval() async throws {
         let transport = PickerPageTransport()
         let controller = pickerController(transport: transport)
