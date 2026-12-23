@@ -173,26 +173,36 @@ public struct SeatLayerPickerActionError: View {
                 hasHandoff: presentation.checkoutHandoff != nil
             )
             if let notice {
-                holdState(notice, palette: palette)
+                holdState(
+                    notice,
+                    said: seatLayerPickerPageBuyerMessage(error),
+                    palette: palette
+                )
             } else {
                 plain(error, palette: palette)
             }
         }
     }
 
+    /// - Parameter said: the page's own sentence for the buyer, which stands
+    ///   in the place of the notice's words and keeps its way forward.
     @ViewBuilder
     private func holdState(
         _ notice: SeatLayerPickerHoldStateNotice,
+        said: String?,
         palette: SeatLayerPickerPalette
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(style.strings.text(notice.title))
+            Text(said ?? style.strings.text(notice.title))
                 .seatLayerPickerFont(size: 13, weight: .heavy)
                 .foregroundColor(palette.text)
-            Text(style.strings.text(notice.body))
-                .seatLayerPickerFont(size: 12, weight: .medium)
-                .foregroundColor(palette.mutedText)
                 .fixedSize(horizontal: false, vertical: true)
+            if said == nil {
+                Text(style.strings.text(notice.body))
+                    .seatLayerPickerFont(size: 12, weight: .medium)
+                    .foregroundColor(palette.mutedText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack(spacing: 8) {
                 if notice.releases, let handoff = presentation.checkoutHandoff {
                     Button(style.strings.text(.releaseAndChangeSeats)) {
