@@ -275,10 +275,14 @@ private struct SeatLayerPickerReadyLayout: View {
                 if !immersiveInspectionVisible, style.options.chrome.confirmCard {
                     if usesWideLayout {
                         if presentation.pendingSeat != nil {
-                            palette.background.opacity(SeatLayerPickerTransparency.scrimOpacity(
-                                requested: 0.48,
-                                reduceTransparency: reduceTransparency
-                            ))
+                            // Over the 3D venue nothing is washed out: the
+                            // scene is the picture the question is about.
+                            (chromeVisibility.venue3D
+                                ? Color.clear
+                                : palette.background.opacity(SeatLayerPickerTransparency.scrimOpacity(
+                                    requested: 0.48,
+                                    reduceTransparency: reduceTransparency
+                                )))
                                 .ignoresSafeArea()
                                 .contentShape(Rectangle())
                                 .accessibilityHidden(true)

@@ -61,6 +61,42 @@ final class PickerLayoutDecisionTests: XCTestCase {
         )
     }
 
+    /// A seat tapped in the 3D venue is asked about there, as one on the map.
+    func testASeatTappedInTheVenueIsAskedAboutThere() throws {
+        let venue = try makeSnapshot(buyerView: "venue3d")
+        for wide in [false, true] {
+            let decision = SeatLayerPickerLayoutDecision(
+                makeContext(snapshot: venue, pendingSeatId: "seat-1", isRegularWidth: wide)
+            )
+
+            XCTAssertTrue(decision.decisionVisible)
+            XCTAssertFalse(decision.immersiveInspectionVisible)
+            XCTAssertTrue(decision.interactionBlocked)
+        }
+    }
+
+    /// The view from the seat answers the card's own question, so the card
+    /// waits behind it, whichever way the buyer came to it.
+    func testTheSeatsOwnViewTakesTheCardOffTheScreen() throws {
+        for buyerView in ["map", "venue3d"] {
+            let snapshot = try makeSnapshot(buyerView: buyerView)
+            let own = SeatLayerPickerLayoutDecision(makeContext(
+                snapshot: snapshot,
+                pendingSeatId: "seat-1",
+                seatView: decodeSeatLayerSeatView(["seatId": "seat-1", "title": "A-11"])
+            ))
+            XCTAssertFalse(own.decisionVisible, buyerView)
+            XCTAssertTrue(own.immersiveInspectionVisible, buyerView)
+
+            let other = SeatLayerPickerLayoutDecision(makeContext(
+                snapshot: snapshot,
+                pendingSeatId: "seat-1",
+                seatView: decodeSeatLayerSeatView(["seatId": "seat-2", "title": "A-12"])
+            ))
+            XCTAssertTrue(other.decisionVisible, buyerView)
+        }
+    }
+
     func testExpandedSheetHeightFlowsIntoBottomInsets() throws {
         let expanded = SeatLayerPickerLayoutDecision(
             makeContext(snapshot: try makeSnapshot(), phoneCartHeight: 420)
@@ -381,12 +417,13 @@ final class PickerLayoutDecisionTests: XCTestCase {
         containerHeight: Double? = nil,
         levelsFitTopLine: Bool = false,
         railScale: Double = 1,
-        bottomSafeInset: Double = 0
+        bottomSafeInset: Double = 0,
+        seatView: SeatLayerSeatView? = nil
     ) -> SeatLayerPickerLayoutContext {
         SeatLayerPickerLayoutContext(
             snapshot: snapshot,
             bundle: makeBundle(),
-            seatView: nil,
+            seatView: seatView,
             phase: phase,
             supportsVenue3D: false,
             options: options,
@@ -418,11 +455,12 @@ final class PickerLayoutDecisionTests: XCTestCase {
         mode: String = "live",
         floors: [String] = [],
         rung: String = "zones",
-        focusedSection: String? = nil
+        focusedSection: String? = nil,
+        buyerView: String = "map"
     ) throws -> SeatLayerPickerSnapshot {
         var map: [String: JSONValue] = [
             "rung": .string(rung),
-            "buyerView": "map",
+            "buyerView": .string(buyerView),
         ]
         if let focusedSection { map["focusedSectionId"] = .string(focusedSection) }
         if !floors.isEmpty {

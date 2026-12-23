@@ -30,6 +30,13 @@
   `SeatLayerPickerCartLine` (also in the checkout handoff), and
   `confirmedCountText` on the presentation model.
 
+**The seat card in the 3D view**
+
+- A seat tapped in the 3D venue opens its card there, on iPhone and iPad:
+  "View from this seat", Cancel and Add seat. Before, the tap chose the seat
+  and no card came, so the buyer had to go back to the map to add it. The card
+  rests over the scene with nothing drawn over the picture.
+
 **Clearer words when something is refused**
 
 - When the page sends a sentence for the buyer with an error, the picker shows
