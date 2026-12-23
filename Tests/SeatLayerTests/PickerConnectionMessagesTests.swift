@@ -40,6 +40,16 @@ final class PickerConnectionMessagesTests: XCTestCase {
             seatLayerPickerToldAsMessage(fault, failure: .init(command: "picker.continue", buyerMessage: "Our checkout is down.")),
             "an app's own checkout words stay in the red line"
         )
+        let said = SeatLayerError.bridge(BridgeErrorPayload(
+            code: "command_failed",
+            message: "request_failed",
+            details: ["buyerMessage": "This event is busy. Please try again."],
+            meta: ["status": 503]
+        ))
+        XCTAssertFalse(
+            seatLayerPickerToldAsMessage(said, failure: .init(command: "picker.continue")),
+            "the page's sentence is not replaced by the picker's message"
+        )
     }
 
     @MainActor

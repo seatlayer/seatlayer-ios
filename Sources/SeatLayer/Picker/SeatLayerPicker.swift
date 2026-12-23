@@ -275,10 +275,14 @@ private struct SeatLayerPickerReadyLayout: View {
                 if !immersiveInspectionVisible, style.options.chrome.confirmCard {
                     if usesWideLayout {
                         if presentation.pendingSeat != nil {
-                            palette.background.opacity(SeatLayerPickerTransparency.scrimOpacity(
-                                requested: 0.48,
-                                reduceTransparency: reduceTransparency
-                            ))
+                            // Over the 3D venue nothing is washed out: the
+                            // scene is the picture the question is about.
+                            (chromeVisibility.venue3D
+                                ? Color.clear
+                                : palette.background.opacity(SeatLayerPickerTransparency.scrimOpacity(
+                                    requested: 0.48,
+                                    reduceTransparency: reduceTransparency
+                                )))
                                 .ignoresSafeArea()
                                 .contentShape(Rectangle())
                                 .accessibilityHidden(true)
@@ -418,7 +422,10 @@ private struct SeatLayerPickerReadyLayout: View {
 
                 if style.options.showBookedOverlay, let booked = bookedTracker.booked {
                     SeatLayerPickerPartHost(.bookedOverlay) {
-                        SeatLayerPickerBookedOverlay(handoff: booked) {
+                        SeatLayerPickerBookedOverlay(
+                            handoff: booked,
+                            countText: presentation.checkoutCountText
+                        ) {
                             bookedTracker.reset()
                             presentation.resumeAfterCheckout()
                         }
@@ -623,6 +630,15 @@ private struct SeatLayerPickerReadyLayout: View {
         }
     }
 
+    /// What the buyer waits for, above the wide panel's cart.
+    @ViewBuilder
+    private var lineNote: some View {
+        if controller.lineShape.hasNote {
+            SeatLayerPickerLineNoteCard(waitingLine: controller.waitingLine)
+                .padding(.horizontal, 12)
+        }
+    }
+
     private func wideRail(palette: SeatLayerPickerPalette) -> some View {
         HStack(spacing: 0) {
             Spacer(minLength: 0)
@@ -641,15 +657,28 @@ private struct SeatLayerPickerReadyLayout: View {
                     Rectangle().fill(palette.divider).frame(height: 1)
                 }
                 if !presentation.confirmedCartLines.isEmpty {
+                    lineNote.padding(.top, 12)
                     SeatLayerPickerPartHost(.cartList) { SeatLayerPickerCartList() }
                     SeatLayerPickerPartHost(.actionError) { SeatLayerPickerActionError() }
                     SeatLayerPickerPartHost(.checkoutBar) {
                         SeatLayerPickerCheckoutBar(onCheckout: onCheckout)
                     }
                     .padding(12)
-                } else if !chromeVisibility.immersive {
-                    SeatLayerPickerPartHost(.bestAvailable) { SeatLayerBestSeatsForm() }
+                } else {
+                    if !chromeVisibility.immersive {
+                        SeatLayerPickerPartHost(.bestAvailable) { SeatLayerBestSeatsForm() }
+                            .padding(12)
+                    }
+                    lineNote.padding(.top, chromeVisibility.immersive ? 12 : 0)
+                    // The waiting line speaks through the button, so it stands
+                    // under an empty cart too.
+                    if controller.lineShape.hasButton, controller.snapshot?.hold.active != true {
+                        SeatLayerPickerPartHost(.actionError) { SeatLayerPickerActionError() }
+                        SeatLayerPickerPartHost(.checkoutBar) {
+                            SeatLayerPickerCheckoutBar(onCheckout: onCheckout)
+                        }
                         .padding(12)
+                    }
                 }
                 Spacer(minLength: 0)
                 if attributionVisible {
@@ -787,7 +816,8 @@ private struct SeatLayerPickerReadyLayout: View {
             containerHeight: containerHeight,
             levelsFitTopLine: levelsFitTopLine,
             railScale: seatLayerPickerRailScale(dynamicTypeSize),
-            bottomSafeInset: bottomSafeInset
+            bottomSafeInset: bottomSafeInset,
+            lineSpeaks: controller.lineShape.speaks
         )
     }
 

@@ -147,7 +147,7 @@ public enum SeatLayerPickerProjections {
     /// A seat a card is still asking about is in the runtime's selection from
     /// the moment it is tapped, but the buyer has not agreed to it: counting it
     /// would show a ticket and a price for a question that has not been
-    /// answered.
+    /// answered. A seat that stands for a suite takes all of its lines out.
     public static func confirmedCart(
         _ items: [SeatLayerPickerCartLine],
         excluding unanswered: [SelectedSeat]
@@ -157,7 +157,9 @@ public enum SeatLayerPickerProjections {
         }
         let ids = Set(unanswered.compactMap { nonBlank($0.id) })
         let labels = Set(unanswered.compactMap { nonBlank($0.label) })
+        let suites = Set(unanswered.compactMap { $0.suite?.id })
         let kept = items.filter { line in
+            if let suite = line.suiteId, suites.contains(suite) { return false }
             let identity = ticketIdentity(of: line)
             guard let seatId = identity.seatId else {
                 return identity.removalLabel.map { !labels.contains($0) } ?? true

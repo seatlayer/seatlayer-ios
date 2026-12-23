@@ -94,16 +94,21 @@ public struct SeatLayerPickerEmptyView: View {
     public init() {}
 
     public var body: some View {
-        switch controller.snapshot.map(seatLayerPickerInventoryStatus) {
+        switch inventoryStatus {
         case .soldOut:
             SeatLayerPickerSoldOutOverlay()
         case .salesClosed:
             SeatLayerPickerSalesClosedStatement()
                 .frame(maxWidth: emptyStatementMaxWidth)
                 .padding(20)
-        case .availableOrUnknown, .none:
+        case .availableOrUnknown:
             EmptyView()
         }
+    }
+
+    private var inventoryStatus: SeatLayerPickerInventoryStatus {
+        guard let snapshot = controller.snapshot else { return .availableOrUnknown }
+        return seatLayerPickerInventoryStatus(snapshot, lineSpeaks: controller.lineShape.speaks)
     }
 
     // tokens.json gap: the width the tray statement takes when it stands in

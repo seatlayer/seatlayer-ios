@@ -35,15 +35,20 @@ enum SeatLayerPickerCartBar {
 /// The seats under the count, as the hosted map writes them: the section once
 /// when every ticket shares it, then each seat as row-seat ("Dress Circle ·
 /// C-6, C-7"). A table booked as one, a booth or a standing area is its own
-/// name, and the same place stands once.
+/// name, and the same place stands once. So does a suite, which is never
+/// written as its seats.
 func seatLayerPickerCartSeatsLine(_ lines: [SeatLayerPickerCartLine]) -> String {
     func trimmed(_ value: String?) -> String {
         (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
     let sections = Set(lines.map { trimmed($0.sectionLabel) })
-    let one = sections.count == 1 ? trimmed(lines.first?.sectionLabel) : ""
+    let hasSuite = lines.contains { $0.suite != nil }
+    let one = sections.count == 1 && !hasSuite ? trimmed(lines.first?.sectionLabel) : ""
     var seen = Set<String>()
     let places: [String] = lines.compactMap { line in
+        if let suite = line.suite {
+            return seen.insert(suite.name).inserted ? suite.name : nil
+        }
         let section = trimmed(line.sectionLabel)
         let row = trimmed(seatLayerPickerRowLabel(line.rowLabel, section: line.sectionLabel))
         let seat = [row, trimmed(line.seatNumber)].filter { !$0.isEmpty }.joined(separator: "-")
@@ -155,22 +160,30 @@ func seatLayerPickerCartBarBalanced(_ widths: SeatLayerPickerCartBarWidths, room
 ///     in every state.
 ///   - label: the label it wears now, at each of the letter sizes.
 ///   - labelIsOwn: whether the label is one of its own; those never get smaller.
+///   - neverCut: whether a label too long for two of the smallest lines beside
+///     the words goes under them instead of being cut.
 func seatLayerPickerCartBarPlan(
     width: Double,
     own: [SeatLayerPickerCartBarWidths],
     label: [SeatLayerPickerCartBarWidths],
-    labelIsOwn: Bool
+    labelIsOwn: Bool,
+    neverCut: Bool = false
 ) -> SeatLayerPickerCartBarPlan {
     typealias Bar = SeatLayerPickerCartBar
     let inner = max(0, width - Bar.padX * 2)
     let besideDisc = max(0, inner - Bar.disc - Bar.gap)
     let most = inner * Bar.buttonMaxShare
     let room = most - Bar.buttonPadX * 2
-    let under = own.contains { !seatLayerPickerCartBarFitsTwoLines($0, room: room) }
+    var under = own.contains { !seatLayerPickerCartBarFitsTwoLines($0, room: room) }
     var letters = 0
     if !under, !labelIsOwn {
-        letters = label.firstIndex { seatLayerPickerCartBarFitsTwoLines($0, room: room) }
-            ?? max(0, label.count - 1)
+        if let fitting = label.firstIndex(where: { seatLayerPickerCartBarFitsTwoLines($0, room: room) }) {
+            letters = fitting
+        } else if neverCut {
+            under = true
+        } else {
+            letters = max(0, label.count - 1)
+        }
     }
     let worn = label.indices.contains(letters)
         ? label[letters]

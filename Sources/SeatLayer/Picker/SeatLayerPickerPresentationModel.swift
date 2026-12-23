@@ -158,8 +158,28 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     }
 
     public var confirmedCartTotals: SeatLayerPickerCartTotals {
-        SeatLayerPickerProjections.totals(confirmedCartLines)
+        let lines = confirmedCartLines
+        let snapshot = controller.snapshot
+        return seatLayerPickerCartTotals(
+            lines,
+            suites: snapshot?.suites ?? [],
+            // The page's total is this cart's only while nothing is taken out
+            // of it here.
+            pageTotal: lines.count == snapshot?.cartLines.count ? snapshot?.cartTotal : nil
+        )
     }
+
+    /// What the page calls the confirmed cart ("1 suite · 8 guests"), to print
+    /// in the place of the ticket count, or nil for the picker's own words.
+    ///
+    /// The page counts a seat from the tap on, so while a card asks about one
+    /// this stays what it was before the card opened.
+    public var confirmedCountText: String? {
+        unansweredSeats.isEmpty ? controller.snapshot?.cartCountText : countTextBeforeQuestion
+    }
+
+    /// `confirmedCountText` as it was when the hold was handed to the app.
+    public private(set) var checkoutCountText: String?
 
     /// Every seat the buyer has been asked about and has not answered.
     var unansweredSeats: [SelectedSeat] {
@@ -181,8 +201,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
               activePrompt == nil,
               pendingSeat == nil,
               !confirmedCartLines.isEmpty,
-              // Seats already held can still go to checkout when sales close.
-              controller.snapshot?.event.salesClosed != true
+              // Seats already held can still go to checkout when sales close,
+              // and whatever the event's waiting line says.
+              (!controller.saysSalesClosed && !controller.lineShape.hasButton)
                   || controller.snapshot?.hold.active == true
         else { return false }
         // A hold already handed to the host stays open to checkout: a buyer
@@ -216,7 +237,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// New buyer inventory choices are additionally closed when the runtime
     /// declares that sales have ended. Existing cart lines remain removable.
     public var canMutateInventory: Bool {
-        controller.snapshot?.event.salesClosed != true && canMutateCart
+        !controller.saysSalesClosed && canMutateCart
     }
 
     public var canUndoRemoval: Bool {
@@ -274,6 +295,10 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     private var cancellables: Set<AnyCancellable> = []
     private var answered = Set<String>()
     private var adoptedHoldSeats = false
+    /// The page's count of the latest snapshot, and of the last one that came
+    /// while no card was open.
+    private var latestCountText: String?
+    private var countTextBeforeQuestion: String?
     /// The cart lines the standing hold was made from, by line key.
     private var heldTickets: Set<String>?
     private var runtimeSessionId: String?
@@ -318,13 +343,13 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// the runtime, so confirmation is a local acknowledgement, not a second
     /// inventory mutation.
     public func confirmPending(animateToCart: Bool = true) {
-        guard let pendingSeat, let identity = identity(of: pendingSeat) else { return }
+        guard let pendingSeat, identity(of: pendingSeat) != nil else { return }
         if animateToCart { publishSelectionFlight(for: pendingSeat) }
         beginCartLanding()
         candidateSeat = nil
         cardIntent = .add
         if sheetDetent == .mini { sheetDetent = .peek }
-        answered.insert(identity)
+        markAnswered(pendingSeat)
         setPendingSeat(nextPending(in: controller.snapshot))
         seatSelectionSubject.send(pendingSeat)
     }
@@ -336,6 +361,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             pendingTierId = nil
             return
         }
+        // A suite is sold at one price: there is no ticket type to choose.
+        guard pendingSeat.suite == nil else { return }
         pendingTierId = SeatLayerPickerTiering.resolvedTierId(
             for: pendingSeat,
             preferred: tierId
@@ -348,8 +375,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     public func confirmPending(tierId: String?) async -> Bool {
         guard !actionInFlight,
               let pending = pendingSeat,
-              let pendingIdentity = identity(of: pending) else { return false }
-        let selectedTierId = SeatLayerPickerTiering.resolvedTierId(
+              identity(of: pending) != nil else { return false }
+        let selectedTierId = pending.suite != nil ? pending.tierId : SeatLayerPickerTiering.resolvedTierId(
             for: pending,
             preferred: tierId ?? pendingTierId
         )
@@ -363,7 +390,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
                 )
             }
             publishSelectionFlight(for: pending)
-            answered.insert(pendingIdentity)
+            markAnswered(pending)
             setPendingSeat(nextPending(in: controller.snapshot))
             seatSelectionSubject.send(confirmedSeat(pending, preferredTierId: selectedTierId))
             return true
@@ -458,7 +485,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         defer { actionInFlight = false }
         var removed: [SeatLayerPickerCartLine] = []
         do {
-            for line in lines {
+            for line in seatLayerPickerOneLinePerSuite(lines) {
                 _ = try await controller.removeCartLine(label: line.label)
                 removed.append(line)
                 seatRemovalSubject.send(line.label)
@@ -470,6 +497,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         beginRemovalUndo(lines: removed, sessionId: sessionId)
     }
 
+    /// Take one line back out of the cart, and out of its hold when it has one.
+    ///
+    /// One line of a whole suite gives back all of the suite.
     public func removeCartLine(_ label: String) async throws {
         guard !label.isEmpty else { return }
         try requireCartMutation()
@@ -511,7 +541,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     @discardableResult
     public func setTableQuantity(label: String, quantity: Int) async throws -> Bool {
         guard !label.isEmpty, quantity > 0 else { return false }
-        guard controller.snapshot?.event.salesClosed != true else {
+        guard !controller.saysSalesClosed else {
             throw SeatLayerError.bridge(.init(
                 code: "sales_closed",
                 message: "ticket sales for this event have ended"
@@ -533,7 +563,11 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// been agreed to yet simply re-opens the add card.
     func acceptRetap(_ seat: SelectedSeat) {
         guard !options.readOnly, controller.isReady else { return }
-        let isAnswered = identity(of: seat).map { answered.contains($0) } ?? false
+        let isAnswered = seatLayerPickerIsAnswered(
+            seat,
+            in: controller.snapshot?.selection ?? [],
+            answered: answered
+        )
         if isAnswered {
             askAboutRemoving(seat)
         } else {
@@ -546,6 +580,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// The seat is already in the runtime's selection — it was tapped — but it
     /// stays out of the cart's count and total until the buyer answers.
     public func askAbout(_ seat: SelectedSeat) {
+        rememberCountText()
         candidateSeat = seat
         cardIntent = .add
         if sheetDetent == .open { sheetDetent = .mini }
@@ -621,6 +656,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
 
         let task = Task { @MainActor [weak self, controller, options] in
             let handoff = try await controller.checkout(ttlMs: options.normalizedHoldTtlMs)
+            // Before the app's own checkout runs, which can empty the cart.
+            self?.checkoutCountText = self?.confirmedCountText
             self?.checkoutContinuationSubject.send(handoff)
             self?.handoffInFlight = true
             defer { self?.handoffInFlight = false }
@@ -761,6 +798,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             adoptedHoldSeats = false
             heldTickets = nil
             pendingCount = 0
+            forgetCountText()
             clearRemovalUndo()
             didClose = false
             return
@@ -780,10 +818,14 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             heldTickets = nil
             pendingCount = 0
             didClose = false
+            forgetCountText()
             clearRemovalUndo()
         }
         latestRevision = snapshot.revision
-        if options.readOnly || snapshot.event.salesClosed || snapshot.hold.active {
+        rememberCountText()
+        latestCountText = snapshot.cartCountText
+        let closed = snapshot.event.salesClosed && !controller.lineShape.speaks
+        if options.readOnly || closed || snapshot.hold.active {
             controller.dismissGeneralAdmissionCandidate()
         }
         let present = Set(snapshot.selection.compactMap(identity))
@@ -802,8 +844,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             heldTickets = nil
         }
         pendingCount = heldTickets.map { held in
-            snapshot.cartLines.filter { !held.contains(seatLayerPickerCartRowIdentity($0)) }
-                .reduce(0) { $0 + max(1, $1.quantity) }
+            seatLayerPickerTicketsWithSuitesAsOne(
+                snapshot.cartLines.filter { !held.contains(seatLayerPickerCartRowIdentity($0)) }
+            )
         } ?? 0
         answered = answered.intersection(present)
         if let candidate = candidateSeat,
@@ -833,11 +876,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
               options.confirmSelection,
               !options.readOnly,
               !snapshot.hold.active || snapshot.hold.owner != "host" else { return nil }
-        return snapshot.selection.reversed().first { seat in
-            guard seat.objectType?.rawValue != "table" || seat.bookingMode != "variable",
-                  let identity = identity(of: seat) else { return false }
-            return !answered.contains(identity)
-        }
+        return seatLayerPickerNextQuestion(in: snapshot.selection, answered: answered)
     }
 
     private func nextTable(in snapshot: SeatLayerPickerSnapshot?) -> SelectedSeat? {
@@ -856,6 +895,24 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         SeatLayerPickerProjections.seatIdentity(seat)
     }
 
+    /// The buyer said yes to `seat`, and with it to the suite it stands for.
+    private func markAnswered(_ seat: SelectedSeat) {
+        let seats = seatLayerPickerSeats(with: seat, in: controller.snapshot?.selection ?? [])
+        answered.formUnion(seats.compactMap(identity))
+    }
+
+    /// Keeps the page's count of the cart as it stands before a question opens.
+    /// Called while the state of the question is still the one before.
+    private func rememberCountText() {
+        if unansweredSeats.isEmpty { countTextBeforeQuestion = latestCountText }
+    }
+
+    private func forgetCountText() {
+        latestCountText = nil
+        countTextBeforeQuestion = nil
+        checkoutCountText = nil
+    }
+
     /// Marks a seat Cancel just deselected as answered only while the snapshot
     /// in hand still lists it, so that stale snapshot does not ask about it
     /// again. The reply to the deselection can carry the snapshot that drops
@@ -863,10 +920,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// after that would outlive the removal, and the next tap on the same seat
     /// would read as answered and join the cart with no card.
     private func settleDeselected(_ seat: SelectedSeat) {
-        guard let identity = identity(of: seat),
-              controller.snapshot?.selection.contains(where: { self.identity(of: $0) == identity }) == true
-        else { return }
-        answered.insert(identity)
+        let listed = Set((controller.snapshot?.selection ?? []).compactMap(identity))
+        let given = seatLayerPickerSeats(with: seat, in: controller.snapshot?.selection ?? [])
+        answered.formUnion(listed.intersection(given.compactMap(identity)))
     }
 
     private func setPendingSeat(_ next: SelectedSeat?) {
@@ -877,7 +933,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             pendingTierId = nil
             return
         }
-        pendingTierId = SeatLayerPickerTiering.resolvedTierId(
+        pendingTierId = next.suite != nil ? next.tierId : SeatLayerPickerTiering.resolvedTierId(
             for: next,
             preferred: previousIdentity == nextIdentity ? pendingTierId : nil
         )
@@ -886,7 +942,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     private func publishSelectionFlight(for seat: SelectedSeat) {
         selectionFlight = .init(
             seatId: seat.id,
-            label: seat.label,
+            label: seat.suite?.name ?? seat.label,
             categoryKey: seat.categoryKey
         )
     }
@@ -939,6 +995,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         }
 
         _ = try await controller.selectObjects([line.label])
+        // One label chooses the whole suite, at its own price.
+        guard line.suite == nil else { return }
         do {
             if line.objectType == "table", line.quantity > 0 {
                 _ = try await controller.setTableQuantity(

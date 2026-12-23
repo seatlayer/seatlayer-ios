@@ -69,6 +69,26 @@ final class SeatCardFocusPointTests: XCTestCase {
         XCTAssertFalse(try isClear(window, at: reportedAt))
     }
 
+    /// Over the 3D venue the scene is the picture: no veil and no hole, only
+    /// the card. The seat is still named to the runtime.
+    func testNothingIsDrawnOverTheVenueButTheCard() async throws {
+        let corner = CGPoint(x: 20, y: 100)
+        let map = makeFixture(focusPoints: true)
+        let mapWindow = host(map)
+        defer { mapWindow.isHidden = true }
+        try await settle()
+        XCTAssertFalse(try isClear(mapWindow, at: corner), "the veil lies over the map")
+
+        let venue = makeFixture(focusPoints: true, buyerView: "venue3d")
+        let venueWindow = host(venue)
+        defer { venueWindow.isHidden = true }
+        try await settle()
+        XCTAssertTrue(try isClear(venueWindow, at: corner))
+        XCTAssertNotNil(venue.presentation.pendingSeat)
+        let named = await venue.transport.focusIds()
+        XCTAssertEqual(named, ["seat-1"])
+    }
+
     // MARK: - Harness
 
     private struct Fixture {
@@ -152,7 +172,7 @@ final class SeatCardFocusPointTests: XCTestCase {
         return Int(pixel[0]) + Int(pixel[1]) + Int(pixel[2]) > 3 * 230
     }
 
-    private func makeFixture(focusPoints: Bool) -> Fixture {
+    private func makeFixture(focusPoints: Bool, buyerView: String = "map") -> Fixture {
         var options = SeatLayerPickerOptions()
         options.layout = .phone
         let transport = FocusRecordingTransport()
@@ -182,7 +202,7 @@ final class SeatCardFocusPointTests: XCTestCase {
             controller: controller,
             options: options
         )
-        controller.accept(snapshot: snapshot())
+        controller.accept(snapshot: snapshot(buyerView: buyerView))
         var style = SeatLayerPickerStyleEnvironment()
         style.options = options
         return Fixture(
@@ -193,7 +213,7 @@ final class SeatCardFocusPointTests: XCTestCase {
         )
     }
 
-    private func snapshot() -> JSONValue {
+    private func snapshot(buyerView: String) -> JSONValue {
         let seat: JSONValue = [
             "id": "seat-1",
             "label": "A-11",
@@ -214,7 +234,7 @@ final class SeatCardFocusPointTests: XCTestCase {
             "event": ["key": "focus-event", "name": "Opening Night", "currency": "EUR", "mode": "live"],
             "map": [
                 "rung": "zones",
-                "buyerView": "map",
+                "buyerView": .string(buyerView),
                 "accessNeeds": .array([]),
                 "accessibilityFilter": .array([]),
                 "hideLimitedView": false,

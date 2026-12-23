@@ -18,10 +18,14 @@ func decodeSeatLayerPickerSnapshot(_ value: JSONValue?) -> SeatLayerPickerSnapsh
     let hold = root["hold"]?.objectValue
     let access = root["access"]?.objectValue
     let categories = decodeList(catalog?["categories"], using: decodeCategory)
-    let reportedLines = decodeList(cart?["items"] ?? cart?["lines"]) {
-        decodeCartLine($0, categories: categories)
-    }
     let selected = decodeCodableList(selectionNode?["seats"], as: SelectedSeat.self)
+    let reportedLines = seatLayerPickerLinesNamingSuites(
+        decodeList(cart?["items"] ?? cart?["lines"]) {
+            decodeCartLine($0, categories: categories)
+        },
+        selection: selected
+    )
+    let suites = decodeSeatLayerPickerSuites(root["suites"])
     // A runtime with a live hold reports the HOLD's lines as the cart and
     // drops a seat the buyer has selected since: back from checkout, every new
     // seat is drawn selected on the map and missing from the cart. The seat is
@@ -34,7 +38,11 @@ func decodeSeatLayerPickerSnapshot(_ value: JSONValue?) -> SeatLayerPickerSnapsh
         currency: cart?["currency"]?.stringValue ?? event.currency
     )
     let cartLines = reportedLines + missingLines
-    let lineTotal = cartLines.reduce(0) { $0 + $1.total }
+    let partsTotal = cartLines.reduce(0) { $0 + $1.total }
+    // A suite costs what the page says it does, not what its lines add up to.
+    let lineTotal = suites.isEmpty
+        ? partsTotal
+        : seatLayerPickerCartTotals(cartLines, suites: suites, pageTotal: partsTotal).total
 
     return SeatLayerPickerSnapshot(
         schema: seatLayerPickerSnapshotSchema,
@@ -54,12 +62,16 @@ func decodeSeatLayerPickerSnapshot(_ value: JSONValue?) -> SeatLayerPickerSnapsh
         selection: selected,
         selectionValidity: try? selectionNode?["validity"]?.decode(SelectionValidity.self),
         maxSelection: exactInteger(selectionNode?["maxSelection"]) ?? 10,
-        // The runtime's own count and total describe the lines it reported;
-        // once a line is completed here they are recounted from the lines.
+        // The runtime's own count, its words for it and its total describe the
+        // lines it reported; once a line is completed here they are recounted
+        // from the lines.
         ticketCount: missingLines.isEmpty
             ? exactInteger(cart?["quantity"]) ?? selected.count
             : cartLines.reduce(0) { $0 + max(0, $1.quantity) },
         cartLines: cartLines,
+        cartCountText: missingLines.isEmpty
+            ? seatLayerPickerPrintable(cart?["countText"])
+            : nil,
         cartTotal: missingLines.isEmpty
             ? finiteDouble(cart?["total"]) ?? lineTotal
             : lineTotal,
@@ -72,6 +84,8 @@ func decodeSeatLayerPickerSnapshot(_ value: JSONValue?) -> SeatLayerPickerSnapsh
         accessConfigured: access?["configured"]?.boolValue ?? false,
         accessStatus: access?["status"]?.stringValue ?? "public",
         accessReason: access?["reason"]?.stringValue,
+        line: decodeSeatLayerPickerLine(root["line"]),
+        suites: suites,
         capabilities: enabledCapabilities(root["features"]),
         raw: raw
     )
@@ -232,7 +246,8 @@ private func cartLinesFor(
             seatId: seat.id,
             sectionLabel: seat.sectionLabel,
             rowLabel: seat.rowLabel,
-            seatNumber: seat.seatNumber
+            seatNumber: seat.seatNumber,
+            suite: seat.suite
         )
     }
 }
@@ -285,7 +300,8 @@ private func decodeCartLine(
         seatId: item["seatId"]?.stringValue,
         sectionLabel: item["sectionLabel"]?.stringValue,
         rowLabel: item["rowLabel"]?.stringValue,
-        seatNumber: item["seatNumber"]?.stringValue
+        seatNumber: item["seatNumber"]?.stringValue,
+        suite: decodeSeatLayerPickerLineSuite(item, label: label)
     )
 }
 

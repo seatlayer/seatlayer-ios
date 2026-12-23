@@ -19,19 +19,33 @@ public struct SeatLayerPickerCheckoutCta: Sendable, Equatable {
     public let statesReason: Bool
     /// Whether a press opens the best-seats form rather than a checkout.
     public let findsBestSeats: Bool
+    /// Whether `label` is the waiting line's words. They change every second
+    /// of a countdown, and they are never cut.
+    public let saysLine: Bool
+    /// Whether a press joins the waiting line rather than going to checkout.
+    public let joinsLine: Bool
+    /// How much of the disabled button's ground is painted, 0 to 100: how far
+    /// the buyer has come in the line. Nil paints nothing.
+    public let fill: Double?
 
     public init(
         label: String,
         enabled: Bool,
         busy: Bool = false,
         statesReason: Bool = false,
-        findsBestSeats: Bool = false
+        findsBestSeats: Bool = false,
+        saysLine: Bool = false,
+        joinsLine: Bool = false,
+        fill: Double? = nil
     ) {
         self.label = label
         self.enabled = enabled
         self.busy = busy
         self.statesReason = statesReason
         self.findsBestSeats = findsBestSeats
+        self.saysLine = saysLine
+        self.joinsLine = joinsLine
+        self.fill = fill
     }
 }
 
@@ -62,6 +76,11 @@ public struct SeatLayerPickerCheckoutCtaInput: Sendable, Equatable {
     public var canOfferFind: Bool
     /// The runtime's own verdict on the selection.
     public var validity: SelectionValidity?
+    /// What the event's waiting line says in the button's place, or nil.
+    public var line: SeatLayerPickerLineButton?
+    /// Whether the open page takes the press that joins the line, and none
+    /// still waits for its answer.
+    public var canJoinLine: Bool
 
     public init(
         label: String,
@@ -75,7 +94,9 @@ public struct SeatLayerPickerCheckoutCtaInput: Sendable, Equatable {
         pendingCount: Int = 0,
         holdActive: Bool = false,
         canOfferFind: Bool = false,
-        validity: SelectionValidity? = nil
+        validity: SelectionValidity? = nil,
+        line: SeatLayerPickerLineButton? = nil,
+        canJoinLine: Bool = false
     ) {
         self.label = label
         self.canCheckout = canCheckout
@@ -89,6 +110,8 @@ public struct SeatLayerPickerCheckoutCtaInput: Sendable, Equatable {
         self.holdActive = holdActive
         self.canOfferFind = canOfferFind
         self.validity = validity
+        self.line = line
+        self.canJoinLine = canJoinLine
     }
 }
 
@@ -108,6 +131,20 @@ public func seatLayerCheckoutCtaState(
             enabled: false,
             busy: busy,
             statesReason: true
+        )
+    }
+
+    // 0. A waiting line speaks through the button of a buyer who holds nothing,
+    //    with an empty cart too. Its one press joins the line; a question over
+    //    the map is answered first, as with every other label.
+    if let line = input.line, !input.holdActive {
+        return SeatLayerPickerCheckoutCta(
+            label: line.words,
+            enabled: line.joins && input.canJoinLine && !input.promptOpen && !input.seatCardOpen,
+            statesReason: !line.joins,
+            saysLine: true,
+            joinsLine: line.joins,
+            fill: line.joins ? nil : line.fill
         )
     }
 
@@ -205,12 +242,16 @@ public func seatLayerCheckoutCtaState(
 
 /// Whether the event, as the snapshot tells it, leaves room for the finder:
 /// not sold out or closed, no hold made yet (or held by the app), and a
-/// selection the event takes.
-func seatLayerPickerFinderAllowed(_ snapshot: SeatLayerPickerSnapshot?) -> Bool {
+/// selection the event takes. While the event's waiting line speaks, sales
+/// have not closed: they have not opened yet.
+func seatLayerPickerFinderAllowed(
+    _ snapshot: SeatLayerPickerSnapshot?,
+    lineSpeaks: Bool = false
+) -> Bool {
     guard let snapshot else { return true }
-    return !snapshot.event.salesClosed
+    return (!snapshot.event.salesClosed || lineSpeaks)
         && !snapshot.hold.active
         && snapshot.hold.owner != "host"
-        && seatLayerPickerInventoryStatus(snapshot) != .soldOut
+        && seatLayerPickerInventoryStatus(snapshot, lineSpeaks: lineSpeaks) != .soldOut
         && snapshot.selectionValidity?.isValid != false
 }

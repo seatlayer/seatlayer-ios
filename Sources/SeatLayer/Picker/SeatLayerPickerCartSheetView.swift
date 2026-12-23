@@ -183,7 +183,7 @@ public struct SeatLayerPickerCartSheet: View {
             // map leaves it less room than it wants.
             ScrollView(.vertical, showsIndicators: false) {
                 Group {
-                    if controller.snapshot?.event.salesClosed == true {
+                    if controller.saysSalesClosed {
                         SeatLayerPickerSalesClosedStatement()
                     } else {
                         SeatLayerPickerPartHost(.bestAvailable) { SeatLayerBestSeatsForm() }
@@ -242,7 +242,10 @@ public struct SeatLayerPickerCartSheetFoot: View {
             colorScheme: colorScheme,
             snapshot: controller.snapshot
         )
-        let closed = seatLayerPickerSalesClosedWithNoHold(controller.snapshot)
+        let closed = seatLayerPickerSalesClosedWithNoHold(
+            controller.snapshot,
+            lineSpeaks: controller.lineShape.speaks
+        )
         // An app's own part in the button's place keeps the full width, under the words.
         let custom = builders[.checkoutBar] != nil
         let plan = buttonPlan
@@ -250,6 +253,11 @@ public struct SeatLayerPickerCartSheetFoot: View {
         let besideDisc = max(0, width - Bar.padX * 2 - Bar.disc - Bar.gap)
         let room = closed || custom || plan.under ? besideDisc : plan.wordsWidth
         VStack(spacing: 0) {
+            if controller.lineShape.hasNote {
+                SeatLayerPickerLineNoteCard(waitingLine: controller.waitingLine)
+                    .padding(.horizontal, Bar.padX)
+                    .padding(.top, Bar.padY)
+            }
             VStack(spacing: 0) {
                 SeatLayerPickerPartHost(.holdLapse) { SeatLayerHoldLapseNotice() }
                 SeatLayerPickerPartHost(.actionError) { SeatLayerPickerActionError() }
@@ -368,19 +376,25 @@ public struct SeatLayerPickerCartSheetFoot: View {
             style.strings.text(.holdAndCheckout),
             style.strings.text(.continueToCheckout),
         ]
-        let label = seatLayerCheckoutCtaState(
+        let cta = seatLayerCheckoutCtaState(
             seatLayerPickerCheckoutCtaInput(presentation: presentation, controller: controller, style: style),
             strings: style.strings
-        ).label
+        )
+        // The words of a waiting line are measured by their shape, so the row
+        // stands still while a countdown runs.
+        let label = cta.saysLine ? seatLayerPickerLineRuler(cta.label) : cta.label
         return seatLayerPickerCartBarPlan(
             width: width,
             own: own.map {
                 SeatLayerPickerCartBarRuler.widths($0, size: SeatLayerPickerCartBar.buttonFont, weight: weight, category: category)
             },
             label: SeatLayerPickerCartBar.letters.map {
-                SeatLayerPickerCartBarRuler.widths(label, size: $0, weight: weight, category: category)
+                SeatLayerPickerCartBarRuler.widths(
+                    label, size: $0, weight: weight, category: category, evenFigures: cta.saysLine
+                )
             },
-            labelIsOwn: own.contains(label)
+            labelIsOwn: own.contains(label),
+            neverCut: cta.saysLine
         )
     }
 }
@@ -449,7 +463,12 @@ public struct SeatLayerPickerCartTotalLine: View {
         Text(summary)
             .seatLayerPickerFont(size: SeatLayerPickerCartBar.countFont, weight: .semibold)
             .foregroundColor(ink)
-            .lineLimit(presentation.confirmedCartTotals.quantity == 0 && !closed ? 2 : 1)
+            // The page's own words for the cart can be longer than a number of
+            // tickets, and are never cut.
+            .lineLimit(
+                !closed && (presentation.confirmedCartTotals.quantity == 0
+                    || presentation.confirmedCountText != nil) ? 2 : 1
+            )
     }
 
     private func total(_ money: String, ink: Color, scale: Double) -> some View {
@@ -477,13 +496,18 @@ public struct SeatLayerPickerCartTotalLine: View {
         )
     }
 
-    private var closed: Bool { seatLayerPickerSalesClosedWithNoHold(controller.snapshot) }
+    private var closed: Bool {
+        seatLayerPickerSalesClosedWithNoHold(
+            controller.snapshot,
+            lineSpeaks: controller.lineShape.speaks
+        )
+    }
 
     private var summary: String {
         if closed { return style.strings.text(.salesClosed) }
         let totals = presentation.confirmedCartTotals
         guard totals.quantity > 0 else { return style.strings.text(.noSeatsSelected) }
-        return style.strings.ticketCount(totals.quantity)
+        return presentation.confirmedCountText ?? style.strings.ticketCount(totals.quantity)
     }
 
     private var totalText: String? {
@@ -532,10 +556,14 @@ var seatLayerPickerSheetTypeCeiling: DynamicTypeSize {
 #endif
 
 /// Sales have closed and the buyer holds nothing: the cart row says so and
-/// offers no button. Seats already held can still go to checkout.
-func seatLayerPickerSalesClosedWithNoHold(_ snapshot: SeatLayerPickerSnapshot?) -> Bool {
+/// offers no button. Seats already held can still go to checkout, and an event
+/// whose waiting line speaks has not opened yet.
+func seatLayerPickerSalesClosedWithNoHold(
+    _ snapshot: SeatLayerPickerSnapshot?,
+    lineSpeaks: Bool = false
+) -> Bool {
     guard let snapshot else { return false }
-    return snapshot.event.salesClosed && !snapshot.hold.active
+    return snapshot.event.salesClosed && !snapshot.hold.active && !lineSpeaks
 }
 
 /// The event's date: the page's own `startsAtLabel` where it sent one, else

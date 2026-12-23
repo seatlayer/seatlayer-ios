@@ -30,12 +30,27 @@ struct SeatLayerPickerActionFailure: Equatable, Sendable {
     var label: String?
     /// The sentence the app gave its own checkout error.
     var buyerMessage: String?
+    /// The suite each chosen seat of one belongs to, by the seat's label: a
+    /// refusal names the suite and not its seats.
+    var suites: [String: String] = [:]
 }
 
 /// The sentence an app error carries for the buyer, when it carries one.
 func seatLayerPickerOwnBuyerMessage(_ error: Error) -> String? {
     guard let facing = error as? SeatLayerPickerBuyerFacingError,
           let message = facing.buyerMessage?.trimmingCharacters(in: .whitespacesAndNewlines),
+          !message.isEmpty else { return nil }
+    return message
+}
+
+/// The sentence the page wrote for the buyer about this refusal
+/// (`details.buyerMessage`), in the page's language. It is said as it is,
+/// before any words the picker has for the code: the page sends it where it
+/// knows more than the code tells.
+func seatLayerPickerPageBuyerMessage(_ error: Error?) -> String? {
+    guard case .bridge(let payload)? = error as? SeatLayerError,
+          let message = payload.details?["buyerMessage"]?.stringValue?
+              .trimmingCharacters(in: .whitespacesAndNewlines),
           !message.isEmpty else { return nil }
     return message
 }
@@ -137,14 +152,15 @@ private enum SeatLayerPickerRefusals {
 }
 
 /// The buyer's sentence for `error`: the app's own where its checkout error
-/// carries one, else the picker's. Never a code, the server's message or an
-/// exception's own text.
+/// carries one, else the one the page wrote for the buyer, else the picker's.
+/// Never a code, the server's message or an exception's own text.
 func seatLayerPickerErrorWords(
     _ error: SeatLayerError,
     failure: SeatLayerPickerActionFailure?,
     strings: SeatLayerPickerStrings
 ) -> SeatLayerPickerErrorWords {
     if let own = failure?.buyerMessage { return .init(message: own) }
+    if let said = seatLayerPickerPageBuyerMessage(error) { return .init(message: said) }
     typealias R = SeatLayerPickerRefusals
     func say(_ key: SeatLayerPickerStringKey, _ detail: SeatLayerPickerStringKey? = nil)
         -> SeatLayerPickerErrorWords {
@@ -155,9 +171,11 @@ func seatLayerPickerErrorWords(
     var command = failure?.command
     if command == nil, case .timeout(let timedOut, _) = error { command = timedOut }
     var meta: JSONValue?
+    var details: JSONValue?
     var pageMessage = ""
     if case .bridge(let payload) = error {
         meta = payload.meta ?? payload.details
+        details = payload.details
         pageMessage = payload.message
     }
     let status = meta?["status"]?.doubleValue
@@ -168,6 +186,13 @@ func seatLayerPickerErrorWords(
     // Neither the action's sentence nor one of the code's own is true of it.
     let other = say(R.cannotRetry.contains(code) ? .eventUnavailable : .checkConnection)
 
+    // A hold asked for outside the buyer's turn: the refusal's message is
+    // what to say. The seats are free, so none of the sentences below that
+    // call them taken may answer it.
+    if code == "line_waiting" {
+        let words = pageMessage.trimmingCharacters(in: .whitespacesAndNewlines)
+        return words.isEmpty ? other : .init(message: words)
+    }
     if code == "maintenance_mode" {
         let notice = meta?["notice"]?.stringValue?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -197,6 +222,7 @@ func seatLayerPickerErrorWords(
     if command != "picker.removeCartLine", command != "picker.extendHold" {
         if code == "hold_quantity_exceeded" {
             let limit = meta?["max"]?.doubleValue ?? meta?["limit"]?.doubleValue
+                ?? details?["limit"]?.doubleValue
             if limit == 1 { return say(.maxOneTicketForOrder) }
             if let limit, limit > 1, limit.isFinite {
                 return .init(message: strings.text(
@@ -229,8 +255,8 @@ func seatLayerPickerErrorWords(
 
     // A standing place has no name of its own to lose, and its area may well
     // have more: only seats are named.
-    let named = (error.conflicts ?? [])
-        .compactMap { $0.label }
+    let conflicts = (error.conflicts ?? []).compactMap { $0.label }
+    let named = seatLayerPickerNamesWithSuites(conflicts, suites: failure?.suites ?? [:])
         .filter { !$0.isEmpty }
         .prefix(3)
         .filter { !$0.hasPrefix(R.standingPlace) }

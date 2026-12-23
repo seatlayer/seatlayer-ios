@@ -6,11 +6,7 @@ import SwiftUI
 /// It carries its own label only — the total is on the line above it — and it
 /// says why it cannot be pressed rather than going quietly grey.
 public struct SeatLayerPickerCheckoutButton: View {
-    @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
     @EnvironmentObject private var controller: SeatLayerPickerController
-    @Environment(\.seatLayerPickerStyle) private var style
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.seatLayerPickerCartBarButton) private var inRow
     private let onCheckout: SeatLayerPickerCheckoutHandler
 
     public init(onCheckout: @escaping SeatLayerPickerCheckoutHandler) {
@@ -18,6 +14,22 @@ public struct SeatLayerPickerCheckoutButton: View {
     }
 
     public var body: some View {
+        SeatLayerPickerCheckoutButtonFace(waitingLine: controller.waitingLine, onCheckout: onCheckout)
+    }
+}
+
+/// The button itself. It watches the waiting line on its own, so the seconds
+/// of a countdown redraw the button and not the row around it.
+private struct SeatLayerPickerCheckoutButtonFace: View {
+    @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
+    @EnvironmentObject private var controller: SeatLayerPickerController
+    @ObservedObject var waitingLine: SeatLayerPickerWaitingLine
+    @Environment(\.seatLayerPickerStyle) private var style
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.seatLayerPickerCartBarButton) private var inRow
+    let onCheckout: SeatLayerPickerCheckoutHandler
+
+    var body: some View {
         let palette = resolveSeatLayerPickerPalette(
             style: style,
             colorScheme: colorScheme,
@@ -25,7 +37,9 @@ public struct SeatLayerPickerCheckoutButton: View {
         )
         let cta = seatLayerCheckoutCtaState(ctaInput, strings: style.strings)
         Button {
-            if cta.findsBestSeats {
+            if cta.joinsLine {
+                runPickerAction(controller) { _ = try await controller.joinLine() }
+            } else if cta.findsBestSeats {
                 presentation.sheetDetent = .open
             } else {
                 Task { @MainActor in _ = try? await presentation.checkout(using: onCheckout) }
@@ -40,12 +54,12 @@ public struct SeatLayerPickerCheckoutButton: View {
                     // the row chose.
                     HStack(spacing: 6) {
                         if cta.busy { ProgressView().tint(ink(cta, palette: palette)) }
-                        Text(cta.label)
+                        words(cta)
                             .seatLayerPickerFont(
                                 size: inRow.letters,
                                 weight: .seatLayerPickerWeight(SeatLayerPickerTypeTokens.bookButton.weight)
                             )
-                            .lineLimit(2)
+                            .lineLimit(cta.saysLine ? nil : 2)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: inRow.textWidth)
                             .fixedSize(horizontal: false, vertical: true)
@@ -56,7 +70,16 @@ public struct SeatLayerPickerCheckoutButton: View {
                 } else {
                     HStack(spacing: 8) {
                         if cta.busy { ProgressView().tint(ink(cta, palette: palette)) }
-                        Text(cta.label).lineLimit(1).minimumScaleFactor(0.7)
+                        if cta.saysLine {
+                            // The line's words take the lines they need.
+                            words(cta)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal, SeatLayerPickerCartBar.buttonPadX)
+                                .padding(.vertical, SeatLayerPickerCartBar.buttonPadY)
+                        } else {
+                            Text(cta.label).lineLimit(1).minimumScaleFactor(0.7)
+                        }
                     }
                     .seatLayerPickerFont(SeatLayerPickerTypeTokens.bookButton)
                     .frame(
@@ -66,6 +89,11 @@ public struct SeatLayerPickerCheckoutButton: View {
                 }
             }
             .foregroundColor(ink(cta, palette: palette))
+            .background {
+                if let fill = cta.fill {
+                    SeatLayerPickerLineFill(fill: fill, color: palette.accent)
+                }
+            }
             .background(cta.enabled ? palette.accent : palette.surface)
             .clipShape(RoundedRectangle(cornerRadius: radius))
             // A designed disabled state: the button keeps its shape and takes
@@ -89,11 +117,19 @@ public struct SeatLayerPickerCheckoutButton: View {
         }
     }
 
+    /// The line's figures are all of one width, so that a countdown does not
+    /// move its own words each second.
+    private func words(_ cta: SeatLayerPickerCheckoutCta) -> Text {
+        cta.saysLine ? Text(cta.label).monospacedDigit() : Text(cta.label)
+    }
+
     private func ink(
         _ cta: SeatLayerPickerCheckoutCta,
         palette: SeatLayerPickerPalette
     ) -> Color {
-        cta.enabled ? palette.onAccent : palette.mutedText
+        if cta.enabled { return palette.onAccent }
+        // The muted ink is too faint over the painted part of the ground.
+        return cta.fill == nil ? palette.mutedText : palette.text
     }
 
     private var ctaInput: SeatLayerPickerCheckoutCtaInput {
@@ -113,7 +149,7 @@ func seatLayerPickerCheckoutCtaInput(
     return SeatLayerPickerCheckoutCtaInput(
         label: style.strings.text(.holdAndCheckout),
         canCheckout: presentation.canCheckout,
-        salesClosed: snapshot?.event.salesClosed == true,
+        salesClosed: controller.saysSalesClosed,
         promptOpen: presentation.activePrompt != nil,
         seatCardOpen: presentation.pendingSeat != nil
             || presentation.candidateSeat != nil,
@@ -123,7 +159,9 @@ func seatLayerPickerCheckoutCtaInput(
         pendingCount: presentation.pendingCount,
         holdActive: snapshot?.hold.active == true,
         canOfferFind: seatLayerPickerOffersFinder(snapshot, controller: controller, style: style),
-        validity: snapshot?.selectionValidity
+        validity: snapshot?.selectionValidity,
+        line: controller.line?.button,
+        canJoinLine: controller.supportsWaitingLine && !controller.joiningLine
     )
 }
 
@@ -140,7 +178,7 @@ func seatLayerPickerOffersFinder(
     guard style.options.enableBestAvailable,
           !style.options.readOnly,
           controller.supports(command: "picker.bestAvailable") else { return false }
-    return seatLayerPickerFinderAllowed(snapshot)
+    return seatLayerPickerFinderAllowed(snapshot, lineSpeaks: controller.lineShape.speaks)
 }
 
 /// The inline bar under the cart.
@@ -173,26 +211,36 @@ public struct SeatLayerPickerActionError: View {
                 hasHandoff: presentation.checkoutHandoff != nil
             )
             if let notice {
-                holdState(notice, palette: palette)
+                holdState(
+                    notice,
+                    said: seatLayerPickerPageBuyerMessage(error),
+                    palette: palette
+                )
             } else {
                 plain(error, palette: palette)
             }
         }
     }
 
+    /// - Parameter said: the page's own sentence for the buyer, which stands
+    ///   in the place of the notice's words and keeps its way forward.
     @ViewBuilder
     private func holdState(
         _ notice: SeatLayerPickerHoldStateNotice,
+        said: String?,
         palette: SeatLayerPickerPalette
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(style.strings.text(notice.title))
+            Text(said ?? style.strings.text(notice.title))
                 .seatLayerPickerFont(size: 13, weight: .heavy)
                 .foregroundColor(palette.text)
-            Text(style.strings.text(notice.body))
-                .seatLayerPickerFont(size: 12, weight: .medium)
-                .foregroundColor(palette.mutedText)
                 .fixedSize(horizontal: false, vertical: true)
+            if said == nil {
+                Text(style.strings.text(notice.body))
+                    .seatLayerPickerFont(size: 12, weight: .medium)
+                    .foregroundColor(palette.mutedText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack(spacing: 8) {
                 if notice.releases, let handoff = presentation.checkoutHandoff {
                     Button(style.strings.text(.releaseAndChangeSeats)) {

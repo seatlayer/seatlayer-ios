@@ -163,19 +163,47 @@ public struct SeatLayerPickerSalesClosedStatement: View {
     public init() {}
 
     public var body: some View {
-        let palette = resolveSeatLayerPickerPalette(
-            style: style,
-            colorScheme: colorScheme,
-            snapshot: controller.snapshot
+        SeatLayerPickerStatementCard(
+            heading: style.strings.text(.salesClosed),
+            copy: style.strings.text(.salesClosedCopy),
+            date: eventDateLine,
+            palette: resolveSeatLayerPickerPalette(
+                style: style,
+                colorScheme: colorScheme,
+                snapshot: controller.snapshot
+            )
         )
+        .accessibilityIdentifier("seatlayer-sales-closed")
+    }
+
+    private var eventDateLine: String? {
+        controller.snapshot.flatMap {
+            seatLayerPickerEventDateLine($0.event, locale: style.strings.resolvedLocale)
+        }
+    }
+}
+
+/// A fact about the event on its own quiet card: that sales have ended, or
+/// what the buyer is waiting for.
+struct SeatLayerPickerStatementCard: View {
+    let heading: String
+    let copy: String
+    var date: String?
+    let palette: SeatLayerPickerPalette
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(style.strings.text(.salesClosed))
-                .seatLayerPickerFont(size: 14, weight: .heavy)
-                .foregroundColor(palette.text)
-            Text(style.strings.text(.salesClosedCopy))
-                .seatLayerPickerFont(size: 12, weight: .medium)
-                .foregroundColor(palette.mutedText)
-            if let date = eventDateLine {
+            if !heading.isEmpty {
+                Text(heading)
+                    .seatLayerPickerFont(size: 14, weight: .heavy)
+                    .foregroundColor(palette.text)
+            }
+            if !copy.isEmpty {
+                Text(copy)
+                    .seatLayerPickerFont(size: 12, weight: .medium)
+                    .foregroundColor(palette.mutedText)
+            }
+            if let date {
                 Text(date)
                     .seatLayerPickerFont(size: 12, weight: .semibold)
                     .foregroundColor(palette.mutedText)
@@ -187,13 +215,6 @@ public struct SeatLayerPickerSalesClosedStatement: View {
         .background(palette.text.opacity(neutralWash))
         .clipShape(RoundedRectangle(cornerRadius: SeatLayerPickerRadiusTokens.card))
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("seatlayer-sales-closed")
-    }
-
-    private var eventDateLine: String? {
-        controller.snapshot.flatMap {
-            seatLayerPickerEventDateLine($0.event, locale: style.strings.resolvedLocale)
-        }
     }
 
     // tokens.json gap: the neutral text tint the statement sits on.
@@ -273,13 +294,19 @@ public struct SeatLayerPickerBookedOverlay: View {
     @State private var popped = false
     @AccessibilityFocusState private var backFocused: Bool
     private let handoff: SeatLayerPickerCheckoutHandoff
+    private let countText: String?
     private let onBackToMap: () -> Void
 
+    /// - Parameter countText: the page's own count of what was booked, for a
+    ///   cart with a whole suite (`checkoutCountText` of the presentation
+    ///   model). Without it the overlay counts the handoff's lines.
     public init(
         handoff: SeatLayerPickerCheckoutHandoff,
+        countText: String? = nil,
         onBackToMap: @escaping () -> Void
     ) {
         self.handoff = handoff
+        self.countText = countText
         self.onBackToMap = onBackToMap
     }
 
@@ -302,14 +329,14 @@ public struct SeatLayerPickerBookedOverlay: View {
                 .seatLayerPickerFont(size: 24, weight: .heavy)
                 .foregroundColor(palette.text)
                 .accessibilityAddTraits(.isHeader)
-            Text("\(style.strings.ticketCount(handoff.lineItems.count)) \(style.strings.text(.confirmedAndOnWay))")
+            Text("\(countText ?? style.strings.ticketCount(handoff.lineItems.count)) \(style.strings.text(.confirmedAndOnWay))")
                 .seatLayerPickerFont(size: 13, weight: .medium)
                 .foregroundColor(palette.mutedText)
                 .multilineTextAlignment(.center)
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 6) {
-                    ForEach(handoff.lineItems, id: \.label) { line in
-                        Text(line.label)
+                    ForEach(seatLayerPickerBookedNames(handoff.lineItems), id: \.self) { name in
+                        Text(name)
                             .seatLayerPickerFont(size: 12, weight: .bold)
                             .foregroundColor(palette.text)
                             .padding(.horizontal, 12)

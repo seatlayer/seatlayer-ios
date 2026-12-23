@@ -19,13 +19,16 @@ enum SeatLayerPickerCartCardMetrics {
     static let amountGap: Double = 8
     static let padLeading: Double = 12
     static let padOther: Double = 4
+    /// More above and below three lines of words, so that they have the air
+    /// that two have.
+    static let padThirdLine: Double = 4
     /// The bin on the plate a swipe uncovers: a 16 pt glyph, 14 pt in from the
     /// removing edge.
     static let plateGlyph: Double = 16
     static let plateGlyphInset: Double = 14
 }
 
-/// One ticket, on its own card.
+/// One ticket, on its own card, or one whole suite.
 ///
 /// The same card on every width: a run model that folded four seats in a row
 /// into one line and a `+N more` was the phone's own list, and a buyer who
@@ -40,17 +43,23 @@ public struct SeatLayerPickerCartCard: View {
     private let line: SeatLayerPickerCartLine
     private let held: Bool
     private let removing: Bool
+    private let suite: SeatLayerPickerSuite?
     private let onRemove: () -> Void
 
+    /// - Parameter suite: the whole suite the card stands for, with `line` the
+    ///   first of its lines (see `SeatLayerPickerSnapshot.suite(of:)`), or nil
+    ///   for one ticket.
     public init(
         line: SeatLayerPickerCartLine,
         held: Bool,
         removing: Bool,
+        suite: SeatLayerPickerSuite? = nil,
         onRemove: @escaping () -> Void
     ) {
         self.line = line
         self.held = held
         self.removing = removing
+        self.suite = suite
         self.onRemove = onRemove
     }
 
@@ -75,8 +84,19 @@ public struct SeatLayerPickerCartCard: View {
                         .foregroundColor(palette.mutedText)
                         .monospacedDigit()
                 }
-                notes(palette: palette)
+                if let place = suite?.placeText {
+                    Text(place)
+                        .seatLayerPickerFont(SeatLayerPickerTypeTokens.cartCardPosition)
+                        .foregroundColor(palette.mutedText)
+                        .monospacedDigit()
+                }
+                // A suite says nothing about one of its seats.
+                if suite == nil { notes(palette: palette) }
             }
+            .padding(
+                .vertical,
+                suite?.placeText == nil ? 0 : SeatLayerPickerCartCardMetrics.padThirdLine
+            )
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.trailing, SeatLayerPickerCartCardMetrics.amountGap)
             Text(amount)
@@ -130,7 +150,7 @@ public struct SeatLayerPickerCartCard: View {
     /// What VoiceOver offers as the card's own action, so the rotor reaches
     /// the removal without hunting for the ×.
     private var removeActionName: String {
-        style.strings.text(.removeSeat)
+        suite?.removeText ?? style.strings.text(.removeSeat)
     }
 
     // MARK: - Words
@@ -155,13 +175,23 @@ public struct SeatLayerPickerCartCard: View {
 
     /// The card's name is the venue section — the one fact here that can be
     /// longer than the panel, and the only part that ellipsizes.
-    private var name: String { words.name }
+    private var name: String { suite?.name ?? words.name }
 
-    /// Where the seat is, and what kind it is.
-    private var position: String { words.position }
+    /// Where the seat is, and what kind it is; for a suite, its guests and what
+    /// kind it is.
+    private var position: String {
+        suite.map { seatLayerPickerSuitePosition($0, strings: style.strings) } ?? words.position
+    }
 
+    /// The ticket's price. A suite has the price the page gives for the whole
+    /// of it, and none until the page has said it.
     private var amount: String {
-        seatLayerPickerMoney(line.total, currency: line.currency, style: style)
+        if let suite {
+            return suite.price.map {
+                seatLayerPickerMoney($0, currency: suite.currency ?? line.currency, style: style)
+            } ?? ""
+        }
+        return seatLayerPickerMoney(line.total, currency: line.currency, style: style)
     }
 
     private var ticketTypeLabel: String? {
@@ -170,7 +200,7 @@ public struct SeatLayerPickerCartCard: View {
     }
 
     private var spokenIdentity: String {
-        [name, position, amount]
+        [name, position, suite?.placeText ?? "", amount]
             .filter { !$0.isEmpty }
             .joined(separator: ", ")
     }
@@ -298,7 +328,7 @@ public struct SeatLayerPickerCartCard: View {
     /// it, and this seat actually has a photograph behind it.
     @ViewBuilder
     private func eyeButton(palette: SeatLayerPickerPalette) -> some View {
-        if let seat, canOpenSeatView(seat) {
+        if suite == nil, let seat, canOpenSeatView(seat) {
             Button {
                 runPickerAction(controller) {
                     _ = try await controller.openSeatView(seat.id)
@@ -342,7 +372,7 @@ public struct SeatLayerPickerCartCard: View {
         .foregroundColor(palette.mutedText)
         .disabled(removing)
         .accessibilityLabel(
-            [style.strings.text(.removeSeat), name, line.seatNumber ?? ""]
+            [removeActionName, name, suite == nil ? line.seatNumber ?? "" : ""]
                 .filter { !$0.isEmpty }
                 .joined(separator: " ")
         )

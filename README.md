@@ -372,6 +372,29 @@ and Continue. The controller exposes typed semantic actions such as
 `focusSection`, `overview`, `setFloor`, `setCategoryFilter`,
 `refreshAvailability`, and `checkout`; custom UI never talks to the map directly.
 
+**A waiting line.** For a big on-sale an event can let buyers in by turn. The
+page runs the line, and the picker shows it: in the checkout button, in a note
+above the cart, and in the place of the hold clock while it is the buyer's
+turn. In your own screen observe `controller.waitingLine`, whose `line` has a
+`button`, a `note` and a `turn` (each can be nil, with words ready to print).
+It changes once a second during a countdown, so observe it only where you draw
+it. When `button.joins` is true, a press calls `controller.joinLine()`. While
+the line speaks for a sale that has not opened, `snapshot.event.salesClosed`
+can be true: print the line's words and not "sales closed".
+`controller.notices` has the page's short messages ("It's your turn"), and
+`controller.selectionLimits` the ticket limit when a tap runs into it.
+
+**Whole suites.** An event can sell a section as one suite, all of its seats to
+one buyer. One tap selects all of them, and the picker shows one seat card and
+one cart card. In your own screen, `snapshot.suites` lists each suite that is
+chosen or held, with its words and its price. A seat with a `suite` and the
+cart lines with the same `suiteId` stand for the whole of it:
+`snapshot.suite(of:)` finds it for a seat or a line. Print `suite.price`,
+because each line has only a part of the price, and print
+`snapshot.cartCountText` in the place of a ticket count when it is there.
+Removing any one line, or deselecting any one seat, gives back the whole suite.
+The checkout handoff keeps one line per seat, each with its `suite`.
+
 `SeatLayerPickerChromeOptions` keeps the original Boolean `overview`, `zoom`,
 and `colorblind` master switches. Dense phone layouts keep those actions in
 native sheets by default; enable `phoneOverview`, `phoneZoom`, or
@@ -391,7 +414,7 @@ is composed from the same public surface.
 
 | Part | Public default component | Responsibility |
 | --- | --- | --- |
-| `header` | `SeatLayerPickerHeader` | Event identity, active hold, close |
+| `header` | `SeatLayerPickerHeader` | Event identity, active hold or turn in the waiting line, close |
 | `legend` | `SeatLayerPickerPriceLegend` | Runtime price/category filters |
 | `floorSelector` | `SeatLayerPickerFloorSelector` | Wide floor selection |
 | `floorStrip` | `SeatLayerPickerFloorStrip` | Compact floor navigation |
@@ -405,20 +428,20 @@ is composed from the same public surface.
 | `confirmCard` | `SeatLayerConfirmCard` | Compact seat/tier decision |
 | `generalAdmissionPrompt` | `SeatLayerPickerGeneralAdmissionPrompt` | GA quantity decision |
 | `tablePrompt` | `SeatLayerPickerTablePrompt` | Variable-table quantity decision |
-| `cartList` | `SeatLayerPickerCartList` | Confirmed lines and removal |
-| `cartSheet` | `SeatLayerPickerCartSheet` | Expandable compact cart |
+| `cartList` | `SeatLayerPickerCartList` | Confirmed lines, a whole suite as one, and removal |
+| `cartSheet` | `SeatLayerPickerCartSheet` | Expandable compact cart, under the waiting line's note |
 | `venue3D` | `SeatLayerVenue3D` | Runtime-authored 3D navigation chrome |
 | `seatViewChrome` | `SeatLayerSeatViewChrome` | Panorama caption and inspection chrome |
 | `holdCountdown` | `SeatLayerPickerHoldCountdown` | Snapshot-derived expiry |
 | `holdLapse` | `SeatLayerHoldLapseNotice` | Recoverable foreground lapse |
 | `actionError` | `SeatLayerPickerActionError` | In-context retryable action error |
-| `checkoutBar` | `SeatLayerPickerCheckoutBar` | Quantity, total, Continue |
+| `checkoutBar` | `SeatLayerPickerCheckoutBar` | Quantity, total, Continue, or the waiting line's words |
 | `loading` | `SeatLayerPickerLoadingView` | Pre-ready progress |
 | `error` | `SeatLayerPickerErrorView` | Retryable and fatal failures |
 | `empty` | `SeatLayerPickerEmptyView` | Empty, sold-out, sales-closed truth |
 | `accessPanel` | `SeatLayerPickerAccessPanel` | Expired or unavailable access, with its one action |
 | `bookedOverlay` | `SeatLayerPickerBookedOverlay` | "You're all set" once a hand-off is booked |
-| `toast` | `SeatLayerPickerToastBand` | Short notices on the map, with their action |
+| `toast` | `SeatLayerPickerToastBand` | Short notices on the map, with their action, and the page's own messages |
 
 `SeatLayerPickerTestModeIndicator` and `SeatLayerPickerAttribution` are public
 truth components outside the 28 replaceable parts. The attribution uses the

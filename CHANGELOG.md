@@ -1,5 +1,51 @@
 # Changelog
 
+## Unreleased
+
+**A waiting line for a big on-sale**
+
+- On an event with a waiting line, the checkout button says where the buyer
+  stands ("320 ahead of you") and fills as they come closer. Before the opening
+  it counts down, and a note above the cart says when tickets go on sale. When
+  it is the buyer's turn, the header shows how long the turn lasts. A buyer who
+  left the line can join it again with the same button.
+- While the line speaks, the picker no longer says that sales are closed for an
+  event that has not opened yet.
+- The page's short messages ("It's your turn") are shown on the map.
+- For your own screen: `controller.waitingLine` and `controller.line` (`button`,
+  `note`, `turn`), `controller.joinLine()`, `controller.supportsWaitingLine`,
+  `controller.joiningLine` and `controller.notices`.
+
+**Whole suites**
+
+- A section that is sold as one suite is now one thing in the picker. One tap
+  opens one card with the suite's name, its guests, what it includes and its
+  whole price, and the cart shows one card for it. Before, the picker asked
+  about every seat of the suite, one after the other, with the price of one
+  seat.
+- The cart says "1 suite · 8 guests" in the place of a number of tickets, and a
+  ticket limit counts a suite as one ticket.
+- For your own screen: `snapshot.suites`, `snapshot.suite(of:)`,
+  `snapshot.cartCountText`, `suite` on `SelectedSeat`, `suite` and `suiteId` on
+  `SeatLayerPickerCartLine` (also in the checkout handoff), and
+  `confirmedCountText` on the presentation model.
+
+**The seat card in the 3D view**
+
+- A seat tapped in the 3D venue opens its card there, on iPhone and iPad:
+  "View from this seat", Cancel and Add seat. Before, the tap chose the seat
+  and no card came, so the buyer had to go back to the map to add it. The card
+  rests over the scene with nothing drawn over the picture.
+
+**Clearer words when something is refused**
+
+- When the page sends a sentence for the buyer with an error, the picker shows
+  that sentence as it is. Before, it showed its own words for the error code.
+- A hold refused because the buyer's turn has not come says so, and never that
+  the seats were just taken. The cart stays as it was.
+- A tap past the ticket limit of an order now says what the limit is. For your
+  own screen: `controller.selectionLimits`.
+
 ## 0.6.1
 
 **The map: 1.2.0 to 1.2.1**

@@ -40,20 +40,32 @@ public struct SeatLayerPickerHeader: View {
             compact: compact,
             onClose: onClose
         ) {
-            if controller.snapshot?.event.salesClosed == true {
+            switch pill {
+            case .nothing:
+                EmptyView()
+            case .salesClosed:
                 SeatLayerPickerSalesClosedPill()
                     .fixedSize(horizontal: true, vertical: false)
-            } else if style.options.chrome.holdPill,
-               let expiry = controller.snapshot?.hold.expiresAt,
-               controller.snapshot?.hold.active == true {
+            case .hold(let expiry):
                 // Never hidden while the hold lives: a lapse ends the hold, and
                 // the pill goes with it rather than being suppressed under it.
                 SeatLayerPickerPartHost(.holdCountdown) {
                     SeatLayerPickerHoldCountdown(expiresAt: expiry)
                 }
                 .fixedSize(horizontal: true, vertical: false)
+            case .turn:
+                SeatLayerPickerLineTurnPill(waitingLine: controller.waitingLine)
+                    .fixedSize(horizontal: true, vertical: false)
             }
         }
+    }
+
+    private var pill: SeatLayerPickerHeaderPill {
+        seatLayerPickerHeaderPill(
+            controller.snapshot,
+            line: controller.lineShape,
+            showsClock: style.options.chrome.holdPill
+        )
     }
 
     /// What the header calls this event.
@@ -268,11 +280,14 @@ public struct SeatLayerPickerHoldCountdown: View {
 struct SeatLayerHoldClock: View {
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Epoch milliseconds.
     let expiresAt: Double
     let palette: SeatLayerPickerPalette
     /// The line is down: at 0:00 the clock waits for the server's word.
     let awaitingServer: Bool
+    /// Words before the clock, for a clock that does not count a hold.
+    var words: String?
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: tickSeconds)) { context in
@@ -287,9 +302,14 @@ struct SeatLayerHoldClock: View {
             let clock = seatLayerPickerHoldClock(remaining)
             HStack(spacing: 5) {
                 statusLight(expiring: expiring, palette: palette, date: context.date)
-                Text(clock).monospacedDigit()
+                if let words {
+                    Text(words)
+                        .lineLimit(1)
+                        .frame(maxWidth: wordsLimit(words))
+                }
+                Text(clock).monospacedDigit().fixedSize()
             }
-            .seatLayerPickerFont(size: 12, weight: .bold)
+            .seatLayerPickerFont(size: letters, weight: .bold)
             .foregroundColor(expiring ? palette.onAccent : waiting ? palette.mutedText : palette.text)
             .padding(.horizontal, 10)
             .frame(minHeight: pillHeight)
@@ -300,13 +320,29 @@ struct SeatLayerHoldClock: View {
             )
             .clipShape(Capsule())
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(style.strings.text(.heldFor, replacing: ["clock": clock]))
+            .accessibilityLabel(
+                words.map { "\($0) \(clock)" }
+                    ?? style.strings.text(.heldFor, replacing: ["clock": clock])
+            )
             // Announced politely on the minute, and every second of the
             // last one — an interruption a buyer cannot silence would be
             // worse than the deadline it describes.
             .accessibilityAddTraits(.updatesFrequently)
             .accessibilityIdentifier("seatlayer-hold-countdown")
         }
+    }
+
+    /// The page's words can be long in some languages: past this share of the
+    /// screen they are cut, before the clock is. Nil where they are shorter.
+    private func wordsLimit(_ words: String) -> CGFloat? {
+        let most: CGFloat = UIScreen.main.bounds.width * wordsShare
+        let width = SeatLayerPickerCartBarRuler.width(
+            words,
+            size: letters,
+            weight: .bold,
+            category: UIContentSizeCategory(dynamicTypeSize)
+        )
+        return CGFloat(width) > most ? most : nil
     }
 
     @ViewBuilder
@@ -335,6 +371,8 @@ struct SeatLayerHoldClock: View {
     // constants in `picker_header.dart`.
     private let tickSeconds = 0.5
     private let pillHeight = 28.0
+    private let letters = 12.0
+    private let wordsShare: CGFloat = 0.4
     private let statusLightSize = 7.0
     private let breathedOpacity = 0.35
 }
