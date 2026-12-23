@@ -72,6 +72,9 @@ enum GoldenRenderer {
         let format = UIGraphicsImageRendererFormat.preferred()
         format.scale = GoldenCanvas.scale
         format.opaque = true
+        // Eight bits a channel, as the comparison reads them. The wide range
+        // of a newer phone makes each file about five times as large.
+        format.preferredRange = .standard
         let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
