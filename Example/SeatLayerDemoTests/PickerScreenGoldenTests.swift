@@ -24,8 +24,8 @@ final class PickerScreenGoldenTests: XCTestCase {
         try render(named: "screen-seat-card-long", picker(selected: [.long]))
     }
 
-    /// At a large text size the primary answer takes a row of its own, and
-    /// nothing is cut.
+    /// At a large text size the middle button keeps its glyph alone, and no
+    /// word is cut.
     func testThePhonesSeatCardInLargeText() throws {
         try render(
             named: "screen-seat-card-large-text",
