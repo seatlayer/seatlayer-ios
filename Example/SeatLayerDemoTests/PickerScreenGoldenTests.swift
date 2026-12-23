@@ -19,6 +19,28 @@ final class PickerScreenGoldenTests: XCTestCase {
         try render(named: "screen-seat-card-types", picker(selected: [.typed]))
     }
 
+    /// A long section name wraps and keeps the row and the seat together.
+    func testThePhonesSeatCardWithALongName() throws {
+        try render(named: "screen-seat-card-long", picker(selected: [.long]))
+    }
+
+    /// At a large text size the primary answer takes a row of its own, and
+    /// nothing is cut.
+    func testThePhonesSeatCardInLargeText() throws {
+        try render(
+            named: "screen-seat-card-large-text",
+            picker(selected: [.long]).environment(\.dynamicTypeSize, .accessibility3)
+        )
+    }
+
+    func testThePhonesSeatCardRightToLeft() throws {
+        try render(
+            named: "screen-seat-card-rtl",
+            picker(selected: [.typed], locale: "ar")
+                .environment(\.layoutDirection, .rightToLeft)
+        )
+    }
+
     /// A seat with a chosen ticket type, a table and a standing area, each in
     /// two lines.
     func testThePhonesOpenCart() throws {
@@ -78,7 +100,7 @@ final class PickerScreenGoldenTests: XCTestCase {
 
     // MARK: - Harness
 
-    private enum Ticket { case arena, typed, table, standing }
+    private enum Ticket { case arena, long, typed, table, standing }
 
     private struct Fixture {
         let controller: SeatLayerPickerController
@@ -101,7 +123,8 @@ final class PickerScreenGoldenTests: XCTestCase {
         selected: [Ticket],
         confirmed: Bool = false,
         cartOpen: Bool = false,
-        view: String = "map"
+        view: String = "map",
+        locale: String = "en"
     ) -> SeatLayerPicker {
         let fixture = makeFixture(selected: selected, confirmed: confirmed, view: view)
         if cartOpen { fixture.presentation.sheetDetent = .open }
@@ -110,6 +133,7 @@ final class PickerScreenGoldenTests: XCTestCase {
             controller: fixture.controller,
             presentation: fixture.presentation,
             options: fixture.style.options,
+            strings: SeatLayerPickerStrings(localeIdentifier: locale),
             builders: SeatLayerPickerBuilders(map: { context in
                 AnyView(DrawnMap(scene: context.snapshot?.map.isVenue3D == true))
             }),
@@ -182,6 +206,12 @@ final class PickerScreenGoldenTests: XCTestCase {
                 "price": 120, "unitPrice": 120, "quantity": 1,
                 "screenPoint": ["x": .double(DrawnMap.seat.x), "y": .double(DrawnMap.seat.y)],
             ]
+        case .long:
+            return fields(.arena).merging([
+                "sectionLabel": "Orchestra Terrace Left, Lower Balcony",
+                "rowLabel": "AA",
+                "seatNumber": "118",
+            ]) { $1 }
         case .typed:
             return [
                 "id": "seat-2", "seatId": "seat-2", "label": "D-6",

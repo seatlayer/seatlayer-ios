@@ -419,7 +419,7 @@ struct SeatLayerPickerConfirmationCard: View {
             style: slots.primaryButton,
             destructive: question == .remove,
             added: added,
-            invite: !touched && !reduceMotion,
+            invite: !touched && !reduceMotion && !SeatLayerPickerMotion.capturing,
             onInviteEnd: { touched = true },
             action: busy ? nil : { answer() }
         )
