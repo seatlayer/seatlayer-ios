@@ -1,5 +1,13 @@
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
+import UIKit
+
+private struct SeatLayerVenue3DWidthKey: PreferenceKey {
+    static let defaultValue: Double = 0
+    static func reduce(value: inout Double, nextValue: () -> Double) {
+        value = max(value, nextValue())
+    }
+}
 
 /// Native chrome over renderer-owned venue-3D pixels.
 ///
@@ -12,7 +20,10 @@ public struct SeatLayerVenue3D: View {
     @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var busy = false
+    /// The room between the scene's two edges, once laid out.
+    @State private var width: Double?
     @State private var recentreSpin = 0.0
     private let onBackToVenue: (() -> Void)?
     private let topInset: Double
@@ -55,7 +66,22 @@ public struct SeatLayerVenue3D: View {
                     .allowsHitTesting(!asking)
                     .accessibilityHidden(asking)
             }
+            .frame(maxWidth: .infinity)
+            .background {
+                GeometryReader { scene in
+                    Color.clear.preference(
+                        key: SeatLayerVenue3DWidthKey.self,
+                        value: Double(scene.size.width)
+                    )
+                }
+            }
+            .onPreferenceChange(SeatLayerVenue3DWidthKey.self) { measured in
+                guard measured > 0, abs((width ?? -1) - measured) >= 0.5 else { return }
+                width = measured
+            }
             .padding(.horizontal, SeatLayerPickerSizeTokens.mapAnchorInset)
+            // The words over the scene grow as far as a rail's do.
+            .dynamicTypeSize(...seatLayerPickerRailTypeCeiling)
             .accessibilityIdentifier("seatlayer-venue-3d-chrome")
             .transition(.opacity)
             .animation(
@@ -128,6 +154,7 @@ public struct SeatLayerVenue3D: View {
                         weight: .heavy
                     )
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
             .foregroundColor(SeatLayerPickerPalette.immersiveGlassInk)
             .padding(.horizontal, SeatLayerPickerSizeTokens.immersiveNavChipPaddingX)
@@ -150,17 +177,24 @@ public struct SeatLayerVenue3D: View {
         targeted: Bool
     ) -> some View {
         VStack(spacing: SeatLayerPickerSizeTokens.mapAnchorGap) {
-            if let caption = caption(for: position.targetSeat) {
-                Text(caption)
+            if let seat = position.targetSeat {
+                let named = facts(of: seat)
+                let view = style.strings.text(.viewFromYourSeat)
+                Text(seatLayerPickerVenueCaption(named, view: view, fits: { captionFits($0) }))
                     .seatLayerPickerFont(
                         size: SeatLayerPickerSizeTokens.immersiveCaptionFontSize,
                         weight: .bold
                     )
                     .foregroundColor(SeatLayerPickerPalette.immersiveCaptionInk)
-                    .lineLimit(1)
+                    // The seat is never cut: it takes a second line.
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, SeatLayerPickerSizeTokens.immersiveNavChipPaddingX)
+                    .padding(.vertical, 4)
                     .frame(minHeight: SeatLayerPickerSizeTokens.immersiveNavChipHeight)
                     .seatLayerImmersiveCaptionGlass(radius: SeatLayerPickerRadiusTokens.chip)
+                    // Heard whole, whatever the room leaves of it.
+                    .accessibilityLabel((named + [view]).joined(separator: seatLayerPickerFactSeparator))
                     .accessibilityIdentifier("seatlayer-venue-3d-caption")
             }
             ScrollView(.horizontal, showsIndicators: false) {
@@ -176,6 +210,7 @@ public struct SeatLayerVenue3D: View {
                                 symbol: "view.3d",
                                 label: style.strings.text(.openVenue360),
                                 labelled: true,
+                                others: 3,
                                 enabled: !busy
                             ) { openVenue360(position.targetSeatId) }
                         }
@@ -205,6 +240,7 @@ public struct SeatLayerVenue3D: View {
                                 symbol: "viewfinder",
                                 label: style.strings.text(.fitWholeVenue),
                                 labelled: true,
+                                others: (availability.zoomOut ? 1 : 0) + (availability.zoomIn ? 1 : 0),
                                 enabled: !busy
                             ) { camera(.fit) }
                         }
@@ -230,10 +266,14 @@ public struct SeatLayerVenue3D: View {
         label: String,
         hint: String? = nil,
         labelled: Bool = false,
+        others: Int = 0,
         enabled: Bool,
         spin: Double = 0,
         action: @escaping () -> Void
     ) -> some View {
+        // The chip with a word gives up some of its width before the row it
+        // stands in scrolls.
+        let width = labelled ? wordChipWidth(label, others: others) : nil
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: symbol)
@@ -249,6 +289,7 @@ public struct SeatLayerVenue3D: View {
                             weight: .heavy
                         )
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             }
             .foregroundColor(SeatLayerPickerPalette.immersiveGlassInk)
@@ -258,6 +299,7 @@ public struct SeatLayerVenue3D: View {
                     ? SeatLayerPickerSizeTokens.immersiveNavChipPaddingX
                     : 0
             )
+            .frame(width: width.map { CGFloat($0) })
             .frame(
                 minWidth: labelled ? 0 : SeatLayerPickerSizeTokens.immersiveNavCloseSize,
                 minHeight: SeatLayerPickerSizeTokens.immersiveNavChipHeight
@@ -277,25 +319,58 @@ public struct SeatLayerVenue3D: View {
 
     private enum CameraAction { case zoomIn, zoomOut, fit }
 
-    private func caption(for seat: SelectedSeat?) -> String? {
-        guard let seat else { return nil }
-        let seatNumber = seat.seatNumber ?? seat.buyerFacingLabel
-        let named: [String?]
-        if let table = seatLayerPickerTableIdentity(seat, strings: style.strings) {
-            named = table.map { "\($0.word) \($0.value)" }
-        } else {
-            named = [
-                seat.rowLabel.map { "\(style.strings.text(.rowWord)) \($0)" },
-                seatNumber.isEmpty ? nil : "\(style.strings.text(.seatWord)) \(seatNumber)",
-            ]
-        }
-        let parts: [String?] = [seat.sectionLabel] + named + [style.strings.text(.viewFromYourSeat)]
-        let values = parts.compactMap { value -> String? in
-            guard let value,
-                  !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-            return value
-        }
-        return values.isEmpty ? nil : values.joined(separator: " · ")
+    /// The seat the scene is seen from, in the words the seat card says it in.
+    private func facts(of seat: SelectedSeat) -> [String] {
+        seatLayerPickerSeatPlace(
+            seat,
+            strings: style.strings,
+            sectionCode: seatLayerPickerSectionCode(
+                controller.snapshot,
+                sectionLabel: seat.sectionLabel
+            )
+        ).parts
+    }
+
+    private func captionFits(_ text: String) -> Bool {
+        guard let width else { return true }
+        return textWidth(
+            text,
+            size: SeatLayerPickerSizeTokens.immersiveCaptionFontSize,
+            weight: .bold
+        ) <= width - 2 * SeatLayerPickerSizeTokens.immersiveNavChipPaddingX
+    }
+
+    /// The width of the chip with a word where its row has less room than it
+    /// wants, beside `others` round ones.
+    private func wordChipWidth(_ label: String, others: Int) -> Double? {
+        guard let width else { return nil }
+        let size = SeatLayerPickerSizeTokens.immersiveNavChipFontSize
+        // A symbol is drawn wider than its point size.
+        let whole = textWidth(label, size: size, weight: .heavy)
+            + SeatLayerPickerCartBarRuler.scaled(size, category: rulerCategory) * 1.5
+            + 6
+            + 2 * SeatLayerPickerSizeTokens.immersiveNavChipPaddingX
+        return seatLayerPickerWordButtonWidth(
+            whole: whole,
+            // The row keeps a point of air at either end.
+            room: width - 2,
+            others: Double(others)
+                * (SeatLayerPickerSizeTokens.minimumHitTarget + SeatLayerPickerSizeTokens.mapAnchorGap)
+        )
+    }
+
+    private func textWidth(_ text: String, size: Double, weight: UIFont.Weight) -> Double {
+        SeatLayerPickerCartBarRuler.width(
+            text,
+            size: size,
+            weight: weight,
+            category: rulerCategory
+        )
+    }
+
+    /// The text size the scene's words are drawn at.
+    private var rulerCategory: UIContentSizeCategory {
+        UIContentSizeCategory(min(dynamicTypeSize, seatLayerPickerRailTypeCeiling))
     }
 
     // MARK: - Commands

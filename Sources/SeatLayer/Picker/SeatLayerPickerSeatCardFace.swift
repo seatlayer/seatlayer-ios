@@ -163,20 +163,21 @@ struct SeatLayerPickerSeatCardHead: View {
 
     @ViewBuilder
     private var name: some View {
-        if place.section.isEmpty || place.facts.isEmpty || sentenceFits {
+        if place.facts.isEmpty || fits(place.sentence) {
             Text(place.sentence)
         } else {
             VStack(alignment: .leading, spacing: 1) {
-                Text(place.section)
-                Text(place.place)
+                if !place.section.isEmpty { Text(place.section) }
+                Text(seatLayerPickerUnbrokenPlace(place.facts, fits: { fits($0) }))
             }
         }
     }
 
-    private var sentenceFits: Bool {
+    /// Whether `text` stands on one line of the name's column.
+    private func fits(_ text: String) -> Bool {
         guard let nameWidth else { return true }
         let width = seatLayerPickerCardTextWidth(
-            place.sentence,
+            text,
             size: SeatLayerPickerSizeTokens.confirmNameFontSize,
             weight: .bold,
             dynamicTypeSize: dynamicTypeSize,

@@ -1,0 +1,77 @@
+import XCTest
+@testable import SeatLayer
+
+/// How the picker's words keep whole where the text is large or the room is
+/// short.
+final class PickerLargeTextTests: XCTestCase {
+    /// A line that holds so many characters.
+    private func line(_ characters: Int) -> (String) -> Bool {
+        { $0.count <= characters }
+    }
+
+    func testALongPlaceBreaksBetweenTwoFactsAndNeverInsideOne() {
+        let facts = ["Block 214", "Row AA", "Seat 118"]
+        XCTAssertEqual(
+            seatLayerPickerUnbrokenPlace(facts, fits: line(40)), "Block 214 · Row AA · Seat 118"
+        )
+        XCTAssertEqual(
+            seatLayerPickerUnbrokenPlace(facts, fits: line(20)),
+            "Block\u{00A0}214 · Row\u{00A0}AA · Seat\u{00A0}118"
+        )
+        // One fact alone is longer than a line: it breaks as it can.
+        XCTAssertEqual(
+            seatLayerPickerUnbrokenPlace(facts, fits: line(8)), "Block 214 · Row AA · Seat 118"
+        )
+    }
+
+    func testTwoAnswersStackWhereAWordDoesNotFitItsHalf() {
+        func stack(_ width: Double) -> Bool {
+            seatLayerPickerAnswersStack(
+                ["Cancel", "Add 4 tickets"], width: width, gap: 10, padding: 10,
+                measure: { Double($0.count) * 10 }
+            )
+        }
+        // The longest word is 70 wide, and a half holds (width - 10) / 2 - 20.
+        XCTAssertFalse(stack(190))
+        XCTAssertTrue(stack(189))
+    }
+
+    func testTheScenesCaptionLeavesOutItsLastWordsAndNeverTheSeat() {
+        let facts = ["Arena B", "Row C", "Seat 6"]
+        let view = "View from your seat"
+        XCTAssertEqual(
+            seatLayerPickerVenueCaption(facts, view: view, fits: line(60)),
+            "Arena B · Row C · Seat 6 · View from your seat"
+        )
+        XCTAssertEqual(
+            seatLayerPickerVenueCaption(facts, view: view, fits: line(30)), "Arena B · Row C · Seat 6"
+        )
+        XCTAssertEqual(
+            seatLayerPickerVenueCaption(facts, view: view, fits: line(10)),
+            "Arena\u{00A0}B · Row\u{00A0}C · Seat\u{00A0}6"
+        )
+        XCTAssertEqual(seatLayerPickerVenueCaption([], view: view, fits: line(5)), view)
+    }
+
+    func testTheButtonWithAWordGivesUpWidthBeforeItsRowScrolls() {
+        XCTAssertNil(seatLayerPickerWordButtonWidth(whole: 160, room: 390, others: 150))
+        XCTAssertEqual(seatLayerPickerWordButtonWidth(whole: 180, room: 300, others: 150), 150)
+        // Under that a word is too small to read, and the row scrolls.
+        XCTAssertEqual(
+            seatLayerPickerWordButtonWidth(whole: 180, room: 200, others: 150),
+            seatLayerPickerWordButtonLeastWidth
+        )
+        XCTAssertNil(seatLayerPickerWordButtonWidth(whole: 90, room: 200, others: 150))
+    }
+
+    func testACardFadesAtItsFootForAsLongAsMoreFollows() {
+        XCTAssertFalse(seatLayerPickerCardHasMore(height: nil, end: nil, shown: 100))
+        XCTAssertFalse(seatLayerPickerCardHasMore(height: 100.4, end: nil, shown: 100))
+        XCTAssertTrue(seatLayerPickerCardHasMore(height: 160, end: nil, shown: 100))
+        XCTAssertTrue(seatLayerPickerCardHasMore(height: 160, end: 130, shown: 100))
+        XCTAssertFalse(seatLayerPickerCardHasMore(height: 160, end: 100, shown: 100))
+
+        XCTAssertEqual(seatLayerPickerCardFadeHeight(shown: 200), 18)
+        XCTAssertEqual(seatLayerPickerCardFadeHeight(shown: 40), 12, accuracy: 0.001)
+    }
+}

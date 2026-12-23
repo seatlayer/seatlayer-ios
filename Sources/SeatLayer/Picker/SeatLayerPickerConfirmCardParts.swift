@@ -11,6 +11,14 @@ import SwiftUI
 
 // MARK: - The card's own box
 
+/// The card's own colour: the app's, where it styles the card, else the surface.
+func seatLayerPickerCardGround(
+    _ style: SeatLayerPickerPartStyle?,
+    palette: SeatLayerPickerPalette
+) -> Color {
+    style?.background.flatMap { UIColor(slHex: $0) }.map(Color.init(uiColor:)) ?? palette.surface
+}
+
 /// The card's surface, its hairline, and the soft shadow under it.
 struct SeatLayerPickerCardSurface<Content: View>: View {
     let palette: SeatLayerPickerPalette
@@ -20,8 +28,7 @@ struct SeatLayerPickerCardSurface<Content: View>: View {
     var body: some View {
         let radius = style?.cornerRadius ?? SeatLayerPickerRadiusTokens.confirmCard
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        let ground = style?.background.flatMap { UIColor(slHex: $0) }.map(Color.init(uiColor:))
-            ?? palette.surface
+        let ground = seatLayerPickerCardGround(style, palette: palette)
         content()
             .background(ground)
             .clipShape(shape)

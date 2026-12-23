@@ -123,14 +123,6 @@ private struct SeatLayerPickerCardMeasureKey: PreferenceKey {
     }
 }
 
-/// How tall the card's body would be if nothing capped it.
-private struct SeatLayerPickerCardBodyHeightKey: PreferenceKey {
-    static var defaultValue: Double = 0
-    static func reduce(value: inout Double, nextValue: () -> Double) {
-        value = max(value, nextValue())
-    }
-}
-
 struct SeatLayerPickerConfirmationCard: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
@@ -187,8 +179,10 @@ struct SeatLayerPickerConfirmationCard: View {
                     // What a whole suite is stands where a seat's category is
                     // named.
                     categoryName: suite?.kindText ?? category?.label,
-                    // Ticket types each carry their own price.
-                    price: tiers.count > 1 ? nil : priceText,
+                    // Ticket types each carry their own price. One that is
+                    // scrolled out of view says nothing, so the line then has
+                    // the price of the type that is chosen.
+                    price: tiers.count > 1 && !bodyScrolls ? nil : priceText,
                     palette: palette,
                     strings: style.strings
                 )
@@ -215,7 +209,10 @@ struct SeatLayerPickerConfirmationCard: View {
                 // reach both edges and the tier chooser carries the card's
                 // gutter itself.
                 if hasBody {
-                    ScrollView(.vertical, showsIndicators: false) {
+                    SeatLayerPickerCardScroll(
+                        ceiling: bodyCeiling,
+                        ground: seatLayerPickerCardGround(slots.confirmCard, palette: palette)
+                    ) {
                         VStack(spacing: 0) {
                             SeatLayerPickerSeatNotes(rows: notes, compact: beside)
                             if tiers.count > 1 {
@@ -226,24 +223,7 @@ struct SeatLayerPickerConfirmationCard: View {
                                     .padding(.top, tierTop)
                             }
                         }
-                        // A scroll view takes every point it is offered, so a
-                        // card with two notes on it would otherwise be as tall
-                        // as a card with twelve, with the answers stranded at
-                        // the foot of a field of empty ground. The body is
-                        // measured and the card takes exactly that much.
-                        .background {
-                            GeometryReader { geometry in
-                                Color.clear.preference(
-                                    key: SeatLayerPickerCardBodyHeightKey.self,
-                                    value: geometry.size.height
-                                )
-                            }
-                        }
                     }
-                    // The body gives way before the answers do: a card that
-                    // grows past its room must never push its own decision
-                    // row off the bottom of it, nor cover its seat.
-                    .frame(maxHeight: min(bodyHeight ?? bodyCeiling, bodyCeiling))
                     .onPreferenceChange(SeatLayerPickerCardBodyHeightKey.self) { measured in
                         guard measured.isFinite, measured > 0 else { return }
                         bodyHeight = measured
@@ -621,6 +601,13 @@ struct SeatLayerPickerConfirmationCard: View {
         let teaser = immersive && confidence != nil && onSeatConfidence == nil
         guard hasBody || inspectionRowVisible || stripReference != nil || teaser else { return 0 }
         return immersive ? SeatLayerPickerSizeTokens.confirmImmersiveActionGap : 10
+    }
+
+    /// Whether the notes and the ticket types are longer than their room.
+    private var bodyScrolls: Bool {
+        guard hasBody, let bodyHeight, measure.card > 0 else { return false }
+        // Half a point is a rounding of the layout, not a hidden row.
+        return bodyHeight > bodyCeiling + 0.5
     }
 
     /// How tall the body may be: the card's room less the parts that never
