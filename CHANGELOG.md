@@ -108,6 +108,10 @@
 - VoiceOver reads the side panel after the map, and a card over the map is no
   longer heard between two parts of the panel. "Ticket prices", "Your seats" and
   the event's name are headings. A ticket type is announced as a button.
+- Places without a number are no longer called "free entry" in 17 languages,
+  where the words said that the tickets cost nothing. In Italian they read "Posti
+  non numerati".
+- Hungarian speaks to the buyer formally, in the picker as on the map.
 
 **A waiting line for a big on-sale**
 

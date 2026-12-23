@@ -10,7 +10,7 @@ public let seatLayerPickerTokenSourceSHA256 =
 
 /// Hash of the canonical locale input used by the native picker strings.
 public let seatLayerPickerLocaleSourceSHA256 =
-    "adc39aca959c0309b7a10ec28d87f501d4986e6097f1e3d27755e1f4a5c25a94"
+    "c59dde08a63e32b6097a3350205c9c7f315623db558f1e703ff3d7f7e5d36c0b"
 
 /// Hash of the platform-neutral picker component catalogue.
 public let seatLayerPickerComponentSourceSHA256 =
