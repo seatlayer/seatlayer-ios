@@ -36,7 +36,8 @@
     "connection-state-v1",
     "seat-focus-point-v1",
     "seat-screen-point-v1",
-    "category-availability-v1"
+    "category-availability-v1",
+    "waiting-line-v1"
   ],
   "requiredCommands": [],
   "usedCommands": [
@@ -81,6 +82,7 @@
     "picker.rejectHandoff",
     "picker.markBooked",
     "picker.setPricing",
+    "picker.joinLine",
     "picker.abort",
     "picker.lifecycle",
     "picker.destroy"
@@ -89,7 +91,9 @@
   "usedEvents": [
     "picker.snapshot",
     "seat.retap",
-    "picker.focusPoint"
+    "picker.focusPoint",
+    "picker.line",
+    "picker.notice"
   ],
   "optionalEvents": [
     "seatView.changed",

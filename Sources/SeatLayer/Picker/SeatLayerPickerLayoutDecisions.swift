@@ -64,6 +64,9 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
     /// The bottom safe inset, absorbed once by whichever surface owns the
     /// bottom edge.
     var bottomSafeInset: Double
+    /// Whether the event's waiting line speaks: the map is then not covered by
+    /// the word that sales are closed.
+    var lineSpeaks: Bool
 
     init(
         snapshot: SeatLayerPickerSnapshot?,
@@ -82,7 +85,8 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
         containerHeight: Double? = nil,
         levelsFitTopLine: Bool = false,
         railScale: Double = 1,
-        bottomSafeInset: Double = 0
+        bottomSafeInset: Double = 0,
+        lineSpeaks: Bool = false
     ) {
         self.snapshot = snapshot
         self.bundle = bundle
@@ -101,6 +105,7 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
         self.levelsFitTopLine = levelsFitTopLine
         self.railScale = max(1, railScale)
         self.bottomSafeInset = max(0, bottomSafeInset)
+        self.lineSpeaks = lineSpeaks
     }
 }
 
@@ -311,7 +316,9 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
             ? primary + SeatLayerPickerReadyMetrics.truthBandHeight + 8
             : primary + 8
 
-        let status = snapshot.map(seatLayerPickerInventoryStatus) ?? .availableOrUnknown
+        let status = snapshot.map {
+            seatLayerPickerInventoryStatus($0, lineSpeaks: context.lineSpeaks)
+        } ?? .availableOrUnknown
         inventoryStatus = status
 
         switch context.phase {

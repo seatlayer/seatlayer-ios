@@ -131,8 +131,13 @@ final class PickerContractFixtureTests: XCTestCase {
         XCTAssertTrue(core.requiredEvents.isEmpty)
         // The command and event tables are documentation of what the wrapper
         // sends and listens for; the handshake demands neither.
-        XCTAssertEqual(strings(root["usedCommands"]).count, 44)
-        XCTAssertTrue(strings(root["usedEvents"]).contains("seat.retap"))
+        let commands = strings(root["usedCommands"])
+        XCTAssertEqual(commands.count, 45)
+        XCTAssertTrue(commands.contains(seatLayerJoinLineCommand))
+        let events = strings(root["usedEvents"])
+        XCTAssertTrue(events.contains("seat.retap"))
+        XCTAssertTrue(events.contains(seatLayerLineEvent))
+        XCTAssertTrue(events.contains(seatLayerNoticeEvent))
         XCTAssertEqual(strings(root["optionalCapabilities"]), core.optionalCapabilities)
 
         let complete = SeatLayerBridgeProfile.picker()

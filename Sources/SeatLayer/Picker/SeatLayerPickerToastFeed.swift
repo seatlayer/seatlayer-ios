@@ -27,10 +27,15 @@ struct SeatLayerPickerToastFeed: ViewModifier {
                     tone: .warning
                 ))
             }
+            .onReceive(controller.notices) { notice in
+                say(SeatLayerPickerToast(notice.message, tone: notice.tone))
+            }
             .onChange(of: controller.snapshot?.event.salesClosed) { closed in
                 let previous = reportedSalesClosed
                 reportedSalesClosed = closed
-                guard closed == true, previous != true else { return }
+                // An event whose waiting line speaks has not opened yet.
+                guard closed == true, previous != true,
+                      !controller.lineShape.speaks else { return }
                 say(SeatLayerPickerToast(
                     style.strings.text(.salesClosedToast),
                     tone: .warning

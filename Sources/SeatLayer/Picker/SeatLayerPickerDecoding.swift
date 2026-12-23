@@ -72,6 +72,7 @@ func decodeSeatLayerPickerSnapshot(_ value: JSONValue?) -> SeatLayerPickerSnapsh
         accessConfigured: access?["configured"]?.boolValue ?? false,
         accessStatus: access?["status"]?.stringValue ?? "public",
         accessReason: access?["reason"]?.stringValue,
+        line: decodeSeatLayerPickerLine(root["line"]),
         capabilities: enabledCapabilities(root["features"]),
         raw: raw
     )

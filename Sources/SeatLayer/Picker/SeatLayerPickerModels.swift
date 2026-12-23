@@ -344,6 +344,10 @@ public struct SeatLayerPickerSnapshot: Sendable, Equatable {
     public let accessConfigured: Bool
     public let accessStatus: String
     public let accessReason: String?
+    /// The event's waiting line as this snapshot carried it, or nil on an
+    /// event without one. The line can say something newer since:
+    /// `controller.waitingLine` has what it says now.
+    public let line: SeatLayerPickerLine?
     public let capabilities: Set<String>
     /// The complete additive payload for diagnostics and future projections.
     public let raw: JSONValue

@@ -181,8 +181,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
               activePrompt == nil,
               pendingSeat == nil,
               !confirmedCartLines.isEmpty,
-              // Seats already held can still go to checkout when sales close.
-              controller.snapshot?.event.salesClosed != true
+              // Seats already held can still go to checkout when sales close,
+              // and whatever the event's waiting line says.
+              (!controller.saysSalesClosed && !controller.lineShape.hasButton)
                   || controller.snapshot?.hold.active == true
         else { return false }
         // A hold already handed to the host stays open to checkout: a buyer
@@ -216,7 +217,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// New buyer inventory choices are additionally closed when the runtime
     /// declares that sales have ended. Existing cart lines remain removable.
     public var canMutateInventory: Bool {
-        controller.snapshot?.event.salesClosed != true && canMutateCart
+        !controller.saysSalesClosed && canMutateCart
     }
 
     public var canUndoRemoval: Bool {
@@ -511,7 +512,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     @discardableResult
     public func setTableQuantity(label: String, quantity: Int) async throws -> Bool {
         guard !label.isEmpty, quantity > 0 else { return false }
-        guard controller.snapshot?.event.salesClosed != true else {
+        guard !controller.saysSalesClosed else {
             throw SeatLayerError.bridge(.init(
                 code: "sales_closed",
                 message: "ticket sales for this event have ended"
@@ -783,7 +784,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             clearRemovalUndo()
         }
         latestRevision = snapshot.revision
-        if options.readOnly || snapshot.event.salesClosed || snapshot.hold.active {
+        let closed = snapshot.event.salesClosed && !controller.lineShape.speaks
+        if options.readOnly || closed || snapshot.hold.active {
             controller.dismissGeneralAdmissionCandidate()
         }
         let present = Set(snapshot.selection.compactMap(identity))

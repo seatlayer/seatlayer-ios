@@ -78,6 +78,7 @@ struct SeatLayerBridgeProfile: Sendable, Equatable {
                 // field, and chrome that cannot see it renders as before.
                 "seat-screen-point-v1",
                 "category-availability-v1",
+                "waiting-line-v1",
             ],
             config: config
         )

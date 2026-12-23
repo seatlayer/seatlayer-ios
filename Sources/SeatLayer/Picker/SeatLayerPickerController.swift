@@ -113,6 +113,14 @@ public final class SeatLayerPickerController: ObservableObject {
     @Published public internal(set) var connectionShown: SeatLayerConnectionShown = .none
     lazy var connectionWatch: SeatLayerConnectionWatch = makeConnectionWatch()
 
+    /// What the event's waiting line says, for the views that draw it. Its own
+    /// observable: it can change every second.
+    public let waitingLine = SeatLayerPickerWaitingLine()
+    /// Whether a press to join the line waits for its answer.
+    @Published public internal(set) var joiningLine = false
+    /// The parts of the line the rest of the picker is laid out by.
+    @Published var lineShape = SeatLayerPickerLineShape()
+
     /// The 3D touch mode the picker was started with. The Rotate / Move
     /// control is drawn only for `.classic`: with the map's gestures the
     /// fingers already move and turn the venue.
@@ -187,6 +195,7 @@ public final class SeatLayerPickerController: ObservableObject {
     let accessUnavailableSubject = PassthroughSubject<BuyerAccessUnavailableEvent, Never>()
     let selectedObjectUnavailableSubject = PassthroughSubject<SelectedObjectUnavailableEvent, Never>()
     let seatRetapSubject = PassthroughSubject<SelectedSeat, Never>()
+    let noticeSubject = PassthroughSubject<SeatLayerPickerNotice, Never>()
     /// Where the focused seat is on screen, every camera frame (`seat-focus-point-v1`).
     let focusPoint = SeatLayerPickerFocusPoint()
     var lastPublishedSelectionValidity: SelectionValidity?
@@ -344,6 +353,8 @@ public final class SeatLayerPickerController: ObservableObject {
         availabilityRefreshFlight?.cancel()
         availabilityRefreshFlight = nil
         snapshots.clear()
+        hear(line: nil)
+        joiningLine = false
         snapshot = nil
         seatView = nil
         lastError = nil
@@ -420,6 +431,9 @@ public final class SeatLayerPickerController: ObservableObject {
     func accept(snapshot candidate: SeatLayerPickerSnapshot, owner: UUID? = nil) {
         guard acceptsRuntimeOwner(owner) else { return }
         guard snapshots.apply(candidate) else { return }
+        // Before the snapshot itself: what a snapshot says about the event is
+        // read together with what the line says.
+        acceptLine(of: candidate)
         snapshot = candidate
         connectionWatch.seatsRead()
         publishSelectionValidity(candidate.selectionValidity)
@@ -562,6 +576,8 @@ public final class SeatLayerPickerController: ObservableObject {
         availabilityRefreshFlight?.cancel()
         availabilityRefreshFlight = nil
         transport = nil
+        hear(line: nil)
+        joiningLine = false
         seatView = nil
         availabilityOutcome = nil
         holdLapse = nil
