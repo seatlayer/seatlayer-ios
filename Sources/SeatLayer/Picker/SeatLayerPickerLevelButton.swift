@@ -102,6 +102,13 @@ public struct SeatLayerPickerFloorSelector: View {
     }
 }
 
+private struct SeatLayerPickerLevelRowsHeightKey: PreferenceKey {
+    static let defaultValue: Double = 0
+    static func reduce(value: inout Double, nextValue: () -> Double) {
+        value = max(value, nextValue())
+    }
+}
+
 /// The level button where the ready-made picker puts it, and the list it opens
 /// over itself, away from the cart.
 ///
@@ -116,6 +123,8 @@ struct SeatLayerPickerLevelLayer: View {
     @Environment(\.legibilityWeight) private var legibilityWeight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var open: Bool
+    /// The rows' height together, once laid out.
+    @State private var rowsHeight: Double?
 
     /// What else stands on the map's foot, up from its bottom edge.
     let bottomLift: Double
@@ -209,6 +218,7 @@ struct SeatLayerPickerLevelLayer: View {
     ) -> some View {
         let size = seatLayerPickerLevelListHeight(
             levels: levels.count,
+            rows: rowsHeight,
             room: Double(area.height) - foot - target - listGap - inset
         )
         let shape = RoundedRectangle(
@@ -221,7 +231,19 @@ struct SeatLayerPickerLevelLayer: View {
                     row(level, active: level.id == chosen, palette: palette)
                 }
             }
+            .background {
+                GeometryReader { rows in
+                    Color.clear.preference(
+                        key: SeatLayerPickerLevelRowsHeightKey.self,
+                        value: Double(rows.size.height)
+                    )
+                }
+            }
             .padding(.vertical, seatLayerPickerLevelListPadding)
+        }
+        .onPreferenceChange(SeatLayerPickerLevelRowsHeightKey.self) { measured in
+            guard measured.isFinite, measured > 0 else { return }
+            rowsHeight = measured
         }
         .frame(width: width(of: levels, area: area), height: size.height)
         .clipShape(shape)
@@ -239,22 +261,27 @@ struct SeatLayerPickerLevelLayer: View {
         active: Bool,
         palette: SeatLayerPickerPalette
     ) -> some View {
-        Button { choose(level, active: active) } label: {
+        let accent = palette.accentInk(on: palette.chrome)
+        return Button { choose(level, active: active) } label: {
             HStack(spacing: rowGap) {
+                // The list is where a buyer tells one level from the next, so
+                // a long name takes another line and is never cut.
                 Text(level.name)
                     .seatLayerPickerFont(size: rowFontSize, weight: .semibold)
-                    .foregroundColor(active ? palette.accent : palette.text)
-                    .lineLimit(1)
+                    .foregroundColor(active ? accent : palette.text)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Image(systemName: "checkmark")
                     .font(.system(size: rowFontSize, weight: .semibold))
-                    .foregroundColor(palette.accent)
+                    .foregroundColor(accent)
                     .opacity(active ? 1 : 0)
                     .frame(width: rowMark)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, rowPadding)
-            .frame(height: target)
+            .padding(.vertical, 6)
+            .frame(minHeight: target)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

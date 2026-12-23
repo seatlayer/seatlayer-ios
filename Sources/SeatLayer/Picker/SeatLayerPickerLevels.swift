@@ -40,14 +40,18 @@ func seatLayerPickerLevelName(
     return map?.floors.first { $0.id == map?.activeFloorId }?.name ?? levelWord
 }
 
-/// How tall the list of levels is: a full touch target for each, or the room
-/// the map has over the button, where it scrolls.
+/// How tall the list of levels is: as tall as its rows, each at least a full
+/// touch target, or the room the map has over the button, where it scrolls.
+///
+/// - Parameter rows: the rows' height together. A name on two lines makes its
+///   row taller. Nil before they have been laid out.
 func seatLayerPickerLevelListHeight(
     levels: Int,
+    rows: Double? = nil,
     room: Double
 ) -> (height: Double, scrolls: Bool) {
     let row = SeatLayerPickerSizeTokens.minimumHitTarget
-    let whole = Double(levels) * row + seatLayerPickerLevelListPadding * 2
+    let whole = max(rows ?? 0, Double(levels) * row) + seatLayerPickerLevelListPadding * 2
     let height = min(whole, max(row + seatLayerPickerLevelListPadding * 2, room))
     return (height, height < whole)
 }

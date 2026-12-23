@@ -61,6 +61,12 @@ final class PickerLevelTests: XCTestCase {
         let short = seatLayerPickerLevelListHeight(levels: 9, room: 200)
         XCTAssertEqual(short.height, 200)
         XCTAssertTrue(short.scrolls)
+        // A name on two lines makes its row, and the list, taller.
+        XCTAssertEqual(seatLayerPickerLevelListHeight(levels: 3, rows: 160, room: 400).height, 176)
+        XCTAssertTrue(seatLayerPickerLevelListHeight(levels: 3, rows: 460, room: 400).scrolls)
+        XCTAssertEqual(
+            seatLayerPickerLevelListHeight(levels: 3, rows: 20, room: 400).height, whole.height
+        )
         // Never less than one level.
         XCTAssertEqual(seatLayerPickerLevelListHeight(levels: 9, room: -20).height, row + 16)
     }
