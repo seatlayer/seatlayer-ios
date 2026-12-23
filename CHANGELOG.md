@@ -20,6 +20,26 @@
   card gives the seat back, as on an iPhone. A second tap on a seat in the cart
   asks to remove it there too, where nothing came before.
 
+**The iPad's side panel names every price**
+
+- The panel opens with "Ticket prices": one row per category with its colour, its
+  name and its price. A press shows only that category on the map, and a second
+  press shows everything again. The row of prices across the top of the map is
+  gone on an iPad, so the map starts right under the header. The iPhone keeps it.
+- Under "Your seats" stand the best-seats card and the tickets. The foot of the
+  panel always has the number of tickets, the total and the button, with an
+  empty cart too, so nothing moves when the first ticket lands.
+- While the event loads the panel shows its own shape in grey bars.
+- The header's second line says when and where, where the page sends the date.
+- The panel is 360 points wide, and was 320.
+- The list of sections is no longer in the panel by default, because the map is
+  the way to a section. `SeatLayerPickerChromeOptions(sectionNavigator: true)`
+  puts it back. It is there with your own `sectionNavigator` builder and while
+  VoiceOver is on, as before.
+- For your own screen: `SeatLayerPickerPriceList` is this list. Your own `legend`
+  builder is drawn in its place in the panel. Your own `checkoutBar` builder is
+  now drawn on an iPad with an empty cart too, under the line with the total.
+
 **Cart lines that say the whole place**
 
 - The first line is the category's dot and the section's name. Under it stand
@@ -61,6 +81,33 @@
 - The scene's controls at its foot make room for a seat card.
 - The scene keeps its colours behind the questions about a standing area and a
   table's guests.
+
+**Nothing cut in large text**
+
+- At a large text size the prices, the best-seats card and the tickets in the
+  iPad's side panel scroll together, because the tickets had no room left. The
+  checkout and best-seats buttons there show all their words on two lines.
+- The two buttons under the question about a standing area or a table stand one
+  over the other where a long word would break in the middle.
+- A seat card that is too short for all its ticket types fades at the end of the
+  list, and its first line has the price of the chosen type.
+- A long place breaks between two facts, so "Seat" and its number stay together.
+- The names in the list of levels take a second line and are never cut.
+- The 3D view's caption always shows the whole seat, in the words of the seat
+  card. The buttons at the foot of the scene stay on a narrow iPhone's screen.
+
+**Easier to read and to hear**
+
+- A pale or a very dark accent colour is mixed with the text colour where it
+  marks the chosen ticket type, level or price, or a button on the map that is
+  on. The buttons in your accent colour stay as they are.
+- The veil behind a seat card or a question ends at the iPhone's cart row. It
+  covered the row and not the strip under it, so the two had different colours.
+- On an iPad the seat card stands at the side of its seat where the map has too
+  little room over and under it. It could cover the seat.
+- VoiceOver reads the side panel after the map, and a card over the map is no
+  longer heard between two parts of the panel. "Ticket prices", "Your seats" and
+  the event's name are headings. A ticket type is announced as a button.
 
 **A waiting line for a big on-sale**
 
