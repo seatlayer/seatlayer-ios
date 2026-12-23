@@ -33,6 +33,15 @@ final class PickerScreenGoldenTests: XCTestCase {
         )
     }
 
+    /// The ticket types take the lines they need, and the card keeps its seat in
+    /// view.
+    func testThePhonesSeatCardWithTicketTypesInLargeText() throws {
+        try render(
+            named: "screen-seat-card-types-large-text",
+            picker(selected: [.typed]).environment(\.dynamicTypeSize, .accessibility1)
+        )
+    }
+
     func testThePhonesSeatCardRightToLeft() throws {
         try render(
             named: "screen-seat-card-rtl",
@@ -78,22 +87,63 @@ final class PickerScreenGoldenTests: XCTestCase {
     /// The card stands beside its seat, and the panel stays as it is.
     func testTheTabletsSeatCardStandsBesideItsSeat() throws {
         try render(
-            named: "tablet-seat-card", picker(selected: [.arena]), size: GoldenCanvas.tablet
+            named: "tablet-seat-card", tablet(selected: [.arena]), size: GoldenCanvas.tablet
+        )
+    }
+
+    /// With an empty cart too the panel names the prices, offers the best seats
+    /// and keeps its foot.
+    func testTheTabletsPanelBeforeAnyTicket() throws {
+        try render(
+            named: "tablet-panel", tablet(selected: [], confirmed: true), size: GoldenCanvas.tablet
         )
     }
 
     func testTheTabletsCartStandsInItsPanel() throws {
+        try render(named: "tablet-cart", cartOnATablet(), size: GoldenCanvas.tablet)
+    }
+
+    /// The panel scrolls as one list over its foot, so every ticket can be
+    /// reached.
+    func testTheTabletsPanelInLargeText() throws {
         try render(
-            named: "tablet-cart",
-            picker(selected: [.typed, .table, .standing], confirmed: true),
+            named: "tablet-cart-large-text",
+            cartOnATablet().environment(\.dynamicTypeSize, .accessibility1),
             size: GoldenCanvas.tablet
         )
+    }
+
+    func testTheTabletsPanelRightToLeft() throws {
+        try render(
+            named: "tablet-cart-rtl",
+            cartOnATablet(locale: "ar").environment(\.layoutDirection, .rightToLeft),
+            size: GoldenCanvas.tablet
+        )
+    }
+
+    /// The panel has its own shape before the event is read.
+    func testTheTabletsPanelWhileTheEventLoads() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let style = SeatLayerPickerStyleEnvironment()
+            let palette = resolveSeatLayerPickerPalette(
+                style: style, colorScheme: scheme, snapshot: nil
+            )
+            try assertGolden(
+                name: "panel-loading",
+                colorScheme: scheme,
+                SeatLayerPickerWidePanelLoading(palette: palette)
+                    .background(palette.surface)
+                    .environment(\.seatLayerPickerStyle, style),
+                allowedDifferingFraction: GoldenCanvas.smallChromeDifferingFraction,
+                size: CGSize(width: SeatLayerPickerSizeTokens.widePanelWidth, height: 480)
+            )
+        }
     }
 
     func testTheTabletsSeatCardOverTheScene() throws {
         try render(
             named: "tablet-3d-card",
-            picker(selected: [.arena], view: "venue3d"),
+            tablet(selected: [.arena], view: "venue3d"),
             size: GoldenCanvas.tablet
         )
     }
@@ -119,14 +169,38 @@ final class PickerScreenGoldenTests: XCTestCase {
         }
     }
 
+    /// A page that also finds the best seats and shows one price alone, which
+    /// the side panel offers.
+    private func tablet(
+        selected: [Ticket],
+        confirmed: Bool = false,
+        view: String = "map",
+        locale: String = "en"
+    ) -> SeatLayerPicker {
+        picker(
+            selected: selected,
+            confirmed: confirmed,
+            view: view,
+            locale: locale,
+            commands: ["picker.bestAvailable", "picker.setCategoryFilter"]
+        )
+    }
+
+    private func cartOnATablet(locale: String = "en") -> SeatLayerPicker {
+        tablet(selected: [.typed, .table, .standing], confirmed: true, locale: locale)
+    }
+
     private func picker(
         selected: [Ticket],
         confirmed: Bool = false,
         cartOpen: Bool = false,
         view: String = "map",
-        locale: String = "en"
+        locale: String = "en",
+        commands: [String] = []
     ) -> SeatLayerPicker {
-        let fixture = makeFixture(selected: selected, confirmed: confirmed, view: view)
+        let fixture = makeFixture(
+            selected: selected, confirmed: confirmed, view: view, commands: commands
+        )
         if cartOpen { fixture.presentation.sheetDetent = .open }
         return SeatLayerPicker(
             configuration: SeatLayerConfiguration(event: "golden-event"),
@@ -142,11 +216,26 @@ final class PickerScreenGoldenTests: XCTestCase {
         )
     }
 
-    private func makeFixture(selected: [Ticket], confirmed: Bool, view: String) -> Fixture {
+    private func makeFixture(
+        selected: [Ticket],
+        confirmed: Bool,
+        view: String,
+        commands: [String] = []
+    ) -> Fixture {
         var options = SeatLayerPickerOptions()
         options.confirmSelection = !confirmed
         options.haptics = false
 
+        let offered: [String] = commands + [
+            "picker.setAccessibilityFilter",
+            "picker.setBuyerView",
+            "picker.setFloor",
+            "picker.openSeatView",
+            "picker.overview",
+            "picker.zoomIn",
+            "picker.zoomOut",
+            "picker.zoomToFit",
+        ]
         let controller = SeatLayerPickerController(
             transport: ScreenInertTransport(),
             bundleInfo: BundleInfo([
@@ -160,16 +249,7 @@ final class PickerScreenGoldenTests: XCTestCase {
                     "venue-3d-v1",
                     seatLayerScreenPointCapability,
                 ].map(JSONValue.string)),
-                "commands": .array([
-                    "picker.setAccessibilityFilter",
-                    "picker.setBuyerView",
-                    "picker.setFloor",
-                    "picker.openSeatView",
-                    "picker.overview",
-                    "picker.zoomIn",
-                    "picker.zoomOut",
-                    "picker.zoomToFit",
-                ].map(JSONValue.string)),
+                "commands": .array(offered.map(JSONValue.string)),
                 "events": .array(["picker.snapshot"]),
             ]),
             revisionWaitNanoseconds: 1_000_000
@@ -313,6 +393,7 @@ final class PickerScreenGoldenTests: XCTestCase {
                 "key": "golden-event",
                 "name": "Night at the Grand",
                 "venue": "Grand Theatre",
+                "startsAtLabel": "Fri 1 Jan, 19:30",
                 "currency": "EUR",
                 "mode": "live",
             ],
