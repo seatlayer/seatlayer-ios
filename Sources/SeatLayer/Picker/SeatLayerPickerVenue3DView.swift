@@ -47,8 +47,13 @@ public struct SeatLayerVenue3D: View {
                 topRow(availability: availability, snapshot: snapshot, targeted: targeted)
                     .padding(.top, topInset)
                 Spacer(minLength: 0)
+                // A card stands at the foot of the scene, where these are, and
+                // it is the one thing to answer.
                 deck(availability: availability, position: position, targeted: targeted)
                     .padding(.bottom, bottomInset)
+                    .opacity(asking ? 0 : 1)
+                    .allowsHitTesting(!asking)
+                    .accessibilityHidden(asking)
             }
             .padding(.horizontal, SeatLayerPickerSizeTokens.mapAnchorInset)
             .accessibilityIdentifier("seatlayer-venue-3d-chrome")
@@ -57,7 +62,19 @@ public struct SeatLayerVenue3D: View {
                 seatLayerPickerAnimation(.immersive, reduceMotion: reduceMotion),
                 value: targeted
             )
+            .animation(
+                seatLayerPickerAnimation(.enter, reduceMotion: reduceMotion),
+                value: asking
+            )
         }
+    }
+
+    private var asking: Bool {
+        seatLayerPickerCardIsUp(
+            presentation: presentation,
+            controller: controller,
+            options: style.options
+        )
     }
 
     // MARK: - Top row
