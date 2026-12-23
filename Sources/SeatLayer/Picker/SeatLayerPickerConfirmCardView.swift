@@ -827,7 +827,7 @@ struct SeatLayerPickerConfirmationCard: View {
         controller.emitHaptic(.ticketRemoved)
         Task { @MainActor in
             do {
-                try await presentation.removeSeat(seat)
+                try await presentation.removeCartLine(seat.label)
                 onAction?(.remove, seat)
                 presentation.dismissCandidate()
             } catch {
