@@ -616,17 +616,19 @@ private struct SeatLayerPickerReadyLayout: View {
         }
     }
 
-    /// A question about a standing area or a table, over a wash. Beside the
-    /// map the wide panel stays as it is.
+    /// A question about a standing area or a table, over a wash. The 3D scene
+    /// keeps its colours, and beside the map the wide panel stays as it is.
     @ViewBuilder
     private func promptLayer(
         _ prompt: SeatLayerPickerPrompt,
         palette: SeatLayerPickerPalette
     ) -> some View {
-        palette.background.opacity(SeatLayerPickerTransparency.scrimOpacity(
-            requested: 0.48,
-            reduceTransparency: reduceTransparency
-        ))
+        (chromeVisibility.venue3D
+            ? Color.clear
+            : palette.background.opacity(SeatLayerPickerTransparency.scrimOpacity(
+                requested: 0.48,
+                reduceTransparency: reduceTransparency
+            )))
         .ignoresSafeArea()
         .contentShape(Rectangle())
         .accessibilityHidden(true)

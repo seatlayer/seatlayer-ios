@@ -59,6 +59,8 @@
 - The Map | 3D control stands over the 3D venue too, so there is always a way
   back to the map.
 - The scene's controls at its foot make room for a seat card.
+- The scene keeps its colours behind the questions about a standing area and a
+  table's guests.
 
 **A waiting line for a big on-sale**
 
