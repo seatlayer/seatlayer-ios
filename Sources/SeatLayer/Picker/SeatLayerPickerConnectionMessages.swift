@@ -53,9 +53,11 @@ func seatLayerPickerPageNotReached(_ message: String) -> Bool {
 
 /// Whether `error` is told by the small message rather than the red line: no
 /// answer, or a server fault while securing seats. An app's own checkout
-/// error keeps its own words.
+/// error keeps its own words, and so does a refusal the page wrote a sentence
+/// for.
 func seatLayerPickerToldAsMessage(_ error: Error?, failure: SeatLayerPickerActionFailure?) -> Bool {
-    guard failure?.buyerMessage == nil else { return false }
+    guard failure?.buyerMessage == nil,
+          seatLayerPickerPageBuyerMessage(error) == nil else { return false }
     switch seatLayerPickerFailureKind(error) {
     case .connection:
         return true

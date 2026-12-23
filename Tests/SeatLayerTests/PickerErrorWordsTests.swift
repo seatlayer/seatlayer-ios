@@ -52,6 +52,75 @@ final class PickerErrorWordsTests: XCTestCase {
         )
     }
 
+    func testThePagesSentenceForTheBuyerComesBeforeTheCodesWords() {
+        // Codes that have a sentence of their own, a fallback, or none.
+        for code in ["hold_quantity_exceeded", "maintenance_mode", "guests_only", "conflict", "new_code"] {
+            let refused = bridge(
+                code,
+                message: "server text",
+                details: ["buyerMessage": "  Members can buy two tickets.  ", "limit": 2],
+                meta: ["max": 4, "notice": "Back at 10:00"]
+            )
+            for command in [nil, "picker.continue", "picker.bestAvailable", "picker.removeCartLine"] {
+                XCTAssertEqual(
+                    words(refused, command: command).message,
+                    "Members can buy two tickets.",
+                    "\(code) \(command ?? "-")"
+                )
+                XCTAssertNil(words(refused, command: command).detail)
+            }
+        }
+        // The app's own checkout sentence still comes first.
+        XCTAssertEqual(
+            seatLayerPickerErrorWords(
+                bridge("conflict", details: ["buyerMessage": "page"]),
+                failure: .init(buyerMessage: "app"),
+                strings: strings
+            ).message,
+            "app"
+        )
+    }
+
+    func testAPageSentenceThatIsNotOneLeavesTheCodeItsWords() {
+        let malformed: [JSONValue] = [.null, .int(4), .string("   "), ["text": "x"]]
+        for value in malformed {
+            let refused = bridge("sold_out", details: ["buyerMessage": value])
+            XCTAssertNil(seatLayerPickerPageBuyerMessage(refused))
+            XCTAssertEqual(words(refused).message, strings.text(.ticketTypeSoldOut))
+        }
+        XCTAssertNil(seatLayerPickerPageBuyerMessage(bridge("sold_out", details: "text")))
+        XCTAssertNil(seatLayerPickerPageBuyerMessage(nil))
+    }
+
+    func testAWaitForTheTurnIsNeverCalledTakenSeats() {
+        let commands = [
+            "picker.continue", "picker.holdSelection", "picker.holdGA", "picker.bestAvailable",
+        ]
+        for command in commands {
+            // The page's sentence, then the refusal's own message.
+            let told = bridge(
+                "line_waiting",
+                message: "320 ahead of you",
+                details: ["buyerMessage": "320 ahead of you"]
+            )
+            XCTAssertEqual(words(told, command: command).message, "320 ahead of you")
+            let plain = bridge("line_waiting", message: "Opens in 1:59:54")
+            XCTAssertEqual(words(plain, command: command).message, "Opens in 1:59:54")
+            // Even a refusal that says nothing at all is not a lost seat.
+            let silent = words(bridge("line_waiting"), command: command).message
+            XCTAssertNotEqual(silent, strings.text(.seatsJustTaken))
+            XCTAssertNotEqual(silent, strings.text(.seatsNoLongerAvailableTryAnother))
+        }
+    }
+
+    func testAnOrderLimitIsReadFromTheDetailsToo() {
+        let refused = bridge("hold_quantity_exceeded", details: ["limit": 6], meta: ["status": 409])
+        XCTAssertEqual(
+            words(refused, command: "picker.continue").message,
+            strings.text(.maxTicketsForOrder, replacing: ["count": "6"])
+        )
+    }
+
     func testMaintenanceSaysTheNoticeOrHowLong() {
         XCTAssertEqual(
             words(bridge("maintenance_mode", meta: ["notice": " Back at 10:00 "])).message,
