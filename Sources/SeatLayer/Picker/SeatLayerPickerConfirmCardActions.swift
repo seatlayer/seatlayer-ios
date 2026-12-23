@@ -1,8 +1,7 @@
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
 
-/// The seat card's two answers, and the small theatre around the recommended
-/// one.
+/// The seat card's recommended answer, and the small theatre around it.
 ///
 /// Three things happen on `Add seat`, and each says something the still button
 /// cannot. On arrival one highlight crosses it: this is the thing to press.
@@ -13,65 +12,6 @@ import SwiftUI
 /// is about the buyer's own action, and the ticket was counted before the sweep
 /// started — this is a receipt, not a progress bar.
 
-/// How wide an answer's label draws at the card's type size: 13 points
-/// heavy, grown with Dynamic Type up to the card's ceiling, as
-/// `seatLayerPickerFont(size: 13, weight: .heavy)` draws it.
-func seatLayerPickerAnswerLabelWidth(
-    _ label: String,
-    dynamicTypeSize: DynamicTypeSize,
-    boldText: Bool = false
-) -> Double {
-    let category = UIContentSizeCategory(min(dynamicTypeSize, seatLayerPickerCardTypeCeiling))
-    let size = UIFontMetrics(forTextStyle: .body).scaledValue(
-        for: 13,
-        compatibleWith: UITraitCollection(preferredContentSizeCategory: category)
-    )
-    // Bold Text draws the heavy weight one step heavier.
-    let font = UIFont.systemFont(ofSize: size, weight: boldText ? .black : .heavy)
-    return Double((label as NSString).size(withAttributes: [.font: font]).width)
-}
-
-/// The card's quiet answer: no fill, so it never competes with `Add seat`.
-struct SeatLayerPickerCancelButton: View {
-    let label: String
-    let palette: SeatLayerPickerPalette
-    let style: SeatLayerPickerPartStyle?
-    let action: (() -> Void)?
-
-    var body: some View {
-        Button { action?() } label: {
-            Text(label)
-                .seatLayerPickerFont(size: 13, weight: .heavy)
-                .lineLimit(1)
-                .foregroundColor(action == nil
-                    ? palette.mutedText.opacity(0.5)
-                    : palette.mutedText)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                // The divider's own colour at less than half strength: enough
-                // of a ground to read as a button, never enough to compete for
-                // the press.
-                .background(styledGround ?? palette.divider.opacity(0.44))
-                .clipShape(shape)
-                .overlay { shape.stroke(palette.divider, lineWidth: 1) }
-        }
-        .buttonStyle(.plain)
-        .disabled(action == nil)
-    }
-
-    private var shape: RoundedRectangle {
-        RoundedRectangle(
-            cornerRadius: style?.cornerRadius ?? SeatLayerPickerRadiusTokens.button,
-            style: .continuous
-        )
-    }
-
-    private var styledGround: Color? {
-        style?.background.flatMap { UIColor(slHex: $0) }.map(Color.init(uiColor:))
-    }
-}
-
 /// The card's recommended answer, and the theatre around it.
 struct SeatLayerPickerAddSeatButton: View {
     let label: String
@@ -80,9 +20,10 @@ struct SeatLayerPickerAddSeatButton: View {
     /// Whether this press takes a seat back out of the cart.
     ///
     /// The same button asking the opposite question: it carries the failure
-    /// colour and a cross rather than the accent and a tick. A TICK IS THE
+    /// colour and a bin rather than the accent and a tick. A TICK IS THE
     /// WRONG PROMISE ON A REMOVE — it reads as "done, added" on the one press
-    /// that empties a line out of the cart.
+    /// that empties a line out of the cart — and a cross is the button beside
+    /// it, which leaves the seat where it is.
     let destructive: Bool
     /// Whether the press has been committed and the button is now a receipt.
     let added: Bool
@@ -144,24 +85,34 @@ struct SeatLayerPickerAddSeatButton: View {
     private func content(sweep: Double) -> some View {
         Button { action?() } label: {
             HStack(spacing: 7) {
-                // The check is drawn rather than swapped in: it grows out of
-                // the press it is answering.
-                SeatLayerPickerTickShape(cross: destructive)
-                    .trim(from: 0, to: added ? press : 1)
-                    .stroke(ink, style: StrokeStyle(
-                        lineWidth: 2.8 * 16 / 24,
-                        lineCap: .round,
-                        lineJoin: .round
-                    ))
-                    .frame(width: 16, height: 16)
-                // Shrinks only when it must: `Remove seat` beside the 3D square
-                // and a 34 % Cancel does not fit at full size on a 390 pt
-                // phone, and an answer the buyer cannot read is worse than one
-                // a point smaller.
+                if destructive, !added {
+                    Image(systemName: "trash")
+                        .font(.system(
+                            size: SeatLayerPickerSizeTokens.confirmActionIconSize,
+                            weight: .semibold
+                        ))
+                        .frame(width: 16, height: 16)
+                } else {
+                    // The check is drawn rather than swapped in: it grows out
+                    // of the press it is answering.
+                    SeatLayerPickerTickShape()
+                        .trim(from: 0, to: added ? press : 1)
+                        .stroke(ink, style: StrokeStyle(
+                            lineWidth: 2.8 * 16 / 24,
+                            lineCap: .round,
+                            lineJoin: .round
+                        ))
+                        .frame(width: 16, height: 16)
+                }
+                // Shrinks only when it must: an answer the buyer cannot read is
+                // worse than one a point smaller.
                 Text(label)
-                    .seatLayerPickerFont(size: 13, weight: .heavy)
+                    .seatLayerPickerFont(
+                        size: SeatLayerPickerSizeTokens.confirmPrimaryFontSize,
+                        weight: .bold
+                    )
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(CGFloat(seatLayerPickerPrimaryMinimumScale))
             }
             .foregroundColor(ink)
             .padding(.horizontal, 12)
@@ -232,23 +183,14 @@ struct SeatLayerPickerAddSeatButton: View {
     }
 }
 
-/// The tick on `Add seat`, or the cross on `Remove seat`.
+/// The tick on `Add seat`.
 struct SeatLayerPickerTickShape: Shape {
-    let cross: Bool
-
     func path(in rect: CGRect) -> Path {
         let scale = rect.width / 24
         var path = Path()
-        if cross {
-            path.move(to: CGPoint(x: 6 * scale, y: 6 * scale))
-            path.addLine(to: CGPoint(x: 18 * scale, y: 18 * scale))
-            path.move(to: CGPoint(x: 18 * scale, y: 6 * scale))
-            path.addLine(to: CGPoint(x: 6 * scale, y: 18 * scale))
-        } else {
-            path.move(to: CGPoint(x: 20 * scale, y: 6 * scale))
-            path.addLine(to: CGPoint(x: 9 * scale, y: 17 * scale))
-            path.addLine(to: CGPoint(x: 4 * scale, y: 12 * scale))
-        }
+        path.move(to: CGPoint(x: 20 * scale, y: 6 * scale))
+        path.addLine(to: CGPoint(x: 9 * scale, y: 17 * scale))
+        path.addLine(to: CGPoint(x: 4 * scale, y: 12 * scale))
         return path
     }
 }

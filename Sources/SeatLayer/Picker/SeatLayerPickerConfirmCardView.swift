@@ -17,11 +17,9 @@ public enum SeatLayerPickerConfirmationAction: Sendable, Equatable {
 /// where the seat is, what it costs, what it looks like from there, and then
 /// the two answers.
 ///
-/// Where it is comes first as a grid rather than a sentence. `Gallery · Row A ·
-/// Seat 1` reads as one long label a buyer has to parse; three labelled cells
-/// let the eye land on the number it came for. The category and the price share
-/// the band under it, in the category's own colour — the same colour the seat
-/// is painted on the map.
+/// Where it is comes first, in one sentence behind the category's own colour,
+/// the colour the seat is painted on the map: `Gallery · Row A · Seat 1`, with
+/// the price at the end of the line and the category small under it.
 ///
 /// The same card asks the opposite question over a seat the buyer taps a second
 /// time. Deliberately not a separate surface: a buyer taps a seat and expects
@@ -141,7 +139,7 @@ struct SeatLayerPickerConfirmationCard: View {
     @Environment(\.seatLayerOnSeatConfidence) private var onSeatConfidence
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.legibilityWeight) private var legibilityWeight
+    @Environment(\.seatLayerPickerWideLayout) private var pickerWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let seat: SelectedSeat
@@ -159,16 +157,13 @@ struct SeatLayerPickerConfirmationCard: View {
     @State private var added = false
     /// How far down the buyer has pushed the card, in points.
     @State private var drag: Double = 0
-    /// The decision row's width as last laid out, for whether the answers
-    /// fit side by side.
-    @State private var answerRowWidth: Double?
     /// Whether an answer is already on its way, so a second one is ignored.
     @State private var answering = false
     /// Whether this seat's photograph was named but never arrived.
     ///
     /// Held here rather than inside the strip because the card's DECISION ROW
     /// depends on it: a photograph that fails takes the strip with it and the
-    /// 3D square has to appear in its place.
+    /// 3D button has to appear in its place.
     @State private var photoMissed = false
     /// How tall the card's body wants to be, once it has been laid out.
     @State private var bodyHeight: Double?
@@ -186,38 +181,23 @@ struct SeatLayerPickerConfirmationCard: View {
         )
         SeatLayerPickerCardSurface(palette: palette, style: slots.confirmCard) {
             VStack(spacing: 0) {
-                SeatLayerPickerIdentityGrid(
-                    seat: seat,
+                SeatLayerPickerSeatCardHead(
+                    place: place,
+                    color: category.flatMap { UIColor(slHex: $0.color) }.map(Color.init(uiColor:)),
+                    // What a whole suite is stands where a seat's category is
+                    // named.
+                    categoryName: suite?.kindText ?? category?.label,
+                    // Ticket types each carry their own price.
+                    price: tiers.count > 1 ? nil : priceText,
                     palette: palette,
-                    strings: style.strings,
-                    sectionCode: seatLayerPickerSectionCode(
-                        controller.snapshot,
-                        sectionLabel: seat.sectionLabel
-                    ),
-                    immersive: immersive,
-                    inCart: question == .remove,
-                    suite: suite
+                    strings: style.strings
                 )
-                // The band is the category speaking for itself: its colour, its
-                // name and what it costs. Without a category there is nothing
-                // for it to say, and a price with no name beside it belongs
-                // nowhere on this card.
-                if let category {
-                    SeatLayerPickerCategoryBand(
-                        // What a whole suite is stands where a seat's
-                        // category is named.
-                        label: suite?.kindText ?? category.label,
-                        color: Color(uiColor: UIColor(slHex: category.color) ?? .clear),
-                        price: priceText,
-                        immersive: immersive
-                    )
-                }
                 // The picture is what `View from here` opens, so the strip is
                 // drawn full-bleed only where that action AND a real photograph
                 // exist. With no photograph there is nothing for a strip to
                 // stand in for, so the card spends no height on one and the 3D
                 // way in moves into the decision row below.
-                if !immersive, let reference = photographReference {
+                if let reference = stripReference {
                     SeatLayerPickerPhotoStrip(
                         reference: reference,
                         palette: palette,
@@ -228,22 +208,22 @@ struct SeatLayerPickerConfirmationCard: View {
                         onShow3D: venue3DAvailable && !busy ? { inspect(.venue3D) } : nil
                     )
                 }
-                // The notes are BANDS, and they sit directly under the category
-                // band: below the tier chooser they read as a footnote to the
-                // price list rather than as facts about the seat. So the body
-                // owns no padding of its own — the bands reach both edges and
-                // the tier chooser carries the card's gutter itself.
+                // The notes are BANDS, and they sit directly under the line
+                // that names the seat: below the tier chooser they read as a
+                // footnote to the price list rather than as facts about the
+                // seat. So the body owns no padding of its own — the bands
+                // reach both edges and the tier chooser carries the card's
+                // gutter itself.
                 if hasBody {
                     ScrollView(.vertical, showsIndicators: false) {
                         VStack(spacing: 0) {
-                            SeatLayerPickerSeatNotes(rows: notes)
+                            SeatLayerPickerSeatNotes(rows: notes, compact: beside)
                             if tiers.count > 1 {
-                                tierPicker(palette: palette)
+                                tierPicker
                             } else if let guidance = loneTierNote {
                                 SeatLayerPickerTierNote(note: guidance, palette: palette)
-                                    .padding(.horizontal, 10)
-                                    .padding(.top, notes.isEmpty ? 8 : 10)
-                                    .padding(.bottom, 9)
+                                    .padding(.horizontal, SeatLayerPickerSizeTokens.confirmHeadPadX)
+                                    .padding(.top, tierTop)
                             }
                         }
                         // A scroll view takes every point it is offered, so a
@@ -299,10 +279,7 @@ struct SeatLayerPickerConfirmationCard: View {
                         onViewFromSeat: seatViewInScene ? { inspect(.seatView) } : nil
                     )
                     .padding(.horizontal, 10)
-                    .padding(.top, hasBody
-                        ? SeatLayerPickerSizeTokens.confirmImmersiveInspectGap
-                        : SeatLayerPickerSizeTokens.confirmImmersiveBodyTop
-                            + SeatLayerPickerSizeTokens.confirmImmersiveInspectGap)
+                    .padding(.top, hasBody ? SeatLayerPickerSizeTokens.confirmImmersiveInspectGap : 0)
                 }
                 decisionRow(palette: palette)
             }
@@ -319,9 +296,7 @@ struct SeatLayerPickerConfirmationCard: View {
                 measure = measured
             }
         }
-        .frame(maxWidth: immersive
-            ? SeatLayerPickerSizeTokens.confirmCardImmersiveMaxWidth
-            : SeatLayerPickerSizeTokens.confirmCardMaxWidth)
+        .frame(maxWidth: maxWidth)
         .padding(.horizontal, SeatLayerPickerSizeTokens.confirmCardGutter)
         // Pushing the card down is the third answer, and the one a thumb
         // reaches first. It follows the finger exactly as far as the threshold
@@ -384,55 +359,17 @@ struct SeatLayerPickerConfirmationCard: View {
     // MARK: - The decision row
 
     private func decisionRow(palette: SeatLayerPickerPalette) -> some View {
-        Group {
-            if case .stacked = answerLayout(available: answerRowWidth) {
-                // The primary answer on top at full width, then the way out
-                // with the 3D square in front of it.
-                VStack(spacing: seatLayerPickerAnswerGap) {
-                    primaryButton(palette: palette)
-                        .frame(height: actionHeight)
-                    HStack(spacing: seatLayerPickerAnswerGap) {
-                        see3DSquare(palette: palette)
-                        cancelButton(palette: palette)
-                    }
-                    .frame(height: actionHeight)
-                }
-            } else {
-                GeometryReader { geometry in
-                    HStack(spacing: seatLayerPickerAnswerGap) {
-                        // With no photograph to ride, the 3D way in is a
-                        // square in front of the two answers: still one tap
-                        // away, and it costs the card no row of its own.
-                        see3DSquare(palette: palette)
-                        // Just over a third to leave, the rest to accept: the
-                        // two answers are not equally likely, and the card
-                        // should not pretend that they are. Cancel takes more
-                        // where its own word needs it.
-                        cancelButton(palette: palette)
-                            .frame(width: cancelWidth(available: geometry.size.width))
-                        primaryButton(palette: palette)
-                    }
-                }
-                // Forty-four points of answer at the platform's default, and
-                // proportionally more once the buyer has scaled their text
-                // up: a fixed box would clip the word the whole card exists
-                // to offer.
-                .frame(height: actionHeight)
-            }
-        }
-        .background {
-            GeometryReader { geometry in
-                Color.clear.preference(
-                    key: SeatLayerPickerAnswerRowWidthKey.self,
-                    value: Double(geometry.size.width)
-                )
-            }
-        }
-        .onPreferenceChange(SeatLayerPickerAnswerRowWidthKey.self) { width in
-            // A pass before the card has its size reports no width at all;
-            // only a real width decides the row.
-            guard width > 0, abs((answerRowWidth ?? -1) - width) >= 0.5 else { return }
-            answerRowWidth = width
+        SeatLayerPickerCardAnswers(
+            closeName: style.strings.text(.cancel),
+            onClose: busy ? nil : { cancel() },
+            look: look,
+            extra: extraLook,
+            primaryLabels: [primaryLabel, style.strings.text(.added)],
+            height: actionHeight,
+            palette: palette,
+            closeStyle: slots.secondaryButton
+        ) {
+            primaryButton(palette: palette)
         }
         .padding(.horizontal, 10)
         .padding(.top, topGap)
@@ -441,24 +378,37 @@ struct SeatLayerPickerConfirmationCard: View {
             : 10)
     }
 
-    @ViewBuilder
-    private func see3DSquare(palette: SeatLayerPickerPalette) -> some View {
-        if show3DSquare {
-            SeatLayerPickerSee3DSquare(
-                palette: palette,
-                strings: style.strings,
-                side: actionHeight,
-                action: busy ? nil : { inspect(.venue3D) }
+    /// The middle of the row. On the map it is the way into the 3D venue, where
+    /// no photograph carries that already. In the venue it is the view from the
+    /// seat, unless that stands beside the passport in the row above.
+    private var look: SeatLayerPickerCardLook? {
+        if immersive {
+            guard seatViewInScene, passportAction == nil else { return nil }
+            return SeatLayerPickerCardLook(
+                symbol: "eye",
+                label: style.strings.text(.viewFromHere),
+                name: style.strings.text(.viewFromThisSeat),
+                action: busy ? nil : { inspect(.seatView) }
             )
         }
+        guard venue3DAvailable, stripReference == nil else { return nil }
+        return SeatLayerPickerCardLook(
+            symbol: "cube",
+            label: style.strings.text(.seeItIn3D),
+            name: style.strings.text(.seeItIn3D),
+            action: busy ? nil : { inspect(.venue3D) }
+        )
     }
 
-    private func cancelButton(palette: SeatLayerPickerPalette) -> some View {
-        SeatLayerPickerCancelButton(
-            label: style.strings.text(.cancel),
-            palette: palette,
-            style: slots.secondaryButton,
-            action: busy ? nil : { cancel() }
+    /// The tablet's card has room for one more square, the view from the seat,
+    /// where no photograph carries it already.
+    private var extraLook: SeatLayerPickerCardLook? {
+        guard beside, !immersive, seatViewAvailable, stripReference == nil else { return nil }
+        return SeatLayerPickerCardLook(
+            symbol: "eye",
+            label: style.strings.text(.viewFromHere),
+            name: style.strings.text(.viewFromHere),
+            action: busy ? nil : { inspect(.seatView) }
         )
     }
 
@@ -476,71 +426,54 @@ struct SeatLayerPickerConfirmationCard: View {
         .accessibilityFocused($focusOnPrimary)
     }
 
-    /// Side by side or stacked, for a row `available` points wide; side by
-    /// side until the row has been measured.
-    private func answerLayout(available: Double?) -> SeatLayerPickerAnswerLayout? {
-        guard let available, available > 0 else { return nil }
-        let boldText = legibilityWeight == .bold
-        return seatLayerPickerAnswerLayout(
-            available: available,
-            reservedFor3D: show3DSquare ? actionHeight + seatLayerPickerAnswerGap : 0,
-            cancelLabel: seatLayerPickerAnswerLabelWidth(
-                style.strings.text(.cancel),
-                dynamicTypeSize: dynamicTypeSize,
-                boldText: boldText
-            ),
-            // The wider of the question and its receipt, so the row does not
-            // change shape under the press.
-            primaryLabel: max(
-                seatLayerPickerAnswerLabelWidth(
-                    primaryLabel,
-                    dynamicTypeSize: dynamicTypeSize,
-                    boldText: boldText
-                ),
-                seatLayerPickerAnswerLabelWidth(
-                    style.strings.text(.added),
-                    dynamicTypeSize: dynamicTypeSize,
-                    boldText: boldText
-                )
-            )
+    /// The prices say what the rows are for, so the question over them is only
+    /// spoken.
+    private var tierPicker: some View {
+        SeatLayerPickerTicketTierChoices(
+            tiers: tiers,
+            fallbackCurrency: seat.currency ?? controller.snapshot?.currency ?? "USD",
+            selection: tierSelection,
+            enabled: !busy,
+            compact: true
         )
-    }
-
-    private func cancelWidth(available: CGFloat) -> CGFloat {
-        if case let .row(cancelWidth) = answerLayout(available: Double(available)) {
-            return CGFloat(cancelWidth)
-        }
-        let reserved = show3DSquare ? actionHeight + seatLayerPickerAnswerGap : 0
-        return CGFloat(max(
-            0,
-            (Double(available) - reserved - seatLayerPickerAnswerGap)
-                * seatLayerPickerCardCancelShare
-        ))
-    }
-
-    private func tierPicker(palette: SeatLayerPickerPalette) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(style.strings.text(.ticketType).uppercased())
-                .kerning(1.2)
-                .seatLayerPickerFont(size: 10, weight: .heavy)
-                .foregroundColor(palette.mutedText)
-            SeatLayerPickerTicketTierChoices(
-                tiers: tiers,
-                fallbackCurrency: seat.currency ?? controller.snapshot?.currency ?? "USD",
-                selection: tierSelection,
-                enabled: !busy,
-                compact: true
-            )
-        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(style.strings.text(.ticketType))
         .padding(.horizontal, 10)
-        .padding(.top, notes.isEmpty ? 8 : 10)
-        .padding(.bottom, 9)
+        .padding(.top, tierTop)
+    }
+
+    /// The head and the photograph carry their own air; the last note does not.
+    private var tierTop: Double {
+        notes.isEmpty && stripReference == nil ? 0 : 10
     }
 
     // MARK: - What the card is about
 
     private var immersive: Bool {
         controller.snapshot?.map.buyerView == "venue3d"
+    }
+
+    /// Whether this is the tablet's card, which stands beside its seat.
+    private var beside: Bool { pickerWide == true }
+
+    private var maxWidth: Double {
+        if immersive { return SeatLayerPickerSizeTokens.confirmCardImmersiveMaxWidth }
+        return beside
+            ? SeatLayerPickerSizeTokens.confirmCardWideMaxWidth
+            : SeatLayerPickerSizeTokens.confirmCardMaxWidth
+    }
+
+    private var place: SeatLayerPickerSeatPlace {
+        seatLayerPickerSeatPlace(
+            seat,
+            suite: suite,
+            strings: style.strings,
+            sectionCode: seatLayerPickerSectionCode(
+                controller.snapshot,
+                sectionLabel: seat.sectionLabel
+            ),
+            inCart: question == .remove
+        )
     }
 
     private var busy: Bool {
@@ -658,16 +591,13 @@ struct SeatLayerPickerConfirmationCard: View {
         return { onSeatConfidence(seat, confidence) }
     }
 
-    private var inspectionRowVisible: Bool {
-        seatViewInScene || passportAction != nil
-    }
+    /// The two ways further in stand in a row of their own only where a host
+    /// can open the passport; the view from the seat alone rides in the answers.
+    private var inspectionRowVisible: Bool { passportAction != nil }
 
-    /// No photograph, no strip — so the 3D action takes its place in the
-    /// decision row. Inside the scene it is hidden: the venue is already on
-    /// screen and the inspect row carries the view from the seat.
-    private var show3DSquare: Bool {
-        !immersive && venue3DAvailable && photographReference == nil
-    }
+    /// The photograph the card draws. The venue is the picture in the scene, so
+    /// no strip stands there.
+    private var stripReference: String? { immersive ? nil : photographReference }
 
     private var primaryLabel: String {
         seatLayerPickerCardPrimaryWords(
@@ -686,13 +616,11 @@ struct SeatLayerPickerConfirmationCard: View {
             )
     }
 
+    /// The air over the answers. The line that names the seat brings its own.
     private var topGap: Double {
-        if immersive {
-            return hasBody || inspectionRowVisible
-                ? SeatLayerPickerSizeTokens.confirmImmersiveActionGap
-                : SeatLayerPickerSizeTokens.confirmImmersiveBodyTop
-        }
-        return hasBody ? 10 : 8
+        let teaser = immersive && confidence != nil && onSeatConfidence == nil
+        guard hasBody || inspectionRowVisible || stripReference != nil || teaser else { return 0 }
+        return immersive ? SeatLayerPickerSizeTokens.confirmImmersiveActionGap : 10
     }
 
     /// How tall the body may be: the card's room less the parts that never
@@ -707,7 +635,7 @@ struct SeatLayerPickerConfirmationCard: View {
         let fixed = measure.card > 0 && measure.body > 0
             ? measure.card - measure.body
             : SeatLayerPickerSizeTokens.confirmIdentityHeight
-                + SeatLayerPickerSizeTokens.confirmBandHeight
+                + SeatLayerPickerSizeTokens.confirmHeadGapBelow
                 + actionHeight
                 + 40
         return seatLayerConfirmCardBodyMax(
@@ -718,54 +646,22 @@ struct SeatLayerPickerConfirmationCard: View {
         )
     }
 
-    /// Everything the card is about, as one sentence.
-    ///
-    /// A screen reader walking the drawn card would hear six unlabelled cells —
-    /// a name, two numbers, a colour, a word and an amount — in the order they
-    /// are painted. The card is a dialog, so it is NAMED, and the name is the
-    /// question it is asking: this seat, this category, this price.
+    /// Everything the card is about, as one sentence: this seat, this category,
+    /// this price. The card is a dialog, so it is named by the question it asks.
     private var spokenIdentity: String {
-        var parts: [String] = []
-        if let suite {
-            parts = [
-                suite.name,
-                suite.guestsText ?? "\(style.strings.text(.guestsWord)) \(suite.guests)",
-                suite.kindText ?? category?.label ?? "",
-                suite.placeText ?? "",
-                priceText ?? "",
-            ].filter { !$0.isEmpty }
-            return style.strings.text(
-                .seatIdentity,
-                replacing: ["parts": parts.joined(separator: ", ")]
+        var parts = place.parts
+        if suite == nil, seatLayerPickerTableIdentity(seat, strings: style.strings) == nil {
+            // The seat by its full label, as the rest of the picker names it.
+            parts.removeLast()
+            parts.append(
+                "\(seatLayerPickerSeatWord(seat, strings: style.strings)) \(seat.buyerFacingLabel)"
             )
         }
-        let section = seat.sectionLabel?.trimmingCharacters(in: .whitespaces) ?? ""
-        if !section.isEmpty { parts.append(section) }
-        if let table = seatLayerPickerTableIdentity(seat, strings: style.strings, inCart: question == .remove) {
-            parts += table.map { "\($0.word) \($0.value)" }
-            if let category { parts.append(category.label) }
-            if let priceText { parts.append(priceText) }
-            return style.strings.text(
-                .seatIdentity,
-                replacing: ["parts": parts.joined(separator: ", ")]
-            )
-        }
-        let row = seatLayerPickerRowLabel(
-            seat.rowLabel,
-            section: seat.sectionLabel,
-            sectionCode: seatLayerPickerSectionCode(
-                controller.snapshot,
-                sectionLabel: seat.sectionLabel
-            )
-        )
-        if !row.isEmpty {
-            parts.append("\(seatLayerPickerRowWord(seat, strings: style.strings)) \(row)")
-        }
-        parts.append(
-            "\(seatLayerPickerSeatWord(seat, strings: style.strings)) \(seat.buyerFacingLabel)"
-        )
-        if let category { parts.append(category.label) }
-        if let priceText { parts.append(priceText) }
+        parts += [
+            suite?.kindText ?? category?.label ?? "",
+            suite?.placeText ?? "",
+            priceText ?? "",
+        ].filter { !$0.isEmpty }
         return style.strings.text(
             .seatIdentity,
             replacing: ["parts": parts.joined(separator: ", ")]
@@ -950,16 +846,6 @@ func seatLayerPickerTypeScale(_ size: DynamicTypeSize) -> Double {
     case .accessibility4: return 2.76
     case .accessibility5: return 3.12
     @unknown default: return 1.0
-    }
-}
-
-/// The decision row's width, for whether the answers fit side by side.
-struct SeatLayerPickerAnswerRowWidthKey: PreferenceKey {
-    static let defaultValue: Double = 0
-    // The widest report wins: the views inside the row report nothing, which
-    // reaches here as the default.
-    static func reduce(value: inout Double, nextValue: () -> Double) {
-        value = max(value, nextValue())
     }
 }
 #endif

@@ -4,198 +4,14 @@ import SwiftUI
 /// The seat card's own pieces: what the buyer reads before deciding.
 ///
 /// Split out of the card itself so that file stays a legible top-to-bottom
-/// description of the question it asks. These are the widgets that answer
-/// "where is the seat, what does it cost, and what does it look like from
-/// there" — the identity grid, the category band, the card's surface, the photo
-/// strip and the pills that ride it, the ticket-tier picker and the confidence
-/// teaser.
-
-// MARK: - Where the seat is
-
-/// Where the seat is, as labelled cells rather than one long sentence.
-///
-/// Section, row and seat each get their own cell with a small eyebrow over the
-/// value, so a buyer checking a row letter reads one word instead of parsing
-/// `Gallery · Row A · Seat 1`. The three cells are EQUAL and centred: a section
-/// like `209` is as short as the row letter beside it, and giving it the widest
-/// track and the smallest type made a line of three facts read as a misaligned
-/// grid. Only a section longer than `confirmSectionShortMax` — a venue phrase
-/// such as `Upper Grand Circle` — drops to the small wrapping type, because at
-/// identity-confirmation time a clipped name is a name the buyer cannot check
-/// the map against.
-///
-/// A screen reader still hears the sentence: the grid is one element carrying
-/// the same identity the rest of the picker reads out.
-struct SeatLayerPickerIdentityGrid: View {
-    let seat: SelectedSeat
-    let palette: SeatLayerPickerPalette
-    let strings: SeatLayerPickerStrings
-    let sectionCode: String?
-    /// Whether the card is being read over the 3D venue, where the cells take a
-    /// point more padding and a point less type: the scene is behind the card
-    /// rather than beside it, so the grid can breathe and the names — read at a
-    /// glance against a venue the buyer is already inside — need less weight.
-    let immersive: Bool
-    /// Whether the card asks about a line already in the cart (the remove
-    /// card), whose party a party table then names.
-    var inCart = false
-    /// The whole suite the card asks about, whose name and guests then stand
-    /// in the place of one seat's section, row and number.
-    var suite: SeatLayerPickerSuite?
-
-    var body: some View {
-        let cells = suite.map { seatLayerPickerSuiteCells($0, strings: strings) } ?? seatLayerPickerIdentityCells(
-            seat,
-            strings: strings,
-            sectionCode: sectionCode,
-            inCart: inCart
-        )
-        HStack(spacing: 0) {
-            ForEach(Array(cells.enumerated()), id: \.offset) { index, cell in
-                if index > 0 {
-                    Rectangle()
-                        .fill(palette.divider)
-                        .frame(width: 1)
-                }
-                cellView(cell)
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(minHeight: SeatLayerPickerSizeTokens.confirmIdentityHeight)
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(palette.divider).frame(height: 1)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(strings.text(
-            .seatIdentity,
-            replacing: ["parts": cells.map { "\($0.eyebrow) \($0.value)" }.joined(separator: ", ")]
-        ))
-    }
-
-    private func cellView(_ cell: SeatLayerPickerIdentityCell) -> some View {
-        VStack(spacing: 2) {
-            Text(cell.eyebrow.uppercased())
-                // On the Text rather than on the view: letterspacing is a
-                // property of the run, and the view modifier is newer than the
-                // oldest iOS this package supports.
-                .kerning(SeatLayerPickerSizeTokens.confirmIdentityKeyFontSize * 0.1)
-                .seatLayerPickerFont(
-                    size: SeatLayerPickerSizeTokens.confirmIdentityKeyFontSize,
-                    weight: .heavy
-                )
-                .foregroundColor(palette.mutedText)
-                .lineLimit(1)
-                .multilineTextAlignment(.center)
-            Text(cell.value)
-                .seatLayerPickerFont(size: valueSize(cell), weight: .heavy)
-                .foregroundColor(palette.text)
-                // Only a LONG section name is worth a second line, and only it
-                // gives up the big type to get one. `209` stays the same size
-                // as the row letter and the seat number beside it.
-                .lineLimit(cell.longSection ? 2 : 1)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: cell.longSection)
-                .minimumScaleFactor(0.75)
-        }
-        .padding(.horizontal, immersive
-            ? SeatLayerPickerSizeTokens.confirmImmersiveCellSide
-            : 6)
-        .padding(.top, immersive
-            ? SeatLayerPickerSizeTokens.confirmImmersiveCellTop
-            : 8)
-        .padding(.bottom, immersive
-            ? SeatLayerPickerSizeTokens.confirmImmersiveCellBottom
-            : 7)
-        // Three equal tracks. The section is not the odd one out: the cells are
-        // the same width whether or not there is a section to show, so the eye
-        // lands on the same three places every time.
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private func valueSize(_ cell: SeatLayerPickerIdentityCell) -> Double {
-        if cell.longSection {
-            return immersive
-                ? SeatLayerPickerSizeTokens.confirmImmersiveSectionFontSize
-                : SeatLayerPickerSizeTokens.confirmIdentityLongSectionFontSize
-        }
-        return immersive
-            ? SeatLayerPickerSizeTokens.confirmImmersiveValueFontSize
-            : SeatLayerPickerSizeTokens.confirmIdentityValueFontSize
-    }
-}
-
-// MARK: - What it costs
-
-/// The category, in the category's own colour, and what it costs.
-///
-/// The map is already painted in these colours, so the band is the one place on
-/// the card where naming the category earns its line: the buyer matches the
-/// colour to the seat they just tapped. It is the colour ITSELF, full bleed — a
-/// tint under a nine-point disc said the colour twice and loudly enough neither
-/// time. The words take the ink measured for that colour, so a pale yellow
-/// category keeps its name. The price lives here rather than on the button,
-/// where it would be the same number the cart is about to say.
-///
-/// It prints the name and the price and NOTHING else. A remaining count beside
-/// them said nothing a buyer choosing one seat could act on, and it pushed the
-/// price into the card's edge. The legend still carries the count, where a buyer
-/// comparing categories is actually looking.
-struct SeatLayerPickerCategoryBand: View {
-    let label: String
-    let color: Color
-    let price: String?
-    let immersive: Bool
-
-    var body: some View {
-        let ink = seatLayerPickerBandInk(color)
-        HStack(spacing: 8) {
-            // The name takes the room and gives way first; the price is the
-            // fact the buyer came for and never truncates.
-            Text(label)
-                .seatLayerPickerFont(
-                    size: SeatLayerPickerSizeTokens.confirmBandNameFontSize,
-                    weight: .heavy
-                )
-                .foregroundColor(ink)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let price {
-                Text(price)
-                    .seatLayerPickerFont(size: priceSize, weight: .heavy)
-                    .monospacedDigit()
-                    .foregroundColor(ink)
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-        }
-        .padding(.leading, immersive
-            ? SeatLayerPickerSizeTokens.confirmImmersiveBandPadX
-            : SeatLayerPickerSizeTokens.confirmBandPadLeading)
-        .padding(.trailing, immersive
-            ? SeatLayerPickerSizeTokens.confirmImmersiveBandPadX
-            : SeatLayerPickerSizeTokens.confirmBandPadTrailing)
-        .padding(.top, immersive
-            ? SeatLayerPickerSizeTokens.confirmImmersiveBandPadY
-            : SeatLayerPickerSizeTokens.confirmBandPadTop)
-        .padding(.bottom, immersive
-            ? SeatLayerPickerSizeTokens.confirmImmersiveBandPadY
-            : SeatLayerPickerSizeTokens.confirmBandPadBottom)
-        .frame(maxWidth: .infinity, minHeight: SeatLayerPickerSizeTokens.confirmBandHeight)
-        // The colour the legend and the map speak, undiluted.
-        .background(color)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var priceSize: Double {
-        immersive
-            ? SeatLayerPickerSizeTokens.confirmImmersiveBandPriceFontSize
-            : SeatLayerPickerSizeTokens.confirmBandPriceFontSize
-    }
-}
+/// description of the question it asks: the card's surface, the photo strip and
+/// the pills that ride it, the inspection row, the lone ticket type's note and
+/// the confidence teaser. The line that names the seat and the answers are in
+/// `SeatLayerPickerSeatCardFace.swift`.
 
 // MARK: - The card's own box
 
-/// The card's surface, its hairline, and the shadow under it.
+/// The card's surface, its hairline, and the soft shadow under it.
 struct SeatLayerPickerCardSurface<Content: View>: View {
     let palette: SeatLayerPickerPalette
     let style: SeatLayerPickerPartStyle?
@@ -204,30 +20,39 @@ struct SeatLayerPickerCardSurface<Content: View>: View {
     var body: some View {
         let radius = style?.cornerRadius ?? SeatLayerPickerRadiusTokens.confirmCard
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let ground = style?.background.flatMap { UIColor(slHex: $0) }.map(Color.init(uiColor:))
+            ?? palette.surface
         content()
-            .background(
-                (style?.background.flatMap { UIColor(slHex: $0) }.map(Color.init(uiColor:)))
-                    ?? palette.surface
-            )
+            .background(ground)
             .clipShape(shape)
             .overlay {
                 shape.stroke(
                     (style?.border.flatMap { UIColor(slHex: $0) }.map(Color.init(uiColor:)))
-                        // The card's edge is the divider pulled towards the ink,
-                        // so it holds against a map of any colour behind it.
-                        ?? seatLayerPickerLerp(palette.divider, palette.text, 0.3),
+                        ?? palette.divider,
                     lineWidth: max(1, style?.borderWidth ?? 0)
                 )
             }
-            // Long, offset downward and drawn tighter than it is blurred: the
-            // card has to read as standing over the map rather than printed on
-            // it.
-            .shadow(
-                color: .black.opacity(0.72),
-                radius: SeatLayerPickerElevationTokens.confirmCard,
-                y: SeatLayerPickerElevationTokens.confirmCard / 2
-            )
+            // Deep and soft, and drawn in from the card's sides, so it reads
+            // as depth under the card and never as a grey frame around it.
+            // SwiftUI has no spread: a smaller shape casts it.
+            .background {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(ground)
+                    .padding(Self.shadowInset)
+                    .shadow(
+                        color: .black.opacity(0.5),
+                        radius: 24,
+                        y: SeatLayerPickerElevationTokens.confirmCard
+                    )
+            }
+            .background {
+                shape
+                    .fill(ground)
+                    .shadow(color: .black.opacity(0.1), radius: 3, y: 1)
+            }
     }
+
+    private static var shadowInset: CGFloat { 16 }
 }
 
 // MARK: - The seat's own photograph
@@ -406,54 +231,6 @@ struct SeatLayerPickerSightlinePill: View {
 }
 
 // MARK: - The ways further in
-
-/// The 3D way in as a square in the decision row, in front of `Cancel`.
-///
-/// Where there is no photograph there is no strip to hold a pill, and a 44 pt
-/// bar carrying one control was dead height on a card that already covers a
-/// third of the phone. The action keeps its full target and its full spoken
-/// name; what it loses is a row of its own.
-struct SeatLayerPickerSee3DSquare: View {
-    let palette: SeatLayerPickerPalette
-    let strings: SeatLayerPickerStrings
-    let side: Double
-    let action: (() -> Void)?
-
-    var body: some View {
-        Button { action?() } label: {
-            VStack(spacing: 1) {
-                Image(systemName: "cube")
-                    .font(.system(size: 15, weight: .semibold))
-                Text(strings.text(.venue3D))
-                    .kerning(0.4)
-                    .seatLayerPickerFont(
-                        size: SeatLayerPickerSizeTokens.confirm3dSquareFontSize,
-                        weight: .heavy
-                    )
-                    .lineLimit(1)
-            }
-            .foregroundColor(palette.text)
-            .frame(width: side, height: side)
-            // The accent, held back to a tint: this is the way further in, not
-            // the answer to the card's question.
-            .background(seatLayerPickerBlend(palette.accent, 0.12, over: palette.surface))
-            .clipShape(RoundedRectangle(
-                cornerRadius: SeatLayerPickerRadiusTokens.button,
-                style: .continuous
-            ))
-            .overlay {
-                RoundedRectangle(
-                    cornerRadius: SeatLayerPickerRadiusTokens.button,
-                    style: .continuous
-                ).stroke(palette.divider, lineWidth: 1)
-            }
-        }
-        .buttonStyle(.plain)
-        .disabled(action == nil)
-        // The square has no room for the sentence; a screen reader hears it.
-        .accessibilityLabel(strings.text(.seeItIn3D))
-    }
-}
 
 /// The card's inspection row inside the 3D venue.
 ///

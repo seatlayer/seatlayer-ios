@@ -176,7 +176,7 @@ public struct SeatLayerPickerCartCardWords: Sendable, Equatable {
 /// The row prints SHORT. A chart that names its rows `211-Q` has already had
 /// `211` printed as the card's title, and `211-Q · 12` under it says the
 /// section twice and leaves the buyer reading a code — the same rule the seat
-/// card's identity grid uses, from the same helper.
+/// card uses, from the same helper.
 public func seatLayerPickerCartCardWords(
     line: SeatLayerPickerCartLine,
     seat: SelectedSeat?,
@@ -313,15 +313,13 @@ public func seatLayerPickerCardDragDismisses(
         || velocity >= seatLayerPickerCardDismissVelocity
 }
 
-/// How much of the decision row the quiet answer takes.
-///
-/// The web picker's `flex: 0 0 34%`. Not a half, because the two answers are
-/// not equally likely; not a third, because `Cancel` still has to read as a
-/// button rather than as a margin.
-// tokens.json gap: a file-local `_cancelShare` in Flutter too.
+/// How much of a row of two answers the quiet one takes in
+/// `seatLayerPickerAnswerLayout`. Not a half, because the two answers are not
+/// equally likely; not a third, because `Cancel` still has to read as a button
+/// rather than as a margin.
 public let seatLayerPickerCardCancelShare = 0.34
 
-/// The gap between the two answers, and between the 3D square and `Cancel`.
+/// The gap between two buttons in the card's answer row.
 public let seatLayerPickerAnswerGap = 8.0
 
 /// What `Cancel` adds to its label: 12 points either side.
@@ -334,7 +332,8 @@ public let seatLayerPickerPrimaryChrome = 47.0
 /// How far the primary answer's label may shrink before the answers stack.
 public let seatLayerPickerPrimaryMinimumScale = 0.7
 
-/// How the seat card lays out its two answers.
+/// How a card lays out two answers that both draw their words. The ready-made
+/// seat card closes with a square and does not use this.
 public enum SeatLayerPickerAnswerLayout: Equatable, Sendable {
     /// Side by side: `Cancel` this wide, the primary answer the rest.
     case row(cancelWidth: Double)
@@ -376,68 +375,13 @@ public let seatLayerPickerCartChipAim: Double = 24
 // tokens.json gap: Flutter's file-local `_flyRise`.
 public let seatLayerPickerCartChipRise = 0.22
 
-/// The longest section label that keeps the identity grid's big centred type.
-///
-/// Six characters covers every numbered section a chart writes — `209`, `A12`,
-/// `Box 4` — and stops at the venue phrases that need to wrap.
-public let seatLayerPickerConfirmSectionShortMax =
-    SeatLayerPickerSizeTokens.confirmSectionShortMax
+/// The longest section label that counts as a short one: `209`, `A12`,
+/// `Box 4`. The ready-made card names the seat in one sentence, whose section
+/// wraps at any length, and does not read this.
+@available(*, deprecated, message: "The seat card wraps a section's name at any length.")
+public let seatLayerPickerConfirmSectionShortMax = 6
 
 // MARK: - What the card prints
-
-/// One labelled cell of the identity grid.
-struct SeatLayerPickerIdentityCell: Equatable {
-    let eyebrow: String
-    let value: String
-    let longSection: Bool
-}
-
-/// The cells a seat earns, in reading order.
-///
-/// A cell the runtime reported as present but empty prints an em dash rather
-/// than disappearing: a grid that loses a column between two seats in the same
-/// section is a grid the eye has to re-learn.
-func seatLayerPickerIdentityCells(
-    _ seat: SelectedSeat,
-    strings: SeatLayerPickerStrings,
-    sectionCode: String?,
-    inCart: Bool = false
-) -> [SeatLayerPickerIdentityCell] {
-    let section = seat.sectionLabel?.trimmingCharacters(in: .whitespaces) ?? ""
-    let row = seatLayerPickerRowLabel(
-        seat.rowLabel,
-        section: seat.sectionLabel,
-        sectionCode: sectionCode
-    )
-    let seatNumber = seat.seatNumber?.trimmingCharacters(in: .whitespaces) ?? ""
-    var cells: [SeatLayerPickerIdentityCell] = []
-    if seat.sectionLabel != nil {
-        cells.append(SeatLayerPickerIdentityCell(
-            eyebrow: strings.text(.sectionWord),
-            value: section.isEmpty ? "—" : section,
-            longSection: section.count > seatLayerPickerConfirmSectionShortMax
-        ))
-    }
-    if let table = seatLayerPickerTableIdentity(seat, strings: strings, inCart: inCart) {
-        return cells + table.map {
-            SeatLayerPickerIdentityCell(eyebrow: $0.word, value: $0.value, longSection: false)
-        }
-    }
-    if seat.rowLabel != nil {
-        cells.append(SeatLayerPickerIdentityCell(
-            eyebrow: seatLayerPickerRowWord(seat, strings: strings),
-            value: row.isEmpty ? "—" : row,
-            longSection: false
-        ))
-    }
-    cells.append(SeatLayerPickerIdentityCell(
-        eyebrow: seatLayerPickerSeatWord(seat, strings: strings),
-        value: seatNumber.isEmpty ? seat.buyerFacingLabel : seatNumber,
-        longSection: false
-    ))
-    return cells
-}
-
 
 /// A table booked as one (`objectType` table with a `bookingMode`): its party
 /// size and its name, "Guests 4" and "Table T2", or nil for anything else. A
@@ -446,7 +390,7 @@ func seatLayerPickerIdentityCells(
 /// the least as the count, so only a line in the cart names one.
 ///
 /// The runtime sends such a table with its name as the row and no seat
-/// number, so the row and seat cells would print the name twice. The name is
+/// number, so a row and a seat would print the name twice. The name is
 /// given with or without a section.
 func seatLayerPickerTableIdentity(
     _ seat: SelectedSeat,

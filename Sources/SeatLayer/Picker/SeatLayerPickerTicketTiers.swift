@@ -43,7 +43,7 @@ public struct SeatLayerPickerTicketTierChoices: View {
             colorScheme: colorScheme,
             snapshot: nil
         )
-        VStack(spacing: 6) {
+        VStack(spacing: SeatLayerPickerSizeTokens.confirmTierGap) {
             ForEach(tiers, id: \.id) { tier in
                 let selected = selection == tier.id
                 let guidance = SeatLayerPickerTiering.guidance(

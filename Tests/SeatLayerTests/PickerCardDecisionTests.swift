@@ -106,27 +106,35 @@ final class PickerCardDecisionTests: XCTestCase {
         XCTAssertEqual(seatLayerPickerRowLabel("Gallery", section: "Gallery"), "Gallery")
     }
 
-    // MARK: - The identity grid
+    // MARK: - The line that names the seat
 
-    /// A grid that loses a column between two seats in the same section is a
-    /// grid the eye has to re-learn.
-    func testAPresentButEmptyCellPrintsAnEmDash() throws {
+    func testTheSeatIsNamedInOneLine() throws {
         let seated = try seat(
-            #"{"id":"s1","label":"A-1","sectionLabel":"","rowLabel":"A","seatNumber":"1"}"#
+            #"{"id":"s1","label":"D-6","sectionLabel":"Stalls D","rowLabel":"D","seatNumber":"6"}"#
         )
-        let cells = seatLayerPickerIdentityCells(seated, strings: strings, sectionCode: nil)
-        XCTAssertEqual(cells.map(\.value), ["—", "A", "1"])
+        let place = seatLayerPickerSeatPlace(seated, strings: strings, sectionCode: nil)
+        XCTAssertEqual(place.section, "Stalls D")
+        // The row and the seat wrap as one piece under a long name.
+        XCTAssertEqual(place.place, "Row D · Seat 6")
+        XCTAssertEqual(place.sentence, "Stalls D · Row D · Seat 6")
     }
 
-    /// A cell the runtime never reported is not drawn at all.
-    func testACellTheRuntimeNeverReportedIsAbsent() throws {
+    /// A fact the page never reported is left out, with no dash in its place.
+    func testAFactThePageNeverReportedIsLeftOut() throws {
+        let sectionless = try seat(
+            #"{"id":"s1","label":"A-1","sectionLabel":" ","rowLabel":"A","seatNumber":"1"}"#
+        )
+        let place = seatLayerPickerSeatPlace(sectionless, strings: strings, sectionCode: nil)
+        XCTAssertEqual(place.sentence, "Row A · Seat 1")
+        XCTAssertEqual(place.parts, ["Row A", "Seat 1"])
         let general = try seat(#"{"id":"s1","label":"GA-1"}"#)
-        let cells = seatLayerPickerIdentityCells(general, strings: strings, sectionCode: nil)
-        XCTAssertEqual(cells.count, 1)
-        XCTAssertEqual(cells[0].value, "GA-1")
+        XCTAssertEqual(
+            seatLayerPickerSeatPlace(general, strings: strings, sectionCode: nil).facts,
+            ["Seat GA-1"]
+        )
     }
 
-    /// A table booked as one: its guests and its name, never "Row T2 | Seat
+    /// A table booked as one: its guests and its name, never "Row T2 · Seat
     /// T2". A party table gives the range the buyer chooses from.
     func testATableBookedAsOneShowsGuestsAndItsName() throws {
         let whole = try seat(
@@ -135,12 +143,12 @@ final class PickerCardDecisionTests: XCTestCase {
         let party = try seat(
             #"{"id":"c1","label":"T3","objectType":"table","bookingMode":"variable","minOccupancy":2,"maxOccupancy":6,"capacity":6,"rowLabel":"T3"}"#
         )
-        let cells = seatLayerPickerIdentityCells(whole, strings: strings, sectionCode: nil)
-        XCTAssertEqual(cells.map(\.eyebrow), ["Section", "Guests", "Table"])
-        XCTAssertEqual(cells.map(\.value), ["Gallery", "4", "T2"])
+        XCTAssertEqual(
+            seatLayerPickerSeatPlace(whole, strings: strings, sectionCode: nil).sentence,
+            "Gallery · Guests 4 · Table T2"
+        )
         // No section: the table's name still shows.
-        let partyCells = seatLayerPickerIdentityCells(party, strings: strings, sectionCode: nil)
-        XCTAssertEqual(partyCells.map(\.value), ["2–6", "T3"])
+        XCTAssertEqual(tablePlace(party), "Guests 2–6 · Table T3")
         // A chair of a table, or a seat, keeps row and seat.
         let chair = try seat(
             #"{"id":"c1","label":"T2-1","objectType":"seat","rowLabel":"T2","seatNumber":"1"}"#
@@ -154,15 +162,15 @@ final class PickerCardDecisionTests: XCTestCase {
         let chosen = try seat(
             #"{"id":"c1","label":"T3","objectType":"table","bookingMode":"variable","minOccupancy":2,"maxOccupancy":6,"capacity":6,"quantity":3,"rowLabel":"T3"}"#
         )
-        XCTAssertEqual(seatLayerPickerIdentityCells(chosen, strings: strings, sectionCode: nil, inCart: true).map(\.value), ["3", "T3"])
+        XCTAssertEqual(tablePlace(chosen, inCart: true), "Guests 3 · Table T3")
         let outside = try seat(
             #"{"id":"c1","label":"T3","objectType":"table","bookingMode":"variable","minOccupancy":2,"maxOccupancy":6,"quantity":9,"rowLabel":"T3"}"#
         )
-        XCTAssertEqual(seatLayerPickerIdentityCells(outside, strings: strings, sectionCode: nil, inCart: true).map(\.value), ["2–6", "T3"])
+        XCTAssertEqual(tablePlace(outside, inCart: true), "Guests 2–6 · Table T3")
         let whole = try seat(
             #"{"id":"c1","label":"T2","objectType":"table","bookingMode":"whole","capacity":4,"quantity":1,"rowLabel":"T2"}"#
         )
-        XCTAssertEqual(seatLayerPickerIdentityCells(whole, strings: strings, sectionCode: nil, inCart: true).map(\.value), ["4", "T2"])
+        XCTAssertEqual(tablePlace(whole, inCart: true), "Guests 4 · Table T2")
     }
 
     /// At the first tap the runtime sends a party table with quantity =
@@ -172,8 +180,97 @@ final class PickerCardDecisionTests: XCTestCase {
         let pending = try seat(
             #"{"id":"c1","label":"T3","objectType":"table","bookingMode":"variable","minOccupancy":2,"maxOccupancy":6,"quantity":2,"rowLabel":"T3"}"#
         )
-        XCTAssertEqual(seatLayerPickerIdentityCells(pending, strings: strings, sectionCode: nil).map(\.value), ["2–6", "T3"])
+        XCTAssertEqual(tablePlace(pending), "Guests 2–6 · Table T3")
         XCTAssertEqual(seatLayerPickerTableIdentity(pending, strings: strings)?.first?.value, "2–6")
+    }
+
+    private func tablePlace(_ table: SelectedSeat, inCart: Bool = false) -> String {
+        seatLayerPickerSeatPlace(table, strings: strings, sectionCode: nil, inCart: inCart).sentence
+    }
+
+    /// Some languages write the word for a place in capitals, as a heading.
+    func testAWordInCapitalsTakesTheCaseOfTheLineAroundIt() {
+        XCTAssertEqual(seatLayerPickerWordInASentence("PLATZ"), "Platz")
+        XCTAssertEqual(seatLayerPickerWordInASentence("Seat"), "Seat")
+        XCTAssertEqual(seatLayerPickerWordInASentence("席"), "席")
+    }
+
+    // MARK: - Where a tablet's card stands
+
+    private let map = CGSize(width: 860, height: 700)
+    private let card = CGSize(width: 396, height: 140)
+    private let gap = SeatLayerPickerSizeTokens.confirmCardWideSeatGap
+    private let edge = SeatLayerPickerSizeTokens.confirmCardTopInset
+
+    func testTheCardStandsOverItsSeatAndNeverOnIt() {
+        let seat = CGPoint(x: 430, y: 400)
+        let at = seatLayerPickerCardBesideSeat(card: card, map: map, seat: seat)
+        XCTAssertEqual(Double(at.x), 430 - 198)
+        XCTAssertEqual(Double(at.y), 400 - gap - 140)
+    }
+
+    func testTheCardGoesUnderASeatWithNoRoomOverIt() {
+        let seat = CGPoint(x: 430, y: 60)
+        let at = seatLayerPickerCardBesideSeat(card: card, map: map, seat: seat)
+        XCTAssertEqual(Double(at.y), 60 + gap)
+    }
+
+    func testTheCardStaysOnTheMapBesideASeatAtItsEdge() {
+        let left = seatLayerPickerCardBesideSeat(card: card, map: map, seat: CGPoint(x: 5, y: 400))
+        XCTAssertEqual(Double(left.x), edge)
+        let right = seatLayerPickerCardBesideSeat(card: card, map: map, seat: CGPoint(x: 855, y: 400))
+        XCTAssertEqual(Double(right.x), 860 - edge - 396)
+    }
+
+    /// A card with many notes takes the larger room and scrolls: at that height
+    /// it still stands clear of its seat.
+    func testALongCardIsCutToTheRoomBesideItsSeat() {
+        for y in stride(from: 0.0, through: 700.0, by: 50) {
+            let seat = CGPoint(x: 430, y: y)
+            let room = seatLayerPickerCardRoomBesideSeat(map: map, seat: seat)
+            let at = seatLayerPickerCardBesideSeat(
+                card: CGSize(width: 396, height: room), map: map, seat: seat
+            )
+            let covers = Double(at.y) - gap < y && y < Double(at.y) + room + gap
+            XCTAssertFalse(covers, "a seat at \(y)")
+        }
+    }
+
+    func testOnAMapWithRoomForNeitherTheCardStandsInTheMiddle() {
+        let low = CGSize(width: 860, height: 240)
+        let seat = CGPoint(x: 430, y: 120)
+        XCTAssertEqual(seatLayerPickerCardRoomBesideSeat(map: low, seat: seat), 240 - edge * 2)
+        let at = seatLayerPickerCardBesideSeat(card: card, map: low, seat: seat)
+        XCTAssertEqual(at, seatLayerPickerCardInTheMiddle(card: card, map: low))
+        XCTAssertEqual(Double(at.y), 50)
+    }
+
+    // MARK: - One row of answers
+
+    func testTheMiddleButtonKeepsItsWordsWhileTheAnswerIsDrawnInFull() {
+        let row = seatLayerPickerAnswerRow(
+            available: 340, squares: 52, square: 44, look: 110, primary: 70
+        )
+        XCTAssertEqual(row, SeatLayerPickerAnswerRow(stacked: false, words: true))
+    }
+
+    func testTheMiddleButtonIsItsGlyphBeforeTheAnswerIsCut() {
+        let row = seatLayerPickerAnswerRow(
+            available: 340, squares: 52, square: 44, look: 170, primary: 140
+        )
+        XCTAssertEqual(row, SeatLayerPickerAnswerRow(stacked: false, words: false))
+    }
+
+    func testTheAnswersStackWhereNotEvenAShrunkWordFits() {
+        XCTAssertTrue(seatLayerPickerAnswerRow(
+            available: 260, squares: 52, square: 44, look: 200, primary: 300
+        ).stacked)
+        XCTAssertTrue(seatLayerPickerAnswerRow(
+            available: 200, squares: 52, square: 44, look: nil, primary: 300
+        ).stacked)
+        XCTAssertFalse(seatLayerPickerAnswerRow(
+            available: 340, squares: 52, square: 44, look: nil, primary: 120
+        ).stacked)
     }
 
     /// The guest prompt names the table as the seat card does: its row, else
@@ -216,21 +313,6 @@ final class PickerCardDecisionTests: XCTestCase {
     func testAPromptScrollsOnlyWhenTallerThanItsRoom() {
         XCTAssertFalse(seatLayerPickerPromptScrolls(content: 400, room: 400))
         XCTAssertTrue(seatLayerPickerPromptScrolls(content: 401, room: 400))
-    }
-
-    /// A clipped section name is a name the buyer cannot check the map against,
-    /// so only the long ones give up the big type to wrap.
-    func testOnlyALongSectionDropsToTheWrappingType() throws {
-        let short = try seat(#"{"id":"s1","label":"A-1","sectionLabel":"209"}"#)
-        let long = try seat(
-            #"{"id":"s1","label":"A-1","sectionLabel":"Upper Grand Circle"}"#
-        )
-        XCTAssertFalse(
-            seatLayerPickerIdentityCells(short, strings: strings, sectionCode: nil)[0].longSection
-        )
-        XCTAssertTrue(
-            seatLayerPickerIdentityCells(long, strings: strings, sectionCode: nil)[0].longSection
-        )
     }
 
     // MARK: - The push down
