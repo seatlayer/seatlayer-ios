@@ -640,6 +640,11 @@ private struct SeatLayerPickerReadyLayout: View {
                     .frame(maxHeight: 190)
                     Rectangle().fill(palette.divider).frame(height: 1)
                 }
+                if controller.lineShape.hasNote {
+                    SeatLayerPickerLineNoteCard(waitingLine: controller.waitingLine)
+                        .padding(.horizontal, 12)
+                        .padding(.top, 12)
+                }
                 if !presentation.confirmedCartLines.isEmpty {
                     SeatLayerPickerPartHost(.cartList) { SeatLayerPickerCartList() }
                     SeatLayerPickerPartHost(.actionError) { SeatLayerPickerActionError() }
@@ -647,9 +652,20 @@ private struct SeatLayerPickerReadyLayout: View {
                         SeatLayerPickerCheckoutBar(onCheckout: onCheckout)
                     }
                     .padding(12)
-                } else if !chromeVisibility.immersive {
-                    SeatLayerPickerPartHost(.bestAvailable) { SeatLayerBestSeatsForm() }
+                } else {
+                    if !chromeVisibility.immersive {
+                        SeatLayerPickerPartHost(.bestAvailable) { SeatLayerBestSeatsForm() }
+                            .padding(12)
+                    }
+                    // The waiting line speaks through the button, so it stands
+                    // under an empty cart too.
+                    if controller.lineShape.hasButton, controller.snapshot?.hold.active != true {
+                        SeatLayerPickerPartHost(.actionError) { SeatLayerPickerActionError() }
+                        SeatLayerPickerPartHost(.checkoutBar) {
+                            SeatLayerPickerCheckoutBar(onCheckout: onCheckout)
+                        }
                         .padding(12)
+                    }
                 }
                 Spacer(minLength: 0)
                 if attributionVisible {
@@ -787,7 +803,8 @@ private struct SeatLayerPickerReadyLayout: View {
             containerHeight: containerHeight,
             levelsFitTopLine: levelsFitTopLine,
             railScale: seatLayerPickerRailScale(dynamicTypeSize),
-            bottomSafeInset: bottomSafeInset
+            bottomSafeInset: bottomSafeInset,
+            lineSpeaks: controller.lineShape.speaks
         )
     }
 

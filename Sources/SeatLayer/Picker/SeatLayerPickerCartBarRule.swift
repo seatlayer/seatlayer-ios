@@ -155,22 +155,30 @@ func seatLayerPickerCartBarBalanced(_ widths: SeatLayerPickerCartBarWidths, room
 ///     in every state.
 ///   - label: the label it wears now, at each of the letter sizes.
 ///   - labelIsOwn: whether the label is one of its own; those never get smaller.
+///   - neverCut: whether a label too long for two of the smallest lines beside
+///     the words goes under them instead of being cut.
 func seatLayerPickerCartBarPlan(
     width: Double,
     own: [SeatLayerPickerCartBarWidths],
     label: [SeatLayerPickerCartBarWidths],
-    labelIsOwn: Bool
+    labelIsOwn: Bool,
+    neverCut: Bool = false
 ) -> SeatLayerPickerCartBarPlan {
     typealias Bar = SeatLayerPickerCartBar
     let inner = max(0, width - Bar.padX * 2)
     let besideDisc = max(0, inner - Bar.disc - Bar.gap)
     let most = inner * Bar.buttonMaxShare
     let room = most - Bar.buttonPadX * 2
-    let under = own.contains { !seatLayerPickerCartBarFitsTwoLines($0, room: room) }
+    var under = own.contains { !seatLayerPickerCartBarFitsTwoLines($0, room: room) }
     var letters = 0
     if !under, !labelIsOwn {
-        letters = label.firstIndex { seatLayerPickerCartBarFitsTwoLines($0, room: room) }
-            ?? max(0, label.count - 1)
+        if let fitting = label.firstIndex(where: { seatLayerPickerCartBarFitsTwoLines($0, room: room) }) {
+            letters = fitting
+        } else if neverCut {
+            under = true
+        } else {
+            letters = max(0, label.count - 1)
+        }
     }
     let worn = label.indices.contains(letters)
         ? label[letters]

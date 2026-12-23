@@ -40,20 +40,32 @@ public struct SeatLayerPickerHeader: View {
             compact: compact,
             onClose: onClose
         ) {
-            if controller.snapshot?.event.salesClosed == true {
+            switch pill {
+            case .nothing:
+                EmptyView()
+            case .salesClosed:
                 SeatLayerPickerSalesClosedPill()
                     .fixedSize(horizontal: true, vertical: false)
-            } else if style.options.chrome.holdPill,
-               let expiry = controller.snapshot?.hold.expiresAt,
-               controller.snapshot?.hold.active == true {
+            case .hold(let expiry):
                 // Never hidden while the hold lives: a lapse ends the hold, and
                 // the pill goes with it rather than being suppressed under it.
                 SeatLayerPickerPartHost(.holdCountdown) {
                     SeatLayerPickerHoldCountdown(expiresAt: expiry)
                 }
                 .fixedSize(horizontal: true, vertical: false)
+            case .turn:
+                SeatLayerPickerLineTurnPill(waitingLine: controller.waitingLine)
+                    .fixedSize(horizontal: true, vertical: false)
             }
         }
+    }
+
+    private var pill: SeatLayerPickerHeaderPill {
+        seatLayerPickerHeaderPill(
+            controller.snapshot,
+            line: controller.lineShape,
+            showsClock: style.options.chrome.holdPill
+        )
     }
 
     /// What the header calls this event.
@@ -273,6 +285,8 @@ struct SeatLayerHoldClock: View {
     let palette: SeatLayerPickerPalette
     /// The line is down: at 0:00 the clock waits for the server's word.
     let awaitingServer: Bool
+    /// Words before the clock, for a clock that does not count a hold.
+    var words: String?
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: tickSeconds)) { context in
@@ -287,6 +301,7 @@ struct SeatLayerHoldClock: View {
             let clock = seatLayerPickerHoldClock(remaining)
             HStack(spacing: 5) {
                 statusLight(expiring: expiring, palette: palette, date: context.date)
+                if let words { Text(words).lineLimit(1) }
                 Text(clock).monospacedDigit()
             }
             .seatLayerPickerFont(size: 12, weight: .bold)
@@ -300,7 +315,10 @@ struct SeatLayerHoldClock: View {
             )
             .clipShape(Capsule())
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(style.strings.text(.heldFor, replacing: ["clock": clock]))
+            .accessibilityLabel(
+                words.map { "\($0) \(clock)" }
+                    ?? style.strings.text(.heldFor, replacing: ["clock": clock])
+            )
             // Announced politely on the minute, and every second of the
             // last one — an interruption a buyer cannot silence would be
             // worse than the deadline it describes.

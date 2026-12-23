@@ -8,13 +8,18 @@ enum SeatLayerPickerInventoryStatus: Equatable {
 
 /// Uses only positive runtime evidence. Incomplete additive snapshots remain
 /// usable instead of covering the renderer with an invented sold-out state.
+///
+/// - Parameter lineSpeaks: whether the event's waiting line says when the sale
+///   opens. The event is then not closed, and the buyer can look around and
+///   choose while waiting.
 func seatLayerPickerInventoryStatus(
-    _ snapshot: SeatLayerPickerSnapshot
+    _ snapshot: SeatLayerPickerSnapshot,
+    lineSpeaks: Bool = false
 ) -> SeatLayerPickerInventoryStatus {
     guard snapshot.selection.isEmpty, snapshot.cartLines.isEmpty else {
         return .availableOrUnknown
     }
-    if snapshot.event.salesClosed { return .salesClosed }
+    if snapshot.event.salesClosed { return lineSpeaks ? .availableOrUnknown : .salesClosed }
 
     let sellableCategories = snapshot.categories.filter { !$0.notForSale }
     // The predicate is about SEATED inventory: every seated category's live
