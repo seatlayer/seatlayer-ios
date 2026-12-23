@@ -106,20 +106,34 @@ public enum SeatLayerPickerSizeTokens {
     public static let sheetHandleOverhang: Double = 22
     /// `16`
     public static let sheetHeadHeight: Double = 16
-    /// `52`
-    public static let cartCardMinHeight: Double = 52
+    /// `58`
+    public static let cartCardMinHeight: Double = 58
     /// `6`
     public static let cartCardGap: Double = 6
     /// `12`
     public static let cartCardRadius: Double = 12
+    /// `12`
+    public static let cartCardPadX: Double = 12
+    /// `8`
+    public static let cartCardPadY: Double = 8
+    /// `8`
+    public static let cartCardMarkGap: Double = 8
+    /// `2`
+    public static let cartCardLineGap: Double = 2
+    /// `19`
+    public static let cartNameLineHeight: Double = 19
+    /// `18`
+    public static let cartFactLineHeight: Double = 18
+    /// `18`
+    public static let cartActionIconSize: Double = 18
     /// `10`
     public static let cartTrayPadTop: Double = 10
     /// `2`
     public static let cartTrayPadBottom: Double = 2
     /// `14`
     public static let cartTrayPadX: Double = 14
-    /// `189`
-    public static let cartPeekMaxHeight: Double = 189
+    /// `207`
+    public static let cartPeekMaxHeight: Double = 207
     /// `3`
     public static let cartNoteGap: Double = 3
     /// `5`
@@ -138,8 +152,12 @@ public enum SeatLayerPickerSizeTokens {
     public static let checkoutButtonHeight: Double = 44
     /// `12`
     public static let confirmCardGutter: Double = 12
-    /// `310`
-    public static let confirmCardMaxWidth: Double = 310
+    /// `330`
+    public static let confirmCardMaxWidth: Double = 330
+    /// `372`
+    public static let confirmCardWideMaxWidth: Double = 372
+    /// `56`
+    public static let confirmCardWideSeatGap: Double = 56
     /// `14`
     public static let confirmCardRestInset: Double = 14
     /// `12`
@@ -150,28 +168,26 @@ public enum SeatLayerPickerSizeTokens {
     public static let confirmCardClearance: Double = 18
     /// `42`
     public static let confirmIdentityHeight: Double = 42
-    /// `9`
-    public static let confirmIdentityKeyFontSize: Double = 9
-    /// `18`
-    public static let confirmIdentityValueFontSize: Double = 18
-    /// `12.5`
-    public static let confirmIdentityLongSectionFontSize: Double = 12.5
-    /// `6`
-    public static let confirmSectionShortMax = 6
     /// `30`
     public static let confirmBandHeight: Double = 30
+    /// `12`
+    public static let confirmHeadPadX: Double = 12
+    /// `11`
+    public static let confirmHeadPadTop: Double = 11
+    /// `8`
+    public static let confirmHeadGap: Double = 8
+    /// `10`
+    public static let confirmHeadGapBelow: Double = 10
+    /// `10`
+    public static let confirmDot: Double = 10
     /// `15`
-    public static let confirmBandNameFontSize: Double = 15
-    /// `18`
-    public static let confirmBandPriceFontSize: Double = 18
-    /// `11`
-    public static let confirmBandPadTop: Double = 11
-    /// `11`
-    public static let confirmBandPadBottom: Double = 11
-    /// `14`
-    public static let confirmBandPadLeading: Double = 14
-    /// `16`
-    public static let confirmBandPadTrailing: Double = 16
+    public static let confirmNameFontSize: Double = 15
+    /// `15`
+    public static let confirmPriceFontSize: Double = 15
+    /// `11.5`
+    public static let confirmMetaFontSize: Double = 11.5
+    /// `3`
+    public static let confirmMetaGap: Double = 3
     /// `64`
     public static let confirmPhotoHeight: Double = 64
     /// `44`
@@ -200,12 +216,22 @@ public enum SeatLayerPickerSizeTokens {
     public static let noteCompactPadY: Double = 7
     /// `15`
     public static let noteCompactIconSize: Double = 15
-    /// `38`
-    public static let confirmTierHeight: Double = 38
+    /// `44`
+    public static let confirmTierHeight: Double = 44
+    /// `4`
+    public static let confirmTierGap: Double = 4
     /// `44`
     public static let confirmActionHeight: Double = 44
-    /// `9.5`
-    public static let confirm3dSquareFontSize: Double = 9.5
+    /// `15`
+    public static let confirmActionIconSize: Double = 15
+    /// `13`
+    public static let confirmPrimaryFontSize: Double = 13
+    /// `12`
+    public static let confirm3dFontSize: Double = 12
+    /// `11`
+    public static let confirm3dPadX: Double = 11
+    /// `6`
+    public static let confirm3dGap: Double = 6
     /// `40`
     public static let confirmInspectChipHeight: Double = 40
     /// `11.5`
@@ -214,22 +240,6 @@ public enum SeatLayerPickerSizeTokens {
     public static let confirmCardImmersiveMaxWidth: Double = 342
     /// `10`
     public static let confirmCardImmersiveRestInset: Double = 10
-    /// `8`
-    public static let confirmImmersiveCellTop: Double = 8
-    /// `9`
-    public static let confirmImmersiveCellSide: Double = 9
-    /// `7`
-    public static let confirmImmersiveCellBottom: Double = 7
-    /// `17`
-    public static let confirmImmersiveValueFontSize: Double = 17
-    /// `7`
-    public static let confirmImmersiveBandPadY: Double = 7
-    /// `10`
-    public static let confirmImmersiveBandPadX: Double = 10
-    /// `17`
-    public static let confirmImmersiveBandPriceFontSize: Double = 17
-    /// `12`
-    public static let confirmImmersiveSectionFontSize: Double = 12
     /// `8`
     public static let confirmImmersiveBodyTop: Double = 8
     /// `9`
@@ -260,10 +270,16 @@ public enum SeatLayerPickerSizeTokens {
     public static let bestSeatsSelectHeight: Double = 34
     /// `112`
     public static let bestSeatsStepperWidth: Double = 112
-    /// `36`
-    public static let accessibilityControlSize: Double = 36
-    /// `36`
-    public static let mapControlSize: Double = 36
+    /// `40`
+    public static let accessibilityControlSize: Double = 40
+    /// `40`
+    public static let mapControlSize: Double = 40
+    /// `20`
+    public static let mapControlIconSize: Double = 20
+    /// `14`
+    public static let mapControlShadowBlur: Double = 14
+    /// `4`
+    public static let mapControlShadowDrop: Double = 4
     /// `18`
     public static let attributionHeight: Double = 18
     /// `11`
@@ -326,6 +342,16 @@ public enum SeatLayerPickerSizeTokens {
     public static let floorChipFontSize: Double = 10.5
     /// `26`
     public static let floorInfoSize: Double = 26
+    /// `36`
+    public static let levelButtonHeight: Double = 36
+    /// `16`
+    public static let levelButtonIconSize: Double = 16
+    /// `13`
+    public static let levelButtonFontSize: Double = 13
+    /// `168`
+    public static let levelListMinWidth: Double = 168
+    /// `14`
+    public static let levelListRadius: Double = 14
     /// `10`
     public static let dockDotSize: Double = 10
     /// `14`
@@ -490,6 +516,13 @@ public enum SeatLayerPickerSizeTokens {
         "cartCardMinHeight": cartCardMinHeight,
         "cartCardGap": cartCardGap,
         "cartCardRadius": cartCardRadius,
+        "cartCardPadX": cartCardPadX,
+        "cartCardPadY": cartCardPadY,
+        "cartCardMarkGap": cartCardMarkGap,
+        "cartCardLineGap": cartCardLineGap,
+        "cartNameLineHeight": cartNameLineHeight,
+        "cartFactLineHeight": cartFactLineHeight,
+        "cartActionIconSize": cartActionIconSize,
         "cartTrayPadTop": cartTrayPadTop,
         "cartTrayPadBottom": cartTrayPadBottom,
         "cartTrayPadX": cartTrayPadX,
@@ -504,22 +537,23 @@ public enum SeatLayerPickerSizeTokens {
         "checkoutButtonHeight": checkoutButtonHeight,
         "confirmCardGutter": confirmCardGutter,
         "confirmCardMaxWidth": confirmCardMaxWidth,
+        "confirmCardWideMaxWidth": confirmCardWideMaxWidth,
+        "confirmCardWideSeatGap": confirmCardWideSeatGap,
         "confirmCardRestInset": confirmCardRestInset,
         "confirmCardSeatGap": confirmCardSeatGap,
         "confirmCardTopInset": confirmCardTopInset,
         "confirmCardClearance": confirmCardClearance,
         "confirmIdentityHeight": confirmIdentityHeight,
-        "confirmIdentityKeyFontSize": confirmIdentityKeyFontSize,
-        "confirmIdentityValueFontSize": confirmIdentityValueFontSize,
-        "confirmIdentityLongSectionFontSize": confirmIdentityLongSectionFontSize,
-        "confirmSectionShortMax": Double(confirmSectionShortMax),
         "confirmBandHeight": confirmBandHeight,
-        "confirmBandNameFontSize": confirmBandNameFontSize,
-        "confirmBandPriceFontSize": confirmBandPriceFontSize,
-        "confirmBandPadTop": confirmBandPadTop,
-        "confirmBandPadBottom": confirmBandPadBottom,
-        "confirmBandPadLeading": confirmBandPadLeading,
-        "confirmBandPadTrailing": confirmBandPadTrailing,
+        "confirmHeadPadX": confirmHeadPadX,
+        "confirmHeadPadTop": confirmHeadPadTop,
+        "confirmHeadGap": confirmHeadGap,
+        "confirmHeadGapBelow": confirmHeadGapBelow,
+        "confirmDot": confirmDot,
+        "confirmNameFontSize": confirmNameFontSize,
+        "confirmPriceFontSize": confirmPriceFontSize,
+        "confirmMetaFontSize": confirmMetaFontSize,
+        "confirmMetaGap": confirmMetaGap,
         "confirmPhotoHeight": confirmPhotoHeight,
         "confirmRailHeight": confirmRailHeight,
         "confirmPillHeight": confirmPillHeight,
@@ -535,20 +569,17 @@ public enum SeatLayerPickerSizeTokens {
         "noteCompactPadY": noteCompactPadY,
         "noteCompactIconSize": noteCompactIconSize,
         "confirmTierHeight": confirmTierHeight,
+        "confirmTierGap": confirmTierGap,
         "confirmActionHeight": confirmActionHeight,
-        "confirm3dSquareFontSize": confirm3dSquareFontSize,
+        "confirmActionIconSize": confirmActionIconSize,
+        "confirmPrimaryFontSize": confirmPrimaryFontSize,
+        "confirm3dFontSize": confirm3dFontSize,
+        "confirm3dPadX": confirm3dPadX,
+        "confirm3dGap": confirm3dGap,
         "confirmInspectChipHeight": confirmInspectChipHeight,
         "confirmInspectChipFontSize": confirmInspectChipFontSize,
         "confirmCardImmersiveMaxWidth": confirmCardImmersiveMaxWidth,
         "confirmCardImmersiveRestInset": confirmCardImmersiveRestInset,
-        "confirmImmersiveCellTop": confirmImmersiveCellTop,
-        "confirmImmersiveCellSide": confirmImmersiveCellSide,
-        "confirmImmersiveCellBottom": confirmImmersiveCellBottom,
-        "confirmImmersiveValueFontSize": confirmImmersiveValueFontSize,
-        "confirmImmersiveBandPadY": confirmImmersiveBandPadY,
-        "confirmImmersiveBandPadX": confirmImmersiveBandPadX,
-        "confirmImmersiveBandPriceFontSize": confirmImmersiveBandPriceFontSize,
-        "confirmImmersiveSectionFontSize": confirmImmersiveSectionFontSize,
         "confirmImmersiveBodyTop": confirmImmersiveBodyTop,
         "confirmImmersiveBodyBottom": confirmImmersiveBodyBottom,
         "confirmImmersiveInspectGap": confirmImmersiveInspectGap,
@@ -566,6 +597,9 @@ public enum SeatLayerPickerSizeTokens {
         "bestSeatsStepperWidth": bestSeatsStepperWidth,
         "accessibilityControlSize": accessibilityControlSize,
         "mapControlSize": mapControlSize,
+        "mapControlIconSize": mapControlIconSize,
+        "mapControlShadowBlur": mapControlShadowBlur,
+        "mapControlShadowDrop": mapControlShadowDrop,
         "attributionHeight": attributionHeight,
         "legendChipFontSize": legendChipFontSize,
         "legendChipHeight": legendChipHeight,
@@ -597,6 +631,11 @@ public enum SeatLayerPickerSizeTokens {
         "floorChipPaddingX": floorChipPaddingX,
         "floorChipFontSize": floorChipFontSize,
         "floorInfoSize": floorInfoSize,
+        "levelButtonHeight": levelButtonHeight,
+        "levelButtonIconSize": levelButtonIconSize,
+        "levelButtonFontSize": levelButtonFontSize,
+        "levelListMinWidth": levelListMinWidth,
+        "levelListRadius": levelListRadius,
         "dockDotSize": dockDotSize,
         "dockLeadingInset": dockLeadingInset,
         "dockTrailingInset": dockTrailingInset,

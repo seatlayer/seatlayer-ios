@@ -29,8 +29,8 @@ public enum SeatLayerPickerOpacityTokens {
     public static let legendSoldOut: Double = 0.55
     /// `0.38`
     public static let confirmScrim: Double = 0.38
-    /// `0.5`
-    public static let confirmScrimFlat: Double = 0.5
+    /// `0.4`
+    public static let confirmScrimFlat: Double = 0.4
 
     /// Every value in this group, keyed by its token name.
     public static let all: [String: Double] = [
