@@ -30,6 +30,9 @@ struct SeatLayerPickerActionFailure: Equatable, Sendable {
     var label: String?
     /// The sentence the app gave its own checkout error.
     var buyerMessage: String?
+    /// The suite each chosen seat of one belongs to, by the seat's label: a
+    /// refusal names the suite and not its seats.
+    var suites: [String: String] = [:]
 }
 
 /// The sentence an app error carries for the buyer, when it carries one.
@@ -252,8 +255,8 @@ func seatLayerPickerErrorWords(
 
     // A standing place has no name of its own to lose, and its area may well
     // have more: only seats are named.
-    let named = (error.conflicts ?? [])
-        .compactMap { $0.label }
+    let conflicts = (error.conflicts ?? []).compactMap { $0.label }
+    let named = seatLayerPickerNamesWithSuites(conflicts, suites: failure?.suites ?? [:])
         .filter { !$0.isEmpty }
         .prefix(3)
         .filter { !$0.hasPrefix(R.standingPlace) }
