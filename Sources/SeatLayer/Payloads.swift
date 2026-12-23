@@ -494,6 +494,9 @@ public struct SelectedSeat: Codable, Sendable, Equatable {
     /// The level's name, where the chart names it. It is never filled in from
     /// `floorId`.
     public var levelName: String?
+    /// The whole suite this seat stands for, under `whole-suites-v1`, or nil
+    /// for a seat sold on its own.
+    public var suite: SeatLayerPickerSeatSuite?
 
     /// What to show the buyer. Booking still uses `label`.
     public var buyerFacingLabel: String { displayLabel ?? label }

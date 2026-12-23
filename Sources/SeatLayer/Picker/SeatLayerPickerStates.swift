@@ -294,13 +294,19 @@ public struct SeatLayerPickerBookedOverlay: View {
     @State private var popped = false
     @AccessibilityFocusState private var backFocused: Bool
     private let handoff: SeatLayerPickerCheckoutHandoff
+    private let countText: String?
     private let onBackToMap: () -> Void
 
+    /// - Parameter countText: the page's own count of what was booked, for a
+    ///   cart with a whole suite (`checkoutCountText` of the presentation
+    ///   model). Without it the overlay counts the handoff's lines.
     public init(
         handoff: SeatLayerPickerCheckoutHandoff,
+        countText: String? = nil,
         onBackToMap: @escaping () -> Void
     ) {
         self.handoff = handoff
+        self.countText = countText
         self.onBackToMap = onBackToMap
     }
 
@@ -323,14 +329,14 @@ public struct SeatLayerPickerBookedOverlay: View {
                 .seatLayerPickerFont(size: 24, weight: .heavy)
                 .foregroundColor(palette.text)
                 .accessibilityAddTraits(.isHeader)
-            Text("\(style.strings.ticketCount(handoff.lineItems.count)) \(style.strings.text(.confirmedAndOnWay))")
+            Text("\(countText ?? style.strings.ticketCount(handoff.lineItems.count)) \(style.strings.text(.confirmedAndOnWay))")
                 .seatLayerPickerFont(size: 13, weight: .medium)
                 .foregroundColor(palette.mutedText)
                 .multilineTextAlignment(.center)
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 6) {
-                    ForEach(handoff.lineItems, id: \.label) { line in
-                        Text(line.label)
+                    ForEach(seatLayerPickerBookedNames(handoff.lineItems), id: \.self) { name in
+                        Text(name)
                             .seatLayerPickerFont(size: 12, weight: .bold)
                             .foregroundColor(palette.text)
                             .padding(.horizontal, 12)

@@ -25,7 +25,7 @@ extension SeatLayerPickerController {
             lastFailure = (error, .init(
                 command: command,
                 quantity: payload?["qty"]?.intValue,
-                label: line?.displayLabel ?? label
+                label: line?.suite?.name ?? line?.displayLabel ?? label
             ))
             throw error
         }

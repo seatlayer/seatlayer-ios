@@ -195,7 +195,8 @@ struct SeatLayerPickerConfirmationCard: View {
                         sectionLabel: seat.sectionLabel
                     ),
                     immersive: immersive,
-                    inCart: question == .remove
+                    inCart: question == .remove,
+                    suite: suite
                 )
                 // The band is the category speaking for itself: its colour, its
                 // name and what it costs. Without a category there is nothing
@@ -203,7 +204,9 @@ struct SeatLayerPickerConfirmationCard: View {
                 // nowhere on this card.
                 if let category {
                     SeatLayerPickerCategoryBand(
-                        label: category.label,
+                        // What a whole suite is stands where a seat's
+                        // category is named.
+                        label: suite?.kindText ?? category.label,
                         color: Color(uiColor: UIColor(slHex: category.color) ?? .clear),
                         price: priceText,
                         immersive: immersive
@@ -548,7 +551,14 @@ struct SeatLayerPickerConfirmationCard: View {
         controller.snapshot?.categories.first { $0.key == seat.categoryKey }
     }
 
-    private var tiers: [CategoryTier] { seat.tiers ?? [] }
+    /// The whole suite the seat stands for. The card then shows nothing about
+    /// the one seat but its photograph.
+    private var suite: SeatLayerPickerSuite? {
+        controller.snapshot?.suite(of: seat)
+    }
+
+    /// The ticket types to choose from: none for a suite, which has one price.
+    private var tiers: [CategoryTier] { suite == nil ? seat.tiers ?? [] : [] }
 
     /// A lone tier is guidance, never a fieldset: an exclusive choice between
     /// one option is not a choice, and drawing it as one asks for a decision
@@ -560,7 +570,8 @@ struct SeatLayerPickerConfirmationCard: View {
     }
 
     private var notes: [SeatLayerSeatNote] {
-        seatLayerSeatNotes(for: seat, strings: style.strings)
+        suite.map(seatLayerPickerSuiteNotes)
+            ?? seatLayerSeatNotes(for: seat, strings: style.strings)
     }
 
     private var hasBody: Bool {
@@ -576,6 +587,16 @@ struct SeatLayerPickerConfirmationCard: View {
     }
 
     private var priceText: String? {
+        if let suite {
+            // Only ever the price of the whole suite: a seat's own is a part.
+            return suite.price.map {
+                seatLayerPickerMoney(
+                    $0,
+                    currency: suite.currency ?? controller.snapshot?.currency ?? "USD",
+                    style: style
+                )
+            }
+        }
         guard let quote else { return nil }
         return seatLayerPickerMoney(
             quote.amount,
@@ -649,7 +670,12 @@ struct SeatLayerPickerConfirmationCard: View {
     }
 
     private var primaryLabel: String {
-        style.strings.text(seatLayerPickerCardPrimaryKey(seat, question: question))
+        seatLayerPickerCardPrimaryWords(
+            seat,
+            suite: suite,
+            question: question,
+            strings: style.strings
+        )
     }
 
     private var actionHeight: Double {
@@ -700,6 +726,19 @@ struct SeatLayerPickerConfirmationCard: View {
     /// question it is asking: this seat, this category, this price.
     private var spokenIdentity: String {
         var parts: [String] = []
+        if let suite {
+            parts = [
+                suite.name,
+                suite.guestsText ?? "\(style.strings.text(.guestsWord)) \(suite.guests)",
+                suite.kindText ?? category?.label ?? "",
+                suite.placeText ?? "",
+                priceText ?? "",
+            ].filter { !$0.isEmpty }
+            return style.strings.text(
+                .seatIdentity,
+                replacing: ["parts": parts.joined(separator: ", ")]
+            )
+        }
         let section = seat.sectionLabel?.trimmingCharacters(in: .whitespaces) ?? ""
         if !section.isEmpty { parts.append(section) }
         if let table = seatLayerPickerTableIdentity(seat, strings: style.strings, inCart: question == .remove) {
@@ -788,7 +827,7 @@ struct SeatLayerPickerConfirmationCard: View {
         controller.emitHaptic(.ticketRemoved)
         Task { @MainActor in
             do {
-                try await presentation.removeCartLine(seat.label)
+                try await presentation.removeSeat(seat)
                 onAction?(.remove, seat)
                 presentation.dismissCandidate()
             } catch {

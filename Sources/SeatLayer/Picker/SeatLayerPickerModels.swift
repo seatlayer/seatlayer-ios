@@ -124,6 +124,9 @@ public struct SeatLayerPickerCartLine: Sendable, Equatable {
     public let sectionLabel: String?
     public let rowLabel: String?
     public let seatNumber: String?
+    /// The suite this line is a part of, or nil for a ticket of its own. A
+    /// suite has one line per seat, and each carries a part of its price.
+    public internal(set) var suite: SeatLayerPickerSeatSuite?
 
     public var total: Double { unitPrice * Double(quantity) }
 }
@@ -338,6 +341,9 @@ public struct SeatLayerPickerSnapshot: Sendable, Equatable {
     public let maxSelection: Int
     public let ticketCount: Int
     public let cartLines: [SeatLayerPickerCartLine]
+    /// The page's own count of the cart ("1 suite · 8 guests"), ready to print
+    /// in the place of a ticket count, or nil on a cart without a suite.
+    public let cartCountText: String?
     public let cartTotal: Double
     public let currency: String
     public let hold: SeatLayerPickerHold
@@ -348,6 +354,8 @@ public struct SeatLayerPickerSnapshot: Sendable, Equatable {
     /// event without one. The line can say something newer since:
     /// `controller.waitingLine` has what it says now.
     public let line: SeatLayerPickerLine?
+    /// Each whole suite that is chosen or held; empty otherwise.
+    public let suites: [SeatLayerPickerSuite]
     public let capabilities: Set<String>
     /// The complete additive payload for diagnostics and future projections.
     public let raw: JSONValue

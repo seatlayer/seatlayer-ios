@@ -37,7 +37,8 @@ func seatLayerStandingPlacesFree(_ area: GAArea, snapshot: SeatLayerPickerSnapsh
 /// Per person, any number that is free and left in the order. A box is sold to
 /// one party: all its places, or a party inside its range.
 func seatLayerStandingAmounts(_ area: GAArea, snapshot: SeatLayerPickerSnapshot?) -> SeatLayerStandingAmounts? {
-    let remaining = (snapshot?.maxSelection ?? 10) - (snapshot?.ticketCount ?? 0)
+    let remaining = (snapshot?.maxSelection ?? 10)
+        - (snapshot.map(seatLayerPickerTicketsTowardLimit) ?? 0)
     let free = seatLayerStandingPlacesFree(area, snapshot: snapshot)
     let room = free.map { min(remaining, $0) } ?? remaining
     let minimum: Int
