@@ -361,6 +361,31 @@ final class PickerSuiteTests: XCTestCase {
         XCTAssertEqual(controller.failure(for: refusal)?.label, "Stalls D")
     }
 
+    func testARefusalNamesTheSuiteOnceAndNotItsSeats() async throws {
+        let taken: [JSONValue] = [["label": "D-1"], ["label": "D-2"], ["label": "D-3"], ["label": "D-4"]]
+        let refusal = SeatLayerError.bridge(.init(
+            code: "conflict",
+            message: "conflict",
+            details: ["conflicts": .array(taken)]
+        ))
+        let controller = pickerController(
+            transport: PickerPageTransport(refusals: ["picker.selectObjects": refusal])
+        )
+        controller.accept(snapshot: page(revision: 1, selected: stallsDSeats))
+        _ = try? await controller.selectObjects(["D-1"])
+        let words = seatLayerPickerErrorWords(
+            refusal,
+            failure: controller.failure(for: refusal),
+            strings: strings
+        )
+        XCTAssertEqual(words.message, "Stalls D is no longer available. Choose another seat.")
+        XCTAssertEqual(
+            seatLayerPickerNamesWithSuites(["A-1", "D-1", "D-2"], suites: ["D-1": "S", "D-2": "S"]),
+            ["A-1", "S"]
+        )
+        XCTAssertEqual(seatLayerPickerNamesWithSuites(["A-1", "A-1"], suites: [:]), ["A-1", "A-1"])
+    }
+
     func testASuiteIsOneCardWhereItsFirstLineStood() throws {
         let snapshot = try decoded(page(
             revision: 1,

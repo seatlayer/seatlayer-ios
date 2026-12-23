@@ -335,6 +335,25 @@ func seatLayerPickerCartRows(
     }
 }
 
+/// The name of its suite for each chosen or held seat of one, by the seat's
+/// label.
+func seatLayerPickerSuiteNames(in snapshot: SeatLayerPickerSnapshot?) -> [String: String] {
+    guard let snapshot else { return [:] }
+    var names: [String: String] = [:]
+    for line in snapshot.cartLines { names[line.label] = line.suite?.name }
+    for seat in snapshot.selection { names[seat.label] = seat.suite?.name ?? names[seat.label] }
+    return names
+}
+
+/// `labels` with a suite's name once in the place of its seats.
+func seatLayerPickerNamesWithSuites(_ labels: [String], suites: [String: String]) -> [String] {
+    var seen = Set<String>()
+    return labels.compactMap { label in
+        guard let suite = suites[label] else { return label }
+        return seen.insert(suite).inserted ? suite : nil
+    }
+}
+
 /// What was booked, by name: each ticket's label, and a suite's name once.
 func seatLayerPickerBookedNames(_ lines: [SeatLayerPickerCartLine]) -> [String] {
     seatLayerPickerOneLinePerSuite(lines).map { $0.suite?.name ?? $0.label }
