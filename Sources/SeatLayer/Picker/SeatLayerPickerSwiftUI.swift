@@ -50,6 +50,7 @@ public struct SeatLayerPickerScope<Content: View>: View {
 
     public var body: some View {
         content(controller)
+            .modifier(SeatLayerPickerKeyboardHold())
             .environmentObject(controller)
             .environmentObject(presentation)
             .environment(\.seatLayerPickerStyle, style)

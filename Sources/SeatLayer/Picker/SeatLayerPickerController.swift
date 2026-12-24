@@ -33,6 +33,21 @@ public final class SeatLayerPickerController: ObservableObject {
     @Published public internal(set) var availabilityOutcome: SeatLayerPickerAvailabilityOutcome?
     @Published public internal(set) var holdLapse: SeatLayerPickerHoldLapse?
     @Published public internal(set) var generalAdmissionCandidate: GAArea?
+    /// The suite without a price that the buyer has pressed, whose card is up,
+    /// or nil.
+    ///
+    /// Set where `SeatLayerPickerOptions.suiteRequests` is on. Nil again after
+    /// `dismissSuiteRequest()`, after a press on another place, and on a new
+    /// page.
+    @Published public internal(set) var suiteRequest: SeatLayerPickerSuiteRequest?
+    /// Whether the form of `suiteRequest` is over the picker.
+    @Published var suiteFormOpen = false
+    /// What was typed for `suiteRequest`, replaced with the suite.
+    @Published var suiteForm = SeatLayerPickerSuiteForm()
+    /// The suites given back whose answer is still on its way.
+    var suitesBeingLeft: Set<String> = []
+    /// False on a map that is only looked at.
+    var takesSuiteAsks = true
     /// The code the venue failed to draw under, or nil while it is drawable.
     ///
     /// A chart that will not load is not a handshake that failed: the runtime
@@ -364,6 +379,7 @@ public final class SeatLayerPickerController: ObservableObject {
         availabilityOutcome = nil
         holdLapse = nil
         generalAdmissionCandidate = nil
+        forgetSuites()
         mapFramed = false
         hapticPolicy = SeatLayerPickerHaptics.initialState
         chartLoadStartedAtMs = startedAtMilliseconds ?? Self.monotonicMilliseconds()
@@ -437,6 +453,7 @@ public final class SeatLayerPickerController: ObservableObject {
         // Before the snapshot itself: what a snapshot says about the event is
         // read together with what the line says.
         acceptLine(of: candidate)
+        makeRoomInSuiteRequest(for: candidate)
         snapshot = candidate
         connectionWatch.seatsRead()
         publishSelectionValidity(candidate.selectionValidity)
@@ -510,12 +527,14 @@ public final class SeatLayerPickerController: ObservableObject {
 
     func accept(seatRetap seat: SelectedSeat, owner: UUID? = nil) {
         guard acceptsRuntimeOwner(owner) else { return }
+        leaveSuiteRequest()
         seatRetapSubject.send(seat)
     }
 
     func accept(generalAdmissionCandidate area: GAArea, owner: UUID? = nil) {
         guard acceptsRuntimeOwner(owner) else { return }
         guard isReady else { return }
+        leaveSuiteRequest()
         generalAdmissionCandidate = area
     }
 
@@ -526,6 +545,7 @@ public final class SeatLayerPickerController: ObservableObject {
     func fail(_ error: SeatLayerError, owner: UUID? = nil) {
         guard acceptsRuntimeOwner(owner) else { return }
         lastError = error
+        forgetSuites()
         phase = .failed(error)
     }
 
@@ -563,6 +583,7 @@ public final class SeatLayerPickerController: ObservableObject {
         // picker stops reporting ready: a return to the foreground before the
         // reload must not send its refresh to the closed page.
         transport = nil
+        forgetSuites()
         phase = .loading
     }
 
@@ -585,6 +606,7 @@ public final class SeatLayerPickerController: ObservableObject {
         availabilityOutcome = nil
         holdLapse = nil
         generalAdmissionCandidate = nil
+        forgetSuites()
         mapFramed = false
         mapButtonsUp = false
         hapticPolicy = SeatLayerPickerHaptics.initialState

@@ -91,6 +91,9 @@ struct SeatLayerPickerSeatCardHead: View {
     let price: String?
     let palette: SeatLayerPickerPalette
     let strings: SeatLayerPickerStrings
+    /// What the page says in the place of a price, after the category:
+    /// "Price on request".
+    var priceWords: String?
 
     @State private var nameWidth: Double?
 
@@ -112,8 +115,8 @@ struct SeatLayerPickerSeatCardHead: View {
                     )
                     .foregroundColor(palette.text)
                     .fixedSize(horizontal: false, vertical: true)
-                if let categoryName, !categoryName.isEmpty {
-                    Text(categoryName)
+                if let secondLine {
+                    secondLine
                         .seatLayerPickerFont(
                             size: SeatLayerPickerSizeTokens.confirmMetaFontSize,
                             weight: .semibold
@@ -177,6 +180,16 @@ struct SeatLayerPickerSeatCardHead: View {
         }
     }
 
+    /// The category in the muted ink, and the words for a price in the card's.
+    private var secondLine: Text? {
+        let category = categoryName ?? ""
+        guard let priceWords, !priceWords.isEmpty else {
+            return category.isEmpty ? nil : Text(category)
+        }
+        let price = Text(priceWords).foregroundColor(palette.text)
+        return category.isEmpty ? price : Text(category + seatLayerPickerFactSeparator) + price
+    }
+
     /// Whether `text` stands on one line of the name's column.
     private func fits(_ text: String) -> Bool {
         guard let nameWidth else { return true }
@@ -195,7 +208,7 @@ struct SeatLayerPickerSeatCardHead: View {
             .seatIdentity,
             replacing: ["parts": place.parts.joined(separator: ", ")]
         )
-        return [seat, categoryName ?? "", price ?? ""]
+        return [seat, categoryName ?? "", priceWords ?? "", price ?? ""]
             .filter { !$0.isEmpty }
             .joined(separator: ", ")
     }

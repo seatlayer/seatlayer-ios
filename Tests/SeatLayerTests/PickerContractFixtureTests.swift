@@ -104,11 +104,11 @@ final class PickerContractFixtureTests: XCTestCase {
         XCTAssertEqual(Set(ids).count, ids.count)
     }
 
-    func testPublicConceptContractMatchesTheShippingTwentyEightPartEnum() throws {
+    func testPublicConceptContractMatchesTheShippingTwentyNinePartEnum() throws {
         let root = try json(at: "Contracts/picker-public-concepts.v1.json")
         let identifiers = root["builderParts"]?.arrayValue?.compactMap { $0["id"]?.stringValue }
         XCTAssertEqual(identifiers, SeatLayerPickerPart.allCases.map(\.rawValue))
-        XCTAssertEqual(identifiers?.count, 28)
+        XCTAssertEqual(identifiers?.count, 29)
         XCTAssertEqual(
             root["builderContext"]?.arrayValue?.compactMap(\.stringValue),
             [
@@ -132,14 +132,17 @@ final class PickerContractFixtureTests: XCTestCase {
         // The command and event tables are documentation of what the wrapper
         // sends and listens for; the handshake demands neither.
         let commands = strings(root["usedCommands"])
-        XCTAssertEqual(commands.count, 45)
+        XCTAssertEqual(commands.count, 46)
         XCTAssertTrue(commands.contains(seatLayerJoinLineCommand))
+        XCTAssertTrue(commands.contains(seatLayerRequestSuiteCommand))
         let events = strings(root["usedEvents"])
         XCTAssertTrue(events.contains("seat.retap"))
         XCTAssertTrue(events.contains(seatLayerLineEvent))
         XCTAssertTrue(events.contains(seatLayerNoticeEvent))
+        XCTAssertTrue(events.contains(seatLayerSuiteAskEvent))
         XCTAssertTrue(events.contains("selection.limit"))
         XCTAssertEqual(strings(root["optionalCapabilities"]), core.optionalCapabilities)
+        XCTAssertTrue(core.optionalCapabilities.contains(seatLayerSuiteAskCapability))
 
         let complete = SeatLayerBridgeProfile.picker()
         XCTAssertEqual(

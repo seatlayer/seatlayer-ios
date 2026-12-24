@@ -19,6 +19,7 @@ public enum SeatLayerPickerPart: String, CaseIterable, Sendable, Hashable {
     case confirmCard
     case generalAdmissionPrompt
     case tablePrompt
+    case suiteRequest
     case cartList
     case cartSheet
     case venue3D
@@ -100,7 +101,7 @@ public typealias SeatLayerPickerPartBuilder = @MainActor (
     SeatLayerPickerPartContext
 ) throws -> AnyView
 
-/// Optional replacements for the canonical 28 public picker parts.
+/// Optional replacements for the canonical 29 public picker parts.
 public struct SeatLayerPickerBuilders {
     public var header: SeatLayerPickerPartBuilder?
     public var legend: SeatLayerPickerPartBuilder?
@@ -116,6 +117,7 @@ public struct SeatLayerPickerBuilders {
     public var confirmCard: SeatLayerPickerPartBuilder?
     public var generalAdmissionPrompt: SeatLayerPickerPartBuilder?
     public var tablePrompt: SeatLayerPickerPartBuilder?
+    public var suiteRequest: SeatLayerPickerPartBuilder?
     public var cartList: SeatLayerPickerPartBuilder?
     public var cartSheet: SeatLayerPickerPartBuilder?
     public var venue3D: SeatLayerPickerPartBuilder?
@@ -146,6 +148,7 @@ public struct SeatLayerPickerBuilders {
         confirmCard: SeatLayerPickerPartBuilder? = nil,
         generalAdmissionPrompt: SeatLayerPickerPartBuilder? = nil,
         tablePrompt: SeatLayerPickerPartBuilder? = nil,
+        suiteRequest: SeatLayerPickerPartBuilder? = nil,
         cartList: SeatLayerPickerPartBuilder? = nil,
         cartSheet: SeatLayerPickerPartBuilder? = nil,
         venue3D: SeatLayerPickerPartBuilder? = nil,
@@ -175,6 +178,7 @@ public struct SeatLayerPickerBuilders {
         self.confirmCard = confirmCard
         self.generalAdmissionPrompt = generalAdmissionPrompt
         self.tablePrompt = tablePrompt
+        self.suiteRequest = suiteRequest
         self.cartList = cartList
         self.cartSheet = cartSheet
         self.venue3D = venue3D
@@ -207,6 +211,7 @@ public struct SeatLayerPickerBuilders {
         case .confirmCard: return confirmCard
         case .generalAdmissionPrompt: return generalAdmissionPrompt
         case .tablePrompt: return tablePrompt
+        case .suiteRequest: return suiteRequest
         case .cartList: return cartList
         case .cartSheet: return cartSheet
         case .venue3D: return venue3D
@@ -270,7 +275,7 @@ struct SeatLayerPickerPartHost<DefaultContent: View>: View {
 
     /// The parts that float on the map and draw a shadow of their own.
     private static var floating: Set<SeatLayerPickerPart> {
-        [.seatConfirmation, .confirmCard, .floorSelector, .floorStrip]
+        [.seatConfirmation, .confirmCard, .suiteRequest, .floorSelector, .floorStrip]
     }
 
     private func render(defaultContent: AnyView) -> AnyView {

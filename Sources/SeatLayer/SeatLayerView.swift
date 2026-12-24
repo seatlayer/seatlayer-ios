@@ -431,6 +431,9 @@ public final class SeatLayerView: UIView {
         case seatLayerNoticeEvent where bridgeProfile.isPicker:
             pickerController?.accept(notice: payload, owner: runtimeOwner)
 
+        case seatLayerSuiteAskEvent where bridgeProfile.isPicker:
+            pickerController?.accept(suiteAsk: payload, owner: runtimeOwner)
+
         case "selection.limit":
             if bridgeProfile.isPicker {
                 pickerController?.accept(selectionLimit: payload, owner: runtimeOwner)

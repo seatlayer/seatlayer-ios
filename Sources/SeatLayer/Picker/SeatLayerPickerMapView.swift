@@ -35,6 +35,7 @@ public final class SeatLayerPickerMapView: UIView {
         resolvedController.initialHoldId = options.initialHoldId?
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .nilIfEmpty
+        resolvedController.takesSuiteAsks = !options.readOnly
         self.controller = resolvedController
         let pageURL = configuration.resolvedPageURL
         let prewarmedHost = SeatLayerPickerPrewarmPool.shared.consume(pageURL: pageURL)

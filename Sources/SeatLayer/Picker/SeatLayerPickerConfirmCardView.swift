@@ -73,7 +73,8 @@ struct SeatLayerPickerCardSubject {
 ///
 /// A seat waiting to be ADDED outranks a retap: the buyer's most recent tap is
 /// the one they are waiting on an answer for. A seat nobody can take raises no
-/// card at all, and neither does a read-only picker.
+/// card at all, and neither does a read-only picker. The card of a suite sold on
+/// request stands in the same place, so while it is up no seat's card is.
 @MainActor
 func seatLayerPickerCardQuestion(
     presentation: SeatLayerPickerPresentationModel,
@@ -85,6 +86,7 @@ func seatLayerPickerCardQuestion(
     // card asks, so the card stands down for it. The 3D venue does not — the
     // buyer is still looking at a seat from outside it.
     guard controller.seatView?.hasContent != true else { return nil }
+    guard controller.suiteRequest == nil else { return nil }
     let candidate = presentation.candidateSeat
     let subject: SeatLayerPickerCardSubject?
     if let pending = presentation.pendingSeat {

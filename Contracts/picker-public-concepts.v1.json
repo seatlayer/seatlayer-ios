@@ -44,6 +44,7 @@
     { "id": "confirmCard", "iosDefault": "SeatLayerConfirmCard" },
     { "id": "generalAdmissionPrompt", "iosDefault": "SeatLayerPickerGeneralAdmissionPrompt" },
     { "id": "tablePrompt", "iosDefault": "SeatLayerPickerTablePrompt" },
+    { "id": "suiteRequest", "iosDefault": "SeatLayerSuiteRequestCard" },
     { "id": "cartList", "iosDefault": "SeatLayerPickerCartList" },
     { "id": "cartSheet", "iosDefault": "SeatLayerPickerCartSheet" },
     { "id": "venue3D", "iosDefault": "SeatLayerVenue3D" },

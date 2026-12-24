@@ -104,10 +104,10 @@ final class PickerProjectionTests: XCTestCase {
         )
     }
 
-    func testCanonicalBuilderMatrixHasExactlyTwentyEightUniqueParts() {
+    func testCanonicalBuilderMatrixHasExactlyTwentyNineUniqueParts() {
 #if canImport(SwiftUI) && canImport(UIKit)
-        XCTAssertEqual(SeatLayerPickerPart.allCases.count, 28)
-        XCTAssertEqual(Set(SeatLayerPickerPart.allCases.map { $0.rawValue }).count, 28)
+        XCTAssertEqual(SeatLayerPickerPart.allCases.count, 29)
+        XCTAssertEqual(Set(SeatLayerPickerPart.allCases.map { $0.rawValue }).count, 29)
 #endif
     }
 

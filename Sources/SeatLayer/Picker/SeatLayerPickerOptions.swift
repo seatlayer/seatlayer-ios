@@ -352,6 +352,15 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
     public var haptics: Bool
     public var languages: [String]
     public var pricing: SeatLayerPickerPricing?
+    /// Whether a buyer can ask the organizer for a whole suite that shows no
+    /// price.
+    ///
+    /// Left alone, the ready-made picker asks as long as its seat card is on,
+    /// and a layout of your own does not: set it to `true` and put a
+    /// `SeatLayerSuiteRequestCard` over the map, or draw
+    /// `SeatLayerPickerController.suiteRequest` yourself. With `false` a press
+    /// on such a suite does nothing. A picker with `readOnly` never asks.
+    public var suiteRequests: Bool?
 
     public init(
         layout: SeatLayerPickerLayoutMode = .adaptive,
@@ -376,7 +385,8 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
         announceHoldLapse: Bool = true,
         haptics: Bool = true,
         languages: [String] = [],
-        pricing: SeatLayerPickerPricing? = nil
+        pricing: SeatLayerPickerPricing? = nil,
+        suiteRequests: Bool? = nil
     ) {
         self.layout = layout
         self.chrome = chrome
@@ -401,6 +411,13 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
         self.haptics = haptics
         self.languages = languages
         self.pricing = pricing
+        self.suiteRequests = suiteRequests
+    }
+
+    /// Whether the page is told that this picker has the card of a suite sold
+    /// on request.
+    func asksForSuites(readyMadeLayout: Bool) -> Bool {
+        !readOnly && (suiteRequests ?? (readyMadeLayout && chrome.confirmCard))
     }
 
     var bridgeConfig: [String: JSONValue] {
@@ -423,6 +440,7 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
             config["languages"] = .array(normalizedLanguages.map(JSONValue.string))
         }
         if let pricing = pricing?.bridgeValue { config["pricing"] = pricing }
+        if asksForSuites(readyMadeLayout: false) { config["askForSuites"] = .bool(true) }
         return config
     }
 

@@ -83,6 +83,7 @@ struct SeatLayerBridgeProfile: Sendable, Equatable {
                 "first-view-v1",
                 "ticket-offer-v1",
                 "venue-3d-places-v1",
+                "suite-ask-v1",
             ],
             config: config
         )

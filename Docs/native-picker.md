@@ -202,6 +202,32 @@ the suite as one.
 The price of a suite is `SeatLayerPickerSuite.price`. Each cart line has only a
 part of it.
 
+## Suites on request
+
+On a page with `suite-ask-v1` an organizer can sell a suite on request. It is no
+question about the cart: a press on it selects nothing. The page lights the suite
+and hands the picker the words of a card and a form, the buyer fills the form in,
+and the organizer answers by email.
+
+- `SeatLayerPickerOptions.suiteRequests` says whether the page asks. Nil, the
+  default, asks in the ready-made layout with its seat card
+  (`SeatLayerPickerChromeOptions.confirmCard`) and in no other. Set it to true in
+  a layout of your own, and with your own `map` builder in the ready-made one. A
+  read-only picker never asks.
+- `controller.suiteRequest` (`SeatLayerPickerSuiteRequest`) is the suite that was
+  pressed, with every word ready to print, and its `form` the words and the limits
+  of the fields. It is nil again after a press on another place, on a new page,
+  and after `dismissSuiteRequest()`, which takes the light off the suite.
+- `controller.sendSuiteRequest(name:email:phone:message:)` sends what was typed.
+  The page checks it: `SeatLayerSuiteRequestAnswer` says that it was `sent`, or
+  what is wrong with the name and the email address. The card stays up until it
+  is dismissed. It throws when the page gives no answer.
+
+`SeatLayerSuiteRequestCard` draws the card and its form in a layout of your own,
+and nothing while there is no suite. Put it at the foot of the map. While the
+form is open the keyboard does not resize what is inside `SeatLayerPickerScope`,
+so the map does not fit itself anew behind the form.
+
 ## Ticket offers
 
 On a page with `ticket-offer-v1` an event can have an early bird or another
@@ -292,7 +318,7 @@ the single renderer instance. Builder execution is fail-safe: an absent or
 throwing builder renders `defaultContent` rather than a blank or partially
 owned buyer surface.
 
-The canonical 28 parts are:
+The canonical 29 parts are:
 
 | Part | Default component |
 | --- | --- |
@@ -310,6 +336,7 @@ The canonical 28 parts are:
 | `confirmCard` | `SeatLayerConfirmCard` |
 | `generalAdmissionPrompt` | `SeatLayerPickerGeneralAdmissionPrompt` |
 | `tablePrompt` | `SeatLayerPickerTablePrompt` |
+| `suiteRequest` | `SeatLayerSuiteRequestCard` |
 | `cartList` | `SeatLayerPickerCartList` |
 | `cartSheet` | `SeatLayerPickerCartSheet` |
 | `venue3D` | `SeatLayerVenue3D` |
@@ -379,11 +406,11 @@ and do nothing.
   it is local because runtime selection already contains it; cancelling sends
   one exact-label deselection. For a whole suite one answer is for all of its
   seats, and none of its lines is in the confirmed cart before it.
-- Back consumes exactly one native layer at a time: exclusive prompt, expanded
-  cart, pending confirmation, focused section, immersive venue, then host
-  close. Inside the runtime-owned immersive venue it resolves panorama →
-  target → 3D overview → map; the original pending decision remains unanswered
-  and returns after the map step.
+- Back consumes exactly one native layer at a time: exclusive prompt, the form
+  of a suite on request, its card, expanded cart, pending confirmation, focused
+  section, immersive venue, then host close. Inside the runtime-owned immersive
+  venue it resolves panorama → target → 3D overview → map; the original pending
+  decision remains unanswered and returns after the map step.
 
 ## Layout and accessibility
 
