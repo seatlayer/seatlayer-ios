@@ -119,7 +119,7 @@ final class PickerPartsTests: XCTestCase {
         let controller = SeatLayerPickerController(
             transport: transport,
             bundleInfo: BundleInfo([
-                "bundle": "1.7.9",
+                "bundle": "1.7.12",
                 "protocol": ["min": 2, "max": 2],
                 "capabilities": .array([]),
                 "commands": .array(["picker.continue"]),

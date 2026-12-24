@@ -149,7 +149,7 @@
       "k": "hello",
       "t": "sys.hello",
       "p": {
-        "bundle": "1.7.9",
+        "bundle": "1.7.12",
         "protocol": {
           "min": 2,
           "max": 2
@@ -177,7 +177,7 @@
         },
         "host": {
           "platform": "ios",
-          "sdk": "0.7.0"
+          "sdk": "0.8.0"
         },
         "surface": {
           "kind": "picker",
