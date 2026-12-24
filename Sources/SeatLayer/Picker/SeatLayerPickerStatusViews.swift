@@ -8,13 +8,14 @@ import SwiftUI
 /// own shape. The shells breathe slowly under a diagonal sweep, with a thin
 /// indeterminate strip along the top of the map. `strings.loading` is announced
 /// but never drawn.
+///
+/// Once the page shows the venue's own blocks, all of it gives way to them.
 public struct SeatLayerPickerLoadingView: View {
     @Environment(\.seatLayerPickerStyle) private var style
+    @Environment(\.seatLayerPickerVenueShown) private var venueShown
+    @Environment(\.seatLayerPickerLoadingFoot) private var foot
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var breathing = false
-    @State private var sweep = -1.0
-    @State private var strip = -1.0
     @State private var slow = false
 
     public init() {}
@@ -25,6 +26,89 @@ public struct SeatLayerPickerLoadingView: View {
             colorScheme: colorScheme,
             snapshot: nil
         )
+        ZStack {
+            // There is no map to press yet.
+            SeatLayerPickerTapGround()
+            switch SeatLayerPickerLoadingLook(venueShown: venueShown, slow: slow) {
+            case .silhouette(let slow):
+                SeatLayerPickerLoadingPicture(
+                    palette: palette,
+                    words: slow ? slowWords : nil
+                )
+                .transition(.opacity)
+            case .venue:
+                EmptyView()
+            case .slowWords:
+                slowPill(palette: palette)
+                    .transition(.opacity)
+            }
+        }
+        .animation(
+            seatLayerPickerAnimation(.exit, reduceMotion: reduceMotion, curve: .easeExit),
+            value: venueShown
+        )
+        .task {
+            try? await Task.sleep(nanoseconds: UInt64(seatLayerPickerSlowOpeningSeconds * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            withAnimation(seatLayerPickerAnimation(.crossfade, reduceMotion: reduceMotion)) { slow = true }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(style.strings.text(slow ? .loadingTakingLonger : .loading))
+        .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityIdentifier("seatlayer-loading")
+    }
+
+    private var slowWords: String { style.strings.text(.loadingTakingLonger) }
+
+    /// The words on a ground of their own: under them is the page now.
+    private func slowPill(palette: SeatLayerPickerPalette) -> some View {
+        VStack {
+            Spacer(minLength: 0)
+            Text(slowWords)
+                .seatLayerPickerFont(size: 13)
+                .foregroundColor(palette.text)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(palette.surface)
+                .clipShape(RoundedRectangle(cornerRadius: slowPillCorner))
+                .overlay {
+                    RoundedRectangle(cornerRadius: slowPillCorner)
+                        .stroke(palette.divider, lineWidth: 1)
+                }
+                .frame(maxWidth: slowPillWidth)
+                .padding(.horizontal, 16)
+                .padding(.bottom, foot + 24)
+        }
+    }
+
+    // Round ends up to two lines. Large text takes more, and its corners stay
+    // inside the shape.
+    private let slowPillCorner = 24.0
+    private let slowPillWidth = 312.0
+}
+
+/// Takes every tap over the page, also where nothing is drawn over it. A clear
+/// colour of SwiftUI does not: the tap goes to the page's own view under it.
+private struct SeatLayerPickerTapGround: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView { UIView() }
+
+    func updateUIView(_ uiView: UIView, context: Context) {}
+}
+
+/// The silhouette with its motion, on the picker's own ground.
+///
+/// A view of its own, so its running motion ends with it.
+private struct SeatLayerPickerLoadingPicture: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var breathing = false
+    @State private var sweep = -1.0
+    @State private var strip = -1.0
+    let palette: SeatLayerPickerPalette
+    /// What a slow opening says, once it is due.
+    let words: String?
+
+    var body: some View {
         ZStack {
             palette.background
             GeometryReader { geometry in
@@ -49,10 +133,10 @@ public struct SeatLayerPickerLoadingView: View {
                 .frame(width: geometry.size.width, height: geometry.size.height)
             }
             VStack {
-                progressStrip(palette: palette)
+                progressStrip
                 Spacer(minLength: 0)
-                if slow {
-                    Text(style.strings.text(.loadingTakingLonger))
+                if let words {
+                    Text(words)
                         .seatLayerPickerFont(size: 13)
                         .foregroundColor(palette.mutedText)
                         .multilineTextAlignment(.center)
@@ -63,15 +147,6 @@ public struct SeatLayerPickerLoadingView: View {
             }
         }
         .onAppear(perform: start)
-        .task {
-            try? await Task.sleep(nanoseconds: UInt64(seatLayerPickerSlowOpeningSeconds * 1_000_000_000))
-            guard !Task.isCancelled else { return }
-            withAnimation(seatLayerPickerAnimation(.crossfade, reduceMotion: reduceMotion)) { slow = true }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(style.strings.text(slow ? .loadingTakingLonger : .loading))
-        .accessibilityAddTraits(.updatesFrequently)
-        .accessibilityIdentifier("seatlayer-loading")
     }
 
     @ViewBuilder
@@ -87,8 +162,7 @@ public struct SeatLayerPickerLoadingView: View {
         .allowsHitTesting(false)
     }
 
-    @ViewBuilder
-    private func progressStrip(palette: SeatLayerPickerPalette) -> some View {
+    private var progressStrip: some View {
         GeometryReader { geometry in
             Rectangle()
                 .fill(palette.accent)

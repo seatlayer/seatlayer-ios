@@ -156,6 +156,9 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
     let bottomChromeHeight: Double
     let viewportInsets: SeatLayerPickerViewportInsets
     let viewportInsetKey: String
+    /// What `viewportInsets` will say once the map is there, for the blocks the
+    /// page draws before it.
+    let venueInsets: SeatLayerPickerVenueInsets
     let bottomOverlayControlInset: Double
     let decisionVisible: Bool
     let decisionTruthTopReserve: Double
@@ -335,6 +338,25 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         viewportInsetKey = "\(snapshot?.sessionId ?? "-")"
             + ":\(Int(insets.top)):\(Int(insets.right))"
             + ":\(Int(insets.bottom)):\(Int(insets.left))"
+
+        // Whether the event has prices, and a 3D view, is only known with the
+        // first snapshot, and the blocks are there before it. The page picks
+        // the insets of the venue it has.
+        let railBand = SeatLayerPickerReadyMetrics.topRailHeight(railScale: context.railScale)
+        func expected(top: Double) -> SeatLayerPickerViewportInsets {
+            SeatLayerPickerViewportInsets(
+                top: top,
+                right: insets.right,
+                bottom: insets.bottom,
+                left: insets.left
+            )
+        }
+        venueInsets = SeatLayerPickerVenueInsets(
+            onMap: expected(top: chrome.priceLegend && !usesWideLayout ? railBand : 0),
+            with3D: chrome.mapControls && chrome.map3D && options.enable3D
+                ? expected(top: railBand)
+                : nil
+        )
 
         // Only the seat's own view takes the card off the screen: it answers the
         // same question. In the 3D venue the buyer still looks at the seat from

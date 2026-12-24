@@ -19,6 +19,8 @@ public final class SeatLayerPickerMapView: UIView {
     private let loader: SeatLayerSurfaceLoader
     private let reader: SeatLayerPickerMapReader
     private var spokenAsOne: SeatLayerPickerMapWords?
+    /// What the page is asked to show before its map.
+    private(set) var venueSketch: SeatLayerPickerVenueSketch?
     /// Whether the app is in front. Read when the system ends the page.
     var applicationIsActive: () -> Bool {
         get { loader.applicationIsActive }
@@ -90,6 +92,15 @@ public final class SeatLayerPickerMapView: UIView {
         guard isAccessibilityElement != (words != nil) else { return }
         isAccessibilityElement = words != nil
         UIAccessibility.post(notification: .layoutChanged, argument: nil)
+    }
+
+    /// Asks for the venue on the page while the map is built. An open page has
+    /// read what it was asked and is never loaded again for a new colour: this
+    /// is then for the page that takes its place.
+    func showVenue(_ sketch: SeatLayerPickerVenueSketch?) {
+        guard sketch != venueSketch else { return }
+        venueSketch = sketch
+        chartView.setVenueSketch(sketch)
     }
 
     /// The system ended the page after it was ready, mostly to free memory.

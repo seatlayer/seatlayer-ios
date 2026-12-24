@@ -64,6 +64,12 @@ public final class SeatLayerPickerController: ObservableObject {
     /// loading twice. Presentation only: nothing waits on it, and the picker
     /// is fully ready and callable while it is still false.
     @Published public internal(set) var mapFramed = false
+    /// Whether the venue's own blocks stand on the page while it builds the map.
+    ///
+    /// Only where `SeatLayerPickerMap(showVenueWhileLoading:)` asks for them, and
+    /// on a page with `venue-sketch-v1`. Take the cover off your own loading
+    /// picture then; `SeatLayerPickerLoadingView` gives way by itself.
+    @Published public internal(set) var venueShown = false
 
     /// Non-replaying stream of advertised runtime chart-load attempts.
     public var chartLoads: AnyPublisher<SeatLayerChartLoad, Never> {
@@ -381,6 +387,7 @@ public final class SeatLayerPickerController: ObservableObject {
         generalAdmissionCandidate = nil
         forgetSuites()
         mapFramed = false
+        venueShown = false
         hapticPolicy = SeatLayerPickerHaptics.initialState
         chartLoadStartedAtMs = startedAtMilliseconds ?? Self.monotonicMilliseconds()
         chartLoadTapToReadyMs = nil
@@ -459,6 +466,12 @@ public final class SeatLayerPickerController: ObservableObject {
         publishSelectionValidity(candidate.selectionValidity)
         if candidate.hold.active { holdLapse = nil }
         applyHaptics(for: SeatLayerPickerHapticSnapshot(candidate))
+    }
+
+    /// The page has drawn the venue's blocks and is still building the map.
+    func acceptVenueShown(owner: UUID? = nil) {
+        guard acceptsRuntimeOwner(owner) else { return }
+        venueShown = true
     }
 
     func accept(seatView value: JSONValue?, owner: UUID? = nil) {
@@ -584,6 +597,7 @@ public final class SeatLayerPickerController: ObservableObject {
         // reload must not send its refresh to the closed page.
         transport = nil
         forgetSuites()
+        venueShown = false
         phase = .loading
     }
 
@@ -608,6 +622,7 @@ public final class SeatLayerPickerController: ObservableObject {
         generalAdmissionCandidate = nil
         forgetSuites()
         mapFramed = false
+        venueShown = false
         mapButtonsUp = false
         hapticPolicy = SeatLayerPickerHaptics.initialState
         lastPublishedSelectionValidity = nil

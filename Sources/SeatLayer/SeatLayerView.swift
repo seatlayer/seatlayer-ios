@@ -434,6 +434,9 @@ public final class SeatLayerView: UIView {
         case seatLayerSuiteAskEvent where bridgeProfile.isPicker:
             pickerController?.accept(suiteAsk: payload, owner: runtimeOwner)
 
+        case seatLayerVenueShownEvent where bridgeProfile.isPicker:
+            pickerController?.acceptVenueShown(owner: runtimeOwner)
+
         case "selection.limit":
             if bridgeProfile.isPicker {
                 pickerController?.accept(selectionLimit: payload, owner: runtimeOwner)
@@ -829,6 +832,12 @@ public final class SeatLayerView: UIView {
     /// A null leaves the configuration's value out.
     func setProfileConfig(_ values: [String: JSONValue]) {
         bridgeProfile = bridgeProfile.settingConfig(values)
+    }
+
+    /// What the next page is asked to show before its map. A page reads it once,
+    /// when it starts.
+    func setVenueSketch(_ sketch: SeatLayerPickerVenueSketch?) {
+        bridgeProfile = bridgeProfile.asking(for: sketch)
     }
 }
 
