@@ -87,6 +87,10 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     case allPrices
     /// Ticket prices
     case ticketPrices
+    /// Seat categories
+    case seatCategories
+    /// Free
+    case free
     /// Ticket type
     case ticketType
     /// Premium seat
@@ -745,6 +749,8 @@ public enum SeatLayerPickerStringTokens {
         .anyVenueZone: "Any venue zone",
         .allPrices: "All prices",
         .ticketPrices: "Ticket prices",
+        .seatCategories: "Seat categories",
+        .free: "Free",
         .ticketType: "Ticket type",
         .premiumSeat: "Premium seat",
         .notAvailable: "Not available",

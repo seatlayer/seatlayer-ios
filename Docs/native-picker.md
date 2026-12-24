@@ -228,6 +228,26 @@ and nothing while there is no suite. Put it at the foot of the map. While the
 form is open the keyboard does not resize what is inside `SeatLayerPickerScope`,
 so the map does not fit itself anew behind the form.
 
+## What a category costs
+
+On a page with `category-prices-v1` the prices of a category are those of the
+places a buyer can take now: seats with a price of their own, every ticket type,
+private channels and whole suites.
+
+- `SeatLayerPickerCategory.priceMin` and `priceMax` are the lowest and the highest
+  of them. An older page gives the category's own price, or those of its ticket
+  types.
+- `hasPrice` tells a category at 0, which is free, from one without a price.
+- `wholeSuites` (`SeatLayerCategorySuites`) is there where the two prices are not
+  the whole answer. With `beside`, single seats sell too, and the suites are a line
+  of their own with its `label`. Without it, its prices stand in the place of the
+  category's. While buyers ask for all of them both prices are nil, and `priceText`
+  says "On request".
+
+The ready-made picker prints both ends in the list beside the map and the lowest
+on a chip. An amount of 0 reads `SeatLayerPickerStringKey.free`, unless
+`SeatLayerPickerPricing.formatter` writes amounts.
+
 ## Ticket offers
 
 On a page with `ticket-offer-v1` an event can have an early bird or another

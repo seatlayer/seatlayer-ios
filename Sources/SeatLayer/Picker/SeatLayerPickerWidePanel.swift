@@ -65,7 +65,10 @@ struct SeatLayerPickerWidePanel: View {
                 .padding(.top, SeatLayerPickerSizeTokens.widePanelPadX)
         }
         if pricesVisible {
-            SeatLayerPickerPanelHeading(style.strings.text(.ticketPrices), palette: palette)
+            SeatLayerPickerPanelHeading(
+                style.strings.text(SeatLayerPickerPanelModel.pricesHeading(controller.snapshot)),
+                palette: palette
+            )
             // An app's own legend stands in the list's place.
             SeatLayerPickerPartHost(.legend) { SeatLayerPickerPriceList() }
         }

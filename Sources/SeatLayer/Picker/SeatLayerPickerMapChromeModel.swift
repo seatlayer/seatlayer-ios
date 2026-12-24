@@ -181,7 +181,10 @@ public func seatLayerPickerWarnPillGround(
 // MARK: - Price rail
 
 /// One drawn member of the price rail.
-public struct SeatLayerPickerLegendChip: Sendable, Equatable {
+public struct SeatLayerPickerLegendChip: Sendable, Equatable, Identifiable {
+    /// Tells the chips apart: a category that sells single seats and whole
+    /// suites has a chip for each, with the same `categoryKey`.
+    public let id: String
     /// The category key, or nil for `All prices`.
     public let categoryKey: String?
     /// What the chip prints.
@@ -216,11 +219,16 @@ public enum SeatLayerPickerLegendModel {
         soldOutSuffix: String,
         countsSeats: Bool = false
     ) -> [SeatLayerPickerLegendChip] {
-        let categories = snapshot?.categories.filter { !$0.notForSale } ?? []
-        guard !categories.isEmpty else { return [] }
+        let lines = SeatLayerPickerPriceLines.lines(
+            snapshot: snapshot,
+            countsSeats: countsSeats,
+            amount: amount
+        )
+        guard !lines.isEmpty else { return [] }
         let filter = snapshot?.map.categoryFilter ?? []
         var chips: [SeatLayerPickerLegendChip] = [
             SeatLayerPickerLegendChip(
+                id: "all-prices",
                 categoryKey: nil,
                 label: allPricesLabel,
                 accessibilityLabel: allPricesLabel,
@@ -230,28 +238,18 @@ public enum SeatLayerPickerLegendModel {
                 previousPrice: nil
             ),
         ]
-        for category in categories {
-            let printed = amountText(category, amount: amount)
-            // A zero is believed only from a runtime that says it counts:
-            // without `category-availability-v1` an absent or zero figure
-            // means "not known yet", and striking a price the buyer can still
-            // book would lie.
-            let soldOut = countsSeats && isSoldOut(category)
-            let spoken = [
-                printed.map { "\(category.label) — \($0)" } ?? category.label,
-                category.onOffer?.name ?? "",
-                soldOut ? soldOutSuffix : "",
-            ].filter { !$0.isEmpty }.joined(separator: ", ")
-            let before = printed == nil || soldOut ? nil : category.onOffer?.previousPrice
+        for line in lines {
+            let printed = line.floor
             chips.append(SeatLayerPickerLegendChip(
-                categoryKey: category.key,
-                label: printed.map { compact ? $0 : "\(category.label) · \($0)" }
-                    ?? category.label,
-                accessibilityLabel: spoken,
-                colorHex: category.color,
-                selected: filter.contains(category.key),
-                soldOut: soldOut,
-                previousPrice: before.map { amount($0) }
+                id: line.id,
+                categoryKey: line.categoryKey,
+                label: printed.map { compact ? $0 : "\(line.label) · \($0)" }
+                    ?? line.label,
+                accessibilityLabel: line.spoken(printed, soldOutWord: soldOutSuffix),
+                colorHex: line.colorHex,
+                selected: filter.contains(line.categoryKey),
+                soldOut: line.soldOut,
+                previousPrice: line.soldOut ? nil : line.previousPrice
             ))
         }
         return chips
@@ -263,14 +261,18 @@ public enum SeatLayerPickerLegendModel {
 
     /// A single price prints itself, an equal minimum and maximum print once,
     /// and a spread prints `{min}+`. A category with no configured price has
-    /// no amount at all and wears its name instead.
+    /// no amount at all and wears its name instead. One that sells whole
+    /// suites only has their price, or the page's words for it.
     public static func amountText(
         _ category: SeatLayerPickerCategory,
         amount: (Double) -> String
     ) -> String? {
-        guard category.priceMin > 0 || category.priceMax > 0 else { return nil }
-        if category.priceMin == category.priceMax { return amount(category.priceMin) }
-        return "\(amount(category.priceMin))+"
+        SeatLayerPickerPriceLines.lines(
+            of: category,
+            namesOnly: false,
+            countsSeats: false,
+            amount: amount
+        ).first?.floor
     }
 
     /// Sold out only on positive evidence: the live `free` count is zero.
