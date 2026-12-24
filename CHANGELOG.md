@@ -66,6 +66,8 @@
 
 **Fixed**
 
+- A long price in large text goes under its name in the price list beside the
+  map. It pushed the name off the row.
 - **`onChartLoad` has its `hostMs`.** It was nil, with `bootMs`, `documentMs`
   and `handshakeMs`, when the page measured a fraction, for example 804.9. They
   are rounded.

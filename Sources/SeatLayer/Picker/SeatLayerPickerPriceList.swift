@@ -117,54 +117,7 @@ public struct SeatLayerPickerPriceList: View {
                 )
             }
         } label: {
-            HStack(spacing: SeatLayerPickerSizeTokens.widePriceDotGap) {
-                Circle()
-                    .fill(price.soldOut
-                        ? palette.mutedText
-                        : Color(uiColor: UIColor(slHex: price.colorHex) ?? .systemIndigo))
-                    .frame(
-                        width: SeatLayerPickerSizeTokens.widePriceDotSize,
-                        height: SeatLayerPickerSizeTokens.widePriceDotSize
-                    )
-                    .opacity(price.soldOut ? SeatLayerPickerOpacityTokens.legendSoldOut : 1)
-                HStack(spacing: 5) {
-                    Text(price.name)
-                        .seatLayerPickerFont(
-                            size: SeatLayerPickerSizeTokens.widePriceFontSize,
-                            weight: .semibold
-                        )
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    if let offer = price.offer, offer.name != nil {
-                        SeatLayerPickerOfferMark(
-                            earlyBird: offer.earlyBird,
-                            ink: palette.accentInk(on: price.selected ? ground : palette.surface),
-                            palette: palette
-                        )
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if let previous = price.previousAmount {
-                    Text(previous)
-                        .strikethrough(true, color: palette.mutedText)
-                        .seatLayerPickerFont(size: 11)
-                        .foregroundColor(palette.mutedText)
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-                if let amount = price.amount {
-                    Text(amount)
-                        .strikethrough(price.soldOut, color: ink)
-                        .seatLayerPickerFont(
-                            size: SeatLayerPickerSizeTokens.widePriceFontSize,
-                            weight: .heavy
-                        )
-                        .monospacedDigit()
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-            }
+            nameAndAmount(price, ink: ink, ground: ground, palette: palette)
             .foregroundColor(ink)
             .padding(.horizontal, SeatLayerPickerSizeTokens.widePriceRowPadX)
             .frame(maxWidth: .infinity, minHeight: rowHeight)
@@ -176,6 +129,111 @@ public struct SeatLayerPickerPriceList: View {
         .disabled(!controller.isReady)
         .accessibilityLabel(price.accessibilityLabel)
         .accessibilityAddTraits(price.selected ? .isSelected : [])
+    }
+
+    /// The name, and its price at the end of the same line. Where a long price
+    /// in large text leaves the name too little of the line, the price goes
+    /// under it: a price says nothing without its name.
+    @ViewBuilder
+    private func nameAndAmount(
+        _ price: SeatLayerPickerPriceRow,
+        ink: Color,
+        ground: Color,
+        palette: SeatLayerPickerPalette
+    ) -> some View {
+        let line = HStack(spacing: SeatLayerPickerSizeTokens.widePriceDotGap) {
+            name(price, ground: ground, palette: palette)
+                .frame(
+                    minWidth: 0,
+                    idealWidth: nameLeastWidth,
+                    maxWidth: .infinity,
+                    alignment: .leading
+                )
+            amount(price, ink: ink, palette: palette)
+                .fixedSize()
+        }
+        if #available(iOS 16.0, *), price.amount != nil {
+            ViewThatFits(in: .horizontal) {
+                line
+                VStack(spacing: 0) {
+                    name(price, ground: ground, palette: palette)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    amount(price, ink: ink, palette: palette)
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+        } else {
+            line
+        }
+    }
+
+    /// 40 per cent of the panel's row.
+    private var nameLeastWidth: CGFloat {
+        0.4 * CGFloat(
+            SeatLayerPickerSizeTokens.widePanelWidth - 2 * SeatLayerPickerSizeTokens.widePanelPadX
+        )
+    }
+
+    private func name(
+        _ price: SeatLayerPickerPriceRow,
+        ground: Color,
+        palette: SeatLayerPickerPalette
+    ) -> some View {
+        HStack(spacing: SeatLayerPickerSizeTokens.widePriceDotGap) {
+            Circle()
+                .fill(price.soldOut
+                    ? palette.mutedText
+                    : Color(uiColor: UIColor(slHex: price.colorHex) ?? .systemIndigo))
+                .frame(
+                    width: SeatLayerPickerSizeTokens.widePriceDotSize,
+                    height: SeatLayerPickerSizeTokens.widePriceDotSize
+                )
+                .opacity(price.soldOut ? SeatLayerPickerOpacityTokens.legendSoldOut : 1)
+            HStack(spacing: 5) {
+                Text(price.name)
+                    .seatLayerPickerFont(
+                        size: SeatLayerPickerSizeTokens.widePriceFontSize,
+                        weight: .semibold
+                    )
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                if let offer = price.offer, offer.name != nil {
+                    SeatLayerPickerOfferMark(
+                        earlyBird: offer.earlyBird,
+                        ink: palette.accentInk(on: price.selected ? ground : palette.surface),
+                        palette: palette
+                    )
+                }
+            }
+        }
+    }
+
+    private func amount(
+        _ price: SeatLayerPickerPriceRow,
+        ink: Color,
+        palette: SeatLayerPickerPalette
+    ) -> some View {
+        HStack(spacing: SeatLayerPickerSizeTokens.widePriceDotGap) {
+            if let previous = price.previousAmount {
+                Text(previous)
+                    .strikethrough(true, color: palette.mutedText)
+                    .seatLayerPickerFont(size: 11)
+                    .foregroundColor(palette.mutedText)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            if let amount = price.amount {
+                Text(amount)
+                    .strikethrough(price.soldOut, color: ink)
+                    .seatLayerPickerFont(
+                        size: SeatLayerPickerSizeTokens.widePriceFontSize,
+                        weight: .heavy
+                    )
+                    .monospacedDigit()
+            }
+        }
     }
 }
 
