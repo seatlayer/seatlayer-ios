@@ -21,19 +21,26 @@ public struct SeatLayerPickerTicketTierChoices: View {
     private let enabled: Bool
     /// Whether this is the phone card's tighter form.
     private let compact: Bool
+    private let offers: [String: SeatLayerPriceOffer]
     @Binding private var selection: String?
 
+    /// - Parameter offers: the ticket offer that sets a type's price, by the
+    ///   type's id. A seat's own types do not carry theirs:
+    ///   `SeatLayerPickerSnapshot.priceOffer(of:tierId:)` finds it. For a type
+    ///   that is not in it, its own `onOffer` is used.
     public init(
         tiers: [CategoryTier],
         fallbackCurrency: String,
         selection: Binding<String?>,
         enabled: Bool = true,
-        compact: Bool = false
+        compact: Bool = false,
+        offers: [String: SeatLayerPriceOffer] = [:]
     ) {
         self.tiers = tiers
         self.fallbackCurrency = fallbackCurrency
         self.enabled = enabled
         self.compact = compact
+        self.offers = offers
         _selection = selection
     }
 
@@ -130,6 +137,7 @@ public struct SeatLayerPickerTicketTierChoices: View {
                     .seatLayerPickerFont(size: 12.5, weight: .heavy)
                     .foregroundColor(palette.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                offerBadge(tier, selected: selected, palette: palette)
                 if let guidance {
                     Text(guidance)
                         .seatLayerPickerFont(size: 10.5)
@@ -147,6 +155,7 @@ public struct SeatLayerPickerTicketTierChoices: View {
                     Text(tier.name)
                         .seatLayerPickerFont(size: 12.5, weight: .heavy)
                         .foregroundColor(palette.text)
+                    offerBadge(tier, selected: selected, palette: palette)
                     if let guidance {
                         Text(guidance)
                             .seatLayerPickerFont(size: 10.5)
@@ -160,6 +169,27 @@ public struct SeatLayerPickerTicketTierChoices: View {
                 Spacer(minLength: 9)
                 if let quote { tierPrice(quote, palette: palette) }
             }
+        }
+    }
+
+    private func priceOffer(of tier: CategoryTier) -> SeatLayerPriceOffer? {
+        offers[tier.id] ?? tier.onOffer
+    }
+
+    /// Which offer the type's price is, under its name.
+    @ViewBuilder
+    private func offerBadge(
+        _ tier: CategoryTier,
+        selected: Bool,
+        palette: SeatLayerPickerPalette
+    ) -> some View {
+        if let offer = priceOffer(of: tier), let name = offer.name {
+            SeatLayerPickerOfferBadge(
+                name: name,
+                earlyBird: offer.earlyBird,
+                ink: palette.accentInk(on: rowGround(selected: selected, palette: palette)),
+                palette: palette
+            )
         }
     }
 
@@ -192,6 +222,7 @@ public struct SeatLayerPickerTicketTierChoices: View {
         )
         return [
             tier.name,
+            priceOffer(of: tier)?.name,
             quote.map {
                 seatLayerPickerMoney(
                     $0.amount,

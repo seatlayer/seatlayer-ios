@@ -80,6 +80,8 @@ struct SeatLayerBridgeProfile: Sendable, Equatable {
                 "category-availability-v1",
                 "waiting-line-v1",
                 "whole-suites-v1",
+                "first-view-v1",
+                "ticket-offer-v1",
             ],
             config: config
         )

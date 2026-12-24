@@ -414,12 +414,24 @@ struct SeatLayerPickerConfirmationCard: View {
             fallbackCurrency: seat.currency ?? controller.snapshot?.currency ?? "USD",
             selection: tierSelection,
             enabled: !busy,
-            compact: true
+            compact: true,
+            offers: tierOffers
         )
         .accessibilityElement(children: .contain)
         .accessibilityLabel(style.strings.text(.ticketType))
         .padding(.horizontal, 10)
         .padding(.top, tierTop)
+    }
+
+    /// The seat's own ticket types do not say which of them an offer sets; the
+    /// event's categories do.
+    private var tierOffers: [String: SeatLayerPriceOffer] {
+        guard let snapshot = controller.snapshot else { return [:] }
+        var offers: [String: SeatLayerPriceOffer] = [:]
+        for tier in tiers {
+            offers[tier.id] = snapshot.priceOffer(of: seat.categoryKey, tierId: tier.id)
+        }
+        return offers
     }
 
     /// The head and the photograph carry their own air; the last note does not.

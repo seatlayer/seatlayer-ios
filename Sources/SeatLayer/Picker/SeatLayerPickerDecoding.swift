@@ -86,6 +86,7 @@ func decodeSeatLayerPickerSnapshot(_ value: JSONValue?) -> SeatLayerPickerSnapsh
         accessReason: access?["reason"]?.stringValue,
         line: decodeSeatLayerPickerLine(root["line"]),
         suites: suites,
+        offer: decodeSeatLayerTicketOffer(root["offer"]),
         capabilities: enabledCapabilities(root["features"]),
         raw: raw
     )
@@ -203,7 +204,8 @@ private func decodeCategory(_ value: JSONValue) -> SeatLayerPickerCategory? {
         availabilityReported: reportedAvailability.map { $0 >= 0 } ?? false,
         notForSale: item["notForSale"]?.boolValue ?? false,
         tiers: tiers,
-        free: exactInteger(item["free"]).map { max(0, $0) }
+        free: exactInteger(item["free"]).map { max(0, $0) },
+        onOffer: decodeSeatLayerPriceOffer(item["onOffer"])
     )
 }
 

@@ -356,6 +356,9 @@ public struct CategoryTier: Codable, Sendable, Equatable {
     public var restriction: String?
     /// Runtime-authored guidance shown beside the tier choice.
     public var buyerMessage: String?
+    /// The ticket offer that sets `price`, or nil. Known on the types of a
+    /// `SeatLayerPickerCategory`; a selected seat's own types never have it.
+    public var onOffer: SeatLayerPriceOffer?
 
     public init(
         id: String,
@@ -363,7 +366,8 @@ public struct CategoryTier: Codable, Sendable, Equatable {
         price: Double,
         currency: String? = nil,
         restriction: String? = nil,
-        buyerMessage: String? = nil
+        buyerMessage: String? = nil,
+        onOffer: SeatLayerPriceOffer? = nil
     ) {
         self.id = id
         self.name = name
@@ -371,6 +375,7 @@ public struct CategoryTier: Codable, Sendable, Equatable {
         self.currency = currency
         self.restriction = restriction
         self.buyerMessage = buyerMessage
+        self.onOffer = onOffer
     }
 }
 

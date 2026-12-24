@@ -124,14 +124,32 @@ public struct SeatLayerPickerPriceList: View {
                         height: SeatLayerPickerSizeTokens.widePriceDotSize
                     )
                     .opacity(price.soldOut ? SeatLayerPickerOpacityTokens.legendSoldOut : 1)
-                Text(price.name)
-                    .seatLayerPickerFont(
-                        size: SeatLayerPickerSizeTokens.widePriceFontSize,
-                        weight: .semibold
-                    )
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 5) {
+                    Text(price.name)
+                        .seatLayerPickerFont(
+                            size: SeatLayerPickerSizeTokens.widePriceFontSize,
+                            weight: .semibold
+                        )
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    if let offer = price.offer, offer.name != nil {
+                        SeatLayerPickerOfferMark(
+                            earlyBird: offer.earlyBird,
+                            ink: palette.accentInk(on: price.selected ? ground : palette.surface),
+                            palette: palette
+                        )
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let previous = price.previousAmount {
+                    Text(previous)
+                        .strikethrough(true, color: palette.mutedText)
+                        .seatLayerPickerFont(size: 11)
+                        .foregroundColor(palette.mutedText)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize()
+                }
                 if let amount = price.amount {
                     Text(amount)
                         .strikethrough(price.soldOut, color: ink)
@@ -163,8 +181,8 @@ private struct SeatLayerPickerPanelScrollsKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// Whether the side panel scrolls as one list, so that the lists in it do
-    /// not scroll on their own.
+    /// Whether the side panel, or the phone's sheet, scrolls as one list, so
+    /// that the lists in it do not scroll on their own.
     var seatLayerPickerPanelScrolls: Bool {
         get { self[SeatLayerPickerPanelScrollsKey.self] }
         set { self[SeatLayerPickerPanelScrollsKey.self] = newValue }

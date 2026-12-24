@@ -33,6 +33,10 @@ public enum SeatLayerPickerLightColorTokens {
     public static let premium = "#E8C15A"
     /// `#6C5E3F`
     public static let premiumText = "#6C5E3F"
+    /// `#F8B302`
+    public static let offerGold = "#F8B302"
+    /// `#FD6D00`
+    public static let offerGoldDeep = "#FD6D00"
     /// `#5B4B8A`
     public static let accent = "#5B4B8A"
     /// `#FFFFFF`
@@ -66,6 +70,8 @@ public enum SeatLayerPickerLightColorTokens {
         "connectionBack": connectionBack,
         "premium": premium,
         "premiumText": premiumText,
+        "offerGold": offerGold,
+        "offerGoldDeep": offerGoldDeep,
         "accent": accent,
         "onAccent": onAccent,
         "mapBackground": mapBackground,
@@ -104,6 +110,10 @@ public enum SeatLayerPickerDarkColorTokens {
     public static let premium = "#E8C15A"
     /// `#DCCBA5`
     public static let premiumText = "#DCCBA5"
+    /// `#F8B302`
+    public static let offerGold = "#F8B302"
+    /// `#FD6D00`
+    public static let offerGoldDeep = "#FD6D00"
     /// `#9B8AFB`
     public static let accent = "#9B8AFB"
     /// `#110D20`
@@ -151,6 +161,8 @@ public enum SeatLayerPickerDarkColorTokens {
         "connectionBack": connectionBack,
         "premium": premium,
         "premiumText": premiumText,
+        "offerGold": offerGold,
+        "offerGoldDeep": offerGoldDeep,
         "accent": accent,
         "onAccent": onAccent,
         "mapBackground": mapBackground,

@@ -161,6 +161,22 @@ final class PickerProjectionTests: XCTestCase {
         )
     }
 
+    func testBridgeOptionsSayWhatThePickerOpensOnUnless3DIsOff() {
+        XCTAssertEqual(SeatLayerPickerOptions().bridgeConfig["initialBuyerView"], "chart")
+        XCTAssertEqual(
+            SeatLayerPickerOptions(initialBuyerView: .map).bridgeConfig["initialBuyerView"],
+            "map"
+        )
+        XCTAssertEqual(
+            SeatLayerPickerOptions(initialBuyerView: .venue3D).bridgeConfig["initialBuyerView"],
+            "venue3d"
+        )
+        XCTAssertNil(
+            SeatLayerPickerOptions(enable3D: false, initialBuyerView: .venue3D)
+                .bridgeConfig["initialBuyerView"]
+        )
+    }
+
     func testBridgeOptionsNormalizeHoldAndLanguagesWithoutChangingPublicIntent() {
         let options = SeatLayerPickerOptions(
             holdTtlMs: 60_000,

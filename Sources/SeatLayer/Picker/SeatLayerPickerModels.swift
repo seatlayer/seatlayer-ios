@@ -54,6 +54,9 @@ public struct SeatLayerPickerCategory: Sendable, Equatable {
     /// `category-availability-v1`. Unlike `available`, which reads zero
     /// before counts arrive, nil here means unknown and a zero means sold out.
     public let free: Int?
+    /// The ticket offer that sets this price, or one of its ticket types'
+    /// prices; nil without one.
+    public let onOffer: SeatLayerPriceOffer?
 
     init(
         key: String,
@@ -65,7 +68,8 @@ public struct SeatLayerPickerCategory: Sendable, Equatable {
         availabilityReported: Bool = true,
         notForSale: Bool,
         tiers: [CategoryTier],
-        free: Int? = nil
+        free: Int? = nil,
+        onOffer: SeatLayerPriceOffer? = nil
     ) {
         self.key = key
         self.label = label
@@ -77,6 +81,7 @@ public struct SeatLayerPickerCategory: Sendable, Equatable {
         self.notForSale = notForSale
         self.tiers = tiers
         self.free = free
+        self.onOffer = onOffer
     }
 }
 
@@ -356,6 +361,9 @@ public struct SeatLayerPickerSnapshot: Sendable, Equatable {
     public let line: SeatLayerPickerLine?
     /// Each whole suite that is chosen or held; empty otherwise.
     public let suites: [SeatLayerPickerSuite]
+    /// The ticket offer that runs, or the next one, in the page's words; nil
+    /// without one, and on a page without `ticket-offer-v1`.
+    public let offer: SeatLayerTicketOffer?
     public let capabilities: Set<String>
     /// The complete additive payload for diagnostics and future projections.
     public let raw: JSONValue

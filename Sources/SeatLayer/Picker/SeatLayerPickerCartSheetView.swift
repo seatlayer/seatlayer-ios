@@ -13,9 +13,10 @@ private enum SeatLayerPickerSheetMetrics {
 /// The phone ticket sheet: the cart list over one row.
 ///
 /// Collapsed it is the row alone: the circle that opens the list, what the
-/// cart holds and comes to, and the button. The list (at most 240 points) is
-/// what opens and closes; the row is drawn in both states, so a buyer with
-/// seats already held can always see the button that takes their money.
+/// cart holds and comes to, and the button. The list (at most 240 points,
+/// under the banner of a ticket offer) is what opens and closes; the row is
+/// drawn in both states, so a buyer with seats already held can always see the
+/// button that takes their money.
 public struct SeatLayerPickerCartSheet: View {
     @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
     @EnvironmentObject private var controller: SeatLayerPickerController
@@ -25,6 +26,8 @@ public struct SeatLayerPickerCartSheet: View {
     @Environment(\.seatLayerPickerMapHeight) private var mapHeight
 
     @State private var contentHeight: Double = 0
+    /// How tall the banner of the event's ticket offer is, with its room.
+    @State private var offerHeight: Double = 0
     @State private var footHeight: Double = 0
     @State private var drag: Double?
     @State private var dragStart: SeatLayerPickerSheetDetent = .peek
@@ -85,6 +88,15 @@ public struct SeatLayerPickerCartSheet: View {
             guard value.isFinite else { return }
             contentHeight = value
         }
+        .onPreferenceChange(SeatLayerPickerOfferHeightKey.self) { value in
+            guard value.isFinite else { return }
+            offerHeight = value
+        }
+        // The sheet grows with the words that open behind the banner's "i".
+        .animation(
+            seatLayerPickerAnimation(.crossfade, reduceMotion: reduceMotion),
+            value: offerHeight
+        )
         .animation(
             seatLayerPickerAnimation(.sheet, reduceMotion: reduceMotion, curve: .spring),
             value: presentation.sheetDetent
@@ -104,6 +116,8 @@ public struct SeatLayerPickerCartSheet: View {
 
     private var hasTickets: Bool { !presentation.confirmedCartLines.isEmpty }
 
+    private var hasOffer: Bool { controller.snapshot?.offer != nil }
+
     private var chrome: Double { footHeight }
 
     private var detents: SeatLayerPickerSheetDetents {
@@ -115,9 +129,11 @@ public struct SeatLayerPickerCartSheet: View {
             // empty tray does. Capping the tray with it cut the best-seats
             // form's own row in half — its stepper and its button — which is
             // the one thing that must never be what gets cut.
-            contentHeight: hasTickets
-                ? min(contentHeight, SeatLayerPickerCartBar.listMaxHeight)
-                : contentHeight,
+            contentHeight: seatLayerPickerOpenRegionHeight(
+                offer: hasOffer ? offerHeight : 0,
+                cart: contentHeight,
+                hasTickets: hasTickets
+            ),
             hasTickets: hasTickets
         )
     }
@@ -169,42 +185,77 @@ public struct SeatLayerPickerCartSheet: View {
 
     // MARK: - Cart region
 
-    /// The cards, and — only when the cart is empty — the way to fill it.
+    /// The cards, and — only when the cart is empty — the way to fill it. A
+    /// ticket offer's banner stands over either, and they scroll as one.
     @ViewBuilder
     private var cartRegion: some View {
-        if hasTickets {
-            SeatLayerPickerPartHost(.cartList) { SeatLayerPickerCartList() }
-                .frame(height: max(0, bodyHeight), alignment: .top)
-                .clipped()
-        } else {
-            // An event that has stopped selling says so where the buyer would
-            // otherwise be offered seats.
-            // The tray scrolls inside its box rather than being cut where the
-            // map leaves it less room than it wants.
+        if hasOffer {
             ScrollView(.vertical, showsIndicators: false) {
-                Group {
-                    if controller.saysSalesClosed {
-                        SeatLayerPickerSalesClosedStatement()
+                VStack(spacing: 0) {
+                    offerBanner
+                    if hasTickets {
+                        SeatLayerPickerPartHost(.cartList) { SeatLayerPickerCartList() }
+                            .environment(\.seatLayerPickerPanelScrolls, true)
                     } else {
-                        SeatLayerPickerPartHost(.bestAvailable) { SeatLayerBestSeatsForm() }
+                        tray
                     }
                 }
-                    .padding(.horizontal, SeatLayerPickerSizeTokens.cartTrayPadX)
-                    .padding(.top, SeatLayerPickerSizeTokens.cartTrayPadTop)
-                    .background {
-                        GeometryReader { geometry in
-                            Color.clear.preference(
-                                key: SeatLayerPickerCartContentHeightKey.self,
-                                value: geometry.size.height
-                                    + SeatLayerPickerSizeTokens.cartTrayPadTop
-                            )
-                        }
-                    }
             }
                 .seatLayerPickerBouncesOnlyWhenScrollable()
                 .frame(height: max(0, bodyHeight), alignment: .top)
                 .clipped()
+        } else if hasTickets {
+            SeatLayerPickerPartHost(.cartList) { SeatLayerPickerCartList() }
+                .frame(height: max(0, bodyHeight), alignment: .top)
+                .clipped()
+        } else {
+            // The tray scrolls inside its box rather than being cut where the
+            // map leaves it less room than it wants.
+            ScrollView(.vertical, showsIndicators: false) { tray }
+                .seatLayerPickerBouncesOnlyWhenScrollable()
+                .frame(height: max(0, bodyHeight), alignment: .top)
+                .clipped()
         }
+    }
+
+    /// The empty cart's way to seats. An event that has stopped selling says
+    /// so where the buyer would otherwise be offered them.
+    private var tray: some View {
+        Group {
+            if controller.saysSalesClosed {
+                SeatLayerPickerSalesClosedStatement()
+            } else {
+                SeatLayerPickerPartHost(.bestAvailable) { SeatLayerBestSeatsForm() }
+            }
+        }
+        .padding(.horizontal, SeatLayerPickerSizeTokens.cartTrayPadX)
+        .padding(.top, SeatLayerPickerSizeTokens.cartTrayPadTop)
+        .background {
+            GeometryReader { geometry in
+                Color.clear.preference(
+                    key: SeatLayerPickerCartContentHeightKey.self,
+                    value: geometry.size.height
+                        + SeatLayerPickerSizeTokens.cartTrayPadTop
+                )
+            }
+        }
+    }
+
+    /// The first thing in the open sheet. The collapsed one has none, for a
+    /// screen reader either.
+    private var offerBanner: some View {
+        SeatLayerPickerOfferBanner()
+            .padding(.horizontal, SeatLayerPickerSizeTokens.cartTrayPadX)
+            .padding(.top, SeatLayerPickerSizeTokens.cartTrayPadTop)
+            .background {
+                GeometryReader { geometry in
+                    Color.clear.preference(
+                        key: SeatLayerPickerOfferHeightKey.self,
+                        value: geometry.size.height
+                    )
+                }
+            }
+            .accessibilityHidden(presentation.sheetDetent != .open)
     }
 }
 
