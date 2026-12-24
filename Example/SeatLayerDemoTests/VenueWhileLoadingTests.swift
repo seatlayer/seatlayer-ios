@@ -24,16 +24,24 @@ final class VenueWhileLoadingTests: XCTestCase {
         XCTAssertEqual(sketch.ink, "#172033")
         let insets = try XCTUnwrap(sketch.insets?.with3D)
         XCTAssertEqual(insets.top, SeatLayerPickerReadyMetrics.topRailHeight(railScale: 1))
-        XCTAssertLessThan(insets.right, SeatLayerPickerReadyMetrics.wideRailWidth)
+        XCTAssertEqual(insets.right, SeatLayerPickerReadyMetrics.mapControlColumnInset)
     }
 
-    func testATabletSaysThatItsPanelIsBesideTheMap() async throws {
+    /// The map ends where the side panel starts, so the page is not told of the
+    /// panel: it would leave the panel's width free a second time.
+    func testATabletsPanelStandsBesideTheMapAndIsNotCountedAsItsCover() async throws {
         let window = host(picker(), size: GoldenCanvas.tablet)
         defer { window.isHidden = true }
         try await settle()
-        let insets = try XCTUnwrap(try map(in: window).venueSketch?.insets)
+        let page = try map(in: window)
+        XCTAssertEqual(
+            page.convert(page.bounds, to: window).maxX,
+            GoldenCanvas.tablet.width - CGFloat(SeatLayerPickerReadyMetrics.wideRailWidth),
+            accuracy: 1
+        )
+        let insets = try XCTUnwrap(page.venueSketch?.insets)
         XCTAssertEqual(insets.onMap.top, 0)
-        XCTAssertGreaterThan(insets.onMap.right, SeatLayerPickerReadyMetrics.wideRailWidth)
+        XCTAssertEqual(insets.onMap.right, SeatLayerPickerReadyMetrics.mapControlColumnInset)
     }
 
     func testADarkPickerAsksInDarkColoursAndKeepsItsPage() async throws {

@@ -103,6 +103,8 @@
   the button took no press.
 - The access panel leaves once `controller.refreshAccess()` has renewed the
   access.
+- **The venue stands in the middle of an iPad's map.** The side panel's width was
+  counted twice, so the venue was drawn small and far to the left.
 
 ## 0.7.0
 

@@ -363,12 +363,13 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         }
         bottomChromeHeight = bottom
 
+        // What covers the map, from the map's own edges. The side panel does
+        // not: the map ends where the panel starts.
         let insets = SeatLayerPickerViewportInsets(
             top: top,
-            right: (usesWideLayout ? wideRailWidth : 0)
-                + ((chrome.mapControls && visibility.mapControls) || columnInScene
-                    ? SeatLayerPickerReadyMetrics.mapControlColumnInset
-                    : 0),
+            right: (chrome.mapControls && visibility.mapControls) || columnInScene
+                ? SeatLayerPickerReadyMetrics.mapControlColumnInset
+                : 0,
             bottom: bottom,
             left: chrome.accessibility && (visibility.accessibility || columnInScene) && access.any
                 ? SeatLayerPickerReadyMetrics.accessibilityColumnInset
