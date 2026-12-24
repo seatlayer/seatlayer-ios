@@ -45,6 +45,10 @@ public final class SeatLayerBuyerAssetLoader {
     /// The API origin the reference is resolved against.
     public let apiBase: String
 
+    /// Whether this loader belongs to an event. The one without a session above
+    /// it belongs to none, and has no picture to give.
+    var isBound: Bool { !eventKey.isEmpty }
+
     private let tokenProvider: BuyerAccessTokenProvider?
     private let fetch: SeatLayerAssetFetch
     private var token: BuyerAccessToken?
@@ -284,18 +288,34 @@ extension View {
     ) -> some View {
         modifier(SeatLayerBuyerAssetBinding(configuration: configuration, fetch: fetch))
     }
+
+    /// The transport the ready-made picker binds for its own session.
+    ///
+    /// A transport the app bound above the picker, with a fetch of its own,
+    /// stays.
+    func seatLayerBuyerAssetsUnlessBound(for configuration: SeatLayerConfiguration) -> some View {
+        modifier(SeatLayerBuyerAssetBinding(
+            configuration: configuration,
+            fetch: nil,
+            keepsBound: true
+        ))
+    }
 }
 
 private struct SeatLayerBuyerAssetBinding: ViewModifier {
     let configuration: SeatLayerConfiguration
     let fetch: SeatLayerAssetFetch?
+    var keepsBound = false
+    @Environment(\.seatLayerBuyerAssetLoader) private var bound
     @StateObject private var box = SeatLayerBuyerAssetLoaderBox()
 
     func body(content: Content) -> some View {
         content
             .environment(
                 \.seatLayerBuyerAssetLoader,
-                box.loader(for: configuration, fetch: fetch)
+                keepsBound && bound.isBound
+                    ? bound
+                    : box.loader(for: configuration, fetch: fetch)
             )
     }
 }

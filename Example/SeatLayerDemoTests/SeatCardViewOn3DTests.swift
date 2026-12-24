@@ -73,6 +73,33 @@ final class SeatCardViewOn3DTests: XCTestCase {
         XCTAssertLessThan(Double(differing.count) / Double(max(1, was.count)), 0.002)
     }
 
+    // MARK: - The venue's own photographs
+
+    /// The ready-made picker asks for the photographs of its own event, and
+    /// leaves a transport the app bound above it in place.
+    func testTheReadyMadePickerBindsThePhotographsOfItsEvent() async throws {
+        let configuration = SeatLayerConfiguration(event: "ev_demo")
+        let own = SeatLayerBuyerAssetLoader(eventKey: "ev_demo", apiBase: "https://photos.example.test")
+        for bound in [nil, own] {
+            var found: SeatLayerBuyerAssetLoader?
+            let picker = SeatLayerPicker(
+                configuration: configuration,
+                builders: SeatLayerPickerBuilders(
+                    map: { _ in AnyView(LoaderProbe { found = $0 }) }
+                ),
+                onCheckout: { _ in }
+            )
+            let window = show(
+                bound.map { AnyView(picker.environment(\.seatLayerBuyerAssetLoader, $0)) }
+                    ?? AnyView(picker)
+            )
+            try await settle()
+            XCTAssertEqual(found?.eventKey, "ev_demo")
+            if let bound { XCTAssertTrue(found === bound) }
+            window.isHidden = true
+        }
+    }
+
     // MARK: - Harness
 
     /// - Parameters:
@@ -123,6 +150,10 @@ final class SeatCardViewOn3DTests: XCTestCase {
         .environment(\.seatLayerPickerStyle, style)
         .environment(\.colorScheme, .light)
         .transaction { $0.disablesAnimations = true }
+        return (show(root), page, controller)
+    }
+
+    private func show(_ root: some View) -> UIWindow {
         let hosting = UIHostingController(rootView: root)
         hosting.view.frame = CGRect(origin: .zero, size: GoldenCanvas.size)
         let window: UIWindow
@@ -138,7 +169,7 @@ final class SeatCardViewOn3DTests: XCTestCase {
         window.rootViewController = hosting
         window.isHidden = false
         window.layoutIfNeeded()
-        return (window, page, controller)
+        return window
     }
 
     private func settle() async throws {
@@ -259,5 +290,15 @@ private actor StillPage: SeatLayerPickerCommandTransport {
         guard name == "picker.seatStill" else { return .object([:]) }
         stills += 1
         return ["image": image]
+    }
+}
+
+/// Reads the transport a part of the picker finds around it.
+private struct LoaderProbe: View {
+    @Environment(\.seatLayerBuyerAssetLoader) private var loader
+    let found: (SeatLayerBuyerAssetLoader) -> Void
+
+    var body: some View {
+        Color.clear.onAppear { found(loader) }
     }
 }

@@ -33,6 +33,8 @@ final class PickerBuyerAssetLoaderTests: XCTestCase {
     func testAnInertLoaderResolvesEveryReferenceToNothing() async {
         let loader = SeatLayerBuyerAssetLoader(eventKey: "")
         XCTAssertNil(loader.resolve(reference))
+        XCTAssertFalse(loader.isBound)
+        XCTAssertTrue(SeatLayerBuyerAssetLoader(eventKey: "evt_1").isBound)
         let bytes = await loader.load(reference)
         XCTAssertNil(bytes)
     }

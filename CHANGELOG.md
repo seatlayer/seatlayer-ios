@@ -15,6 +15,15 @@
   answers that picture as a JPEG, and `supportsSeatStill` says whether the page
   draws one.
 
+**Fixed**
+
+- **The venue's own photographs show on the seat card.** `SeatLayerPicker` never
+  asked for them: only an app that added `.seatLayerBuyerAssets(for:)` itself saw
+  them. The picker binds them now, with the buyer's access token on a private
+  event. A transport the app has bound above the picker stays. A layout of your own
+  in `SeatLayerPickerScope` still adds `.seatLayerBuyerAssets(for: configuration)`,
+  and the README says so.
+
 ## 0.8.0
 
 **The map: 1.7.9 to 1.7.14**

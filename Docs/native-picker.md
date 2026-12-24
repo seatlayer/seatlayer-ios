@@ -117,6 +117,10 @@ SeatLayerPickerScope(
 }
 ```
 
+Add `.seatLayerBuyerAssets(for: configuration)` to the scope where the venue has
+photographs of the view from its seats: the seat card then fetches them, with the
+buyer's access token on a private event. `SeatLayerPicker` does that itself.
+
 UIKit custom hosts create exactly one `SeatLayerPickerMapView` (or
 `SeatLayerPickerMapViewController`), observe `pickerController.snapshot`, and
 compose native UIKit controls around it. UI events call semantic controller

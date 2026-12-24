@@ -392,6 +392,10 @@ SeatLayerPickerScope(options: options) { controller in
 }
 ```
 
+Where the venue has photographs of the view from its seats, add
+`.seatLayerBuyerAssets(for: configuration)` to the scope, and the seat card shows
+them. `SeatLayerPicker` does that itself.
+
 Callbacks observe rather than own the flow. `SeatLayerPickerCallbacks` covers
 ready/load, selection and validity, holds and expiry, access failures,
 unavailable selected objects, theme, section, seat, seat-view, close/error,

@@ -155,6 +155,7 @@ public struct SeatLayerPicker: View {
                 observesScenePhase: observesScenePhase
             )
         }
+        .seatLayerBuyerAssetsUnlessBound(for: configuration)
     }
 
     /// UIKit owns application notifications because `scenePhase` is not
