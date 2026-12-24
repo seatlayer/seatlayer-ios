@@ -232,21 +232,7 @@ private struct SeatLayerPickerReadyLayout: View {
                 .dynamicTypeSize(...seatLayerPickerRailTypeCeiling)
             }
             ZStack {
-                SeatLayerPickerPartHost(.map) {
-                    SeatLayerPickerMap(
-                        configuration: configuration,
-                        options: mapOptions,
-                        controller: controller,
-                        themeMode: palette.dark ? .dark : .light,
-                        mapTheme: palette.mapTheme
-                    )
-                    .spoken(asOneElement: controller.mapIsOneElement(voiceOver: voiceOver)
-                        ? SeatLayerPickerMapWords(
-                            strings: style.strings,
-                            event: controller.snapshot?.event
-                        )
-                        : nil)
-                }
+                SeatLayerPickerPartHost(.map) { map(palette: palette) }
                 .id(reloadGeneration)
                 .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
                 .background(palette.mapBackground)
@@ -632,6 +618,26 @@ private struct SeatLayerPickerReadyLayout: View {
         }
     }
 
+    /// The page. It shows the venue while it builds the map, but not under a
+    /// loading picture of the app's own, which stays over it.
+    private func map(palette: SeatLayerPickerPalette) -> SeatLayerPickerMap {
+        SeatLayerPickerMap(
+            configuration: configuration,
+            options: mapOptions,
+            controller: controller,
+            themeMode: palette.dark ? .dark : .light,
+            mapTheme: palette.mapTheme,
+            showVenueWhileLoading: builders[.loading] == nil
+        )
+        .covered(by: decision.venueInsets)
+        .spoken(asOneElement: controller.mapIsOneElement(voiceOver: voiceOver)
+            ? SeatLayerPickerMapWords(
+                strings: style.strings,
+                event: controller.snapshot?.event
+            )
+            : nil)
+    }
+
     /// This layout has the card of a suite sold on request, so it asks for such
     /// suites unless the app has said otherwise.
     private var mapOptions: SeatLayerPickerOptions {
@@ -754,7 +760,7 @@ private struct SeatLayerPickerReadyLayout: View {
     private var statusOverlay: some View {
         switch controller.phase {
         case .idle, .loading:
-            SeatLayerPickerLoadingView()
+            loadingView
         case .failed:
             SeatLayerPickerErrorView { reloadGeneration += 1 }
         case .ready:
@@ -768,7 +774,7 @@ private struct SeatLayerPickerReadyLayout: View {
                 // covers yet: revealing now shows the venue at one framing and
                 // re-fits it in front of the buyer, which reads as the screen
                 // loading twice.
-                SeatLayerPickerPartHost(.loading) { SeatLayerPickerLoadingView() }
+                SeatLayerPickerPartHost(.loading) { loadingView }
                     .transition(.opacity)
             } else if inventoryStatus != .availableOrUnknown {
                 SeatLayerPickerPartHost(.empty) { SeatLayerPickerEmptyView() }
@@ -776,6 +782,12 @@ private struct SeatLayerPickerReadyLayout: View {
         case .destroyed:
             EmptyView()
         }
+    }
+
+    /// The cart row stands at the foot of the map here, under the loading view.
+    private var loadingView: some View {
+        SeatLayerPickerLoadingView()
+            .environment(\.seatLayerPickerLoadingFoot, bottomChromeHeight)
     }
 
     /// Whether the venue is being held back for its first framing.

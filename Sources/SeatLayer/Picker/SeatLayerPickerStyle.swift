@@ -24,6 +24,8 @@ struct SeatLayerPickerPalette {
     let background: Color
     let surface: Color
     let text: Color
+    /// `text` as the theme spells it, for the page.
+    let textHex: String
     let mutedText: Color
     let divider: Color
     let error: Color
@@ -132,6 +134,7 @@ func resolveSeatLayerPickerPalette(
         background: Color(uiColor: UIColor(slHex: background) ?? .systemBackground),
         surface: Color(uiColor: UIColor(slHex: surface) ?? .secondarySystemBackground),
         text: Color(uiColor: UIColor(slHex: text) ?? .label),
+        textHex: text,
         mutedText: Color(uiColor: UIColor(slHex: muted) ?? .secondaryLabel),
         divider: Color(uiColor: UIColor(slHex: divider) ?? .separator),
         error: Color(uiColor: UIColor(slHex: error) ?? .systemRed),

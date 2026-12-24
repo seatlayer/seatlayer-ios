@@ -221,12 +221,7 @@ extension SeatLayerPickerController {
                 .allSatisfy({ $0.isFinite && $0 >= 0 }) else {
                 throw badPayload("SeatLayer viewport insets must be finite numbers greater than or equal to zero.")
             }
-            payload = [
-                "top": .double(insets.top),
-                "right": .double(insets.right),
-                "bottom": .double(insets.bottom),
-                "left": .double(insets.left),
-            ]
+            payload = insets.bridgeValue
         } else {
             payload = ["insets": .null]
         }

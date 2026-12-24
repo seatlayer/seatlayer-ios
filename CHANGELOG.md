@@ -41,6 +41,13 @@
   types and in the cart. Where everything is free the prices name the categories
   only, under "Seat categories". An app with its own price formatter still writes 0
   itself. The words are `SeatLayerPickerStringKey.free` and `seatCategories`.
+- **The venue's own blocks while the map loads,** with a page that names
+  `venue-sketch-v1`. The loading picture was the same for every venue. Now it
+  gives way to this venue's blocks, in the place the map will take, a second or
+  more before a large map is there. A loading picture of your own
+  (`SeatLayerPickerBuilders.loading`) stays as it is. For your own layout:
+  `SeatLayerPickerMap(showVenueWhileLoading: true)` and
+  `SeatLayerPickerController.venueShown`.
 - **The picker opens in 3D where the chart says so,** with a page that names
   `first-view-v1`. A chart whose author chose "Opens in 3D" always opened on the
   map in an app. `SeatLayerPickerOptions(initialBuyerView:)` takes `.chart` (the

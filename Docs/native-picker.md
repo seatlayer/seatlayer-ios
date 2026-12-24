@@ -301,6 +301,28 @@ For your own layout:
 An app's own `mapControls` builder stays on the map. The 3D view then keeps its
 own zoom buttons.
 
+## The venue while the map loads
+
+On a page with `venue-sketch-v1` the ready-made picker shows the venue's own
+blocks while the page builds the map, in the place the map will take. Its loading
+picture gives way to them. A loading picture of your own
+(`SeatLayerPickerBuilders.loading`) stays as it is, and the page is then not asked
+for blocks.
+
+For your own layout:
+
+- `SeatLayerPickerMap(showVenueWhileLoading: true)` asks for them. It is read when
+  the page loads.
+- `SeatLayerPickerController.venueShown` is true once they are on the page. Take
+  your own cover off the map then. `SeatLayerPickerLoadingView` inside the
+  `SeatLayerPickerScope` does it by itself. With an older page, or a chart without
+  blocks, it stays false.
+- They stand on the background of `mapTheme`, or on the picker's own. On a
+  see-through background there are none.
+- Call `setViewportInsets(_:)` once the picker is ready, with `.zero` too where
+  nothing covers the map. The blocks then move to the map's place and fade.
+  Without it they leave after half a second.
+
 ## Whole-part builders
 
 Builders replace or wrap one complete ownership point in the ready tree:

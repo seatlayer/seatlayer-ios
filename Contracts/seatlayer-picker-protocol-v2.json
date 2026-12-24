@@ -43,7 +43,8 @@
     "ticket-offer-v1",
     "venue-3d-places-v1",
     "suite-ask-v1",
-    "category-prices-v1"
+    "category-prices-v1",
+    "venue-sketch-v1"
   ],
   "requiredCommands": [],
   "usedCommands": [
@@ -102,7 +103,8 @@
     "picker.line",
     "picker.notice",
     "selection.limit",
-    "suite.ask"
+    "suite.ask",
+    "picker.venueShown"
   ],
   "optionalEvents": [
     "seatView.changed",
