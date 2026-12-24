@@ -274,6 +274,29 @@ public struct SeatLayerPickerFloorInfo: Sendable, Equatable {
     public let level: Int?
 }
 
+/// A zone, or a section of a venue without zones, that a buyer can go to in
+/// the 3D scene.
+public struct SeatLayerPickerVenueArea: Sendable, Equatable {
+    public let id: String
+    public let kind: String
+    public let label: String
+    /// The level it is on. Nil for a zone, which can be on several.
+    public let floorId: String?
+    /// What it starts at, in the page's words: "From €140".
+    public let note: String?
+}
+
+/// Where a buyer can go in the 3D scene. A list that offers no choice is empty.
+public struct SeatLayerPickerVenuePlaces: Sendable, Equatable {
+    /// Lowest first.
+    public let floors: [SeatLayerPickerFloorInfo]
+    /// The level shown alone. Nil while all of them are.
+    public let floorId: String?
+    public let areas: [SeatLayerPickerVenueArea]
+    /// The area last gone to. Nil once the camera went elsewhere.
+    public let areaId: String?
+}
+
 public struct SeatLayerPickerAccessNeed: Sendable, Equatable {
     public let key: String
     /// How many spaces of this kind are free, where the runtime counts them.
@@ -303,6 +326,9 @@ public struct SeatLayerPickerMapState: Sendable, Equatable {
     /// older runtime omitted the contract and permits the bounded selection
     /// fallback used during rollout.
     public let reportsView3DPosition: Bool
+    /// The 3D scene's levels and areas, from a page that names
+    /// `venue-3d-places-v1`. Nil while the map is up.
+    public let view3DPlaces: SeatLayerPickerVenuePlaces?
     public let activeFloorId: String?
     public let focusedSectionId: String?
     public let focusedSection: SeatLayerPickerSectionSummary?

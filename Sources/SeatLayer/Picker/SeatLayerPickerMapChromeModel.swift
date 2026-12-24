@@ -293,7 +293,8 @@ public enum SeatLayerPickerMapControl: String, Sendable, Equatable {
     case zoomIn
     /// Walks one rung back out. Wide only.
     case zoomOut
-    /// The whole venue from any depth, via `picker.overview`. Phone only.
+    /// The whole venue from any depth, via `picker.overview`. On the phone, and
+    /// over a 3D scene that names its places.
     case wholeVenue
     /// Map | 3D. Wide only; the phone layout owns the top-trailing corner.
     case viewMode
@@ -347,39 +348,49 @@ public enum SeatLayerPickerMapControlModel {
     ///
     /// `onMap` is false inside the immersive scene, which owns its own corner:
     /// the whole column, the colourblind disc and the back-to-venue disc are
-    /// unmounted there and only the way back stays.
+    /// unmounted there and only the way back stays. `inScene` says that the
+    /// scene names its places and has no seat as its target: the column then
+    /// stands there too.
     public static func plan(
         map: SeatLayerPickerMapState?,
         chrome: SeatLayerPickerChromeOptions,
         wide: Bool,
         onMap: Bool,
+        inScene: Bool = false,
         offersVenue3D: Bool,
         offersColorblind: Bool,
         offersAccessibility: Bool
     ) -> SeatLayerPickerControlColumnPlan {
         var controls: [SeatLayerPickerMapControl] = []
         var retired: Set<SeatLayerPickerMapControl> = []
-        if onMap, chrome.accessibility, offersAccessibility {
+        let stands = onMap || inScene
+        // The wide map has its way back in the opposite corner. The scene has
+        // none there, so the disc takes the head of the column.
+        if inScene, wide, chrome.fit { controls.append(.wholeVenue) }
+        if stands, chrome.accessibility, offersAccessibility {
             controls.append(.accessibility)
         }
-        if onMap, chrome.zoom {
+        if stands, chrome.zoom {
             controls.append(.zoomIn)
-            if zoomInRetires(map) { retired.insert(.zoomIn) }
+            // The scene's camera has no rungs: both steps are always live.
+            if !inScene, zoomInRetires(map) { retired.insert(.zoomIn) }
             if wide {
                 controls.append(.zoomOut)
                 // Live only among the seats: at a section's own frame the only
                 // step back is the whole venue, and two discs for one move
                 // read as a puzzle.
-                if !canStepBack(map) || map?.rung != "seats" { retired.insert(.zoomOut) }
+                if !inScene, !canStepBack(map) || map?.rung != "seats" {
+                    retired.insert(.zoomOut)
+                }
             }
         }
         // The whole-venue disc is the phone's foot of the ladder, and it is
         // ALWAYS live: snapshot camera facts are stale after a pinch, and
         // dimming it on a stale reading strands a buyer with nowhere to press.
-        // The wide rail draws no fit control of its own at all.
-        if onMap, !wide, chrome.fit { controls.append(.wholeVenue) }
+        // The wide rail draws no fit control of its own over the map.
+        if stands, !wide, chrome.fit { controls.append(.wholeVenue) }
         if wide, chrome.map3D, offersVenue3D { controls.append(.viewMode) }
-        if onMap, chrome.showsColorblind(wide: wide), offersColorblind {
+        if stands, chrome.showsColorblind(wide: wide), offersColorblind {
             controls.append(.colorblind)
         }
         return SeatLayerPickerControlColumnPlan(

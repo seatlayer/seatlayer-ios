@@ -37,7 +37,7 @@ public struct SeatLayerPickerAccessibilityFilters: View {
             colorScheme: colorScheme,
             snapshot: controller.snapshot
         )
-        if availability.any, controller.snapshot?.map.buyerView == "map" {
+        if availability.any, seatLayerPickerMapButtonsWork(controller.snapshot?.map) {
             content(availability: availability, palette: palette)
                 .onPreferenceChange(SeatLayerAccessSheetBlockHeight.self) { total in
                     measuredContent = total + sheetPadBottom

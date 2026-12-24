@@ -73,6 +73,8 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
     /// Whether the host draws its own strip of levels, and its own button.
     var hostFloorStrip: Bool
     var hostFloorSelector: Bool
+    /// Whether the host draws its own map controls. They stay on the map.
+    var hostMapControls: Bool
 
     init(
         snapshot: SeatLayerPickerSnapshot?,
@@ -95,7 +97,8 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
         lineSpeaks: Bool = false,
         supportsFloorStack: Bool = true,
         hostFloorStrip: Bool = false,
-        hostFloorSelector: Bool = false
+        hostFloorSelector: Bool = false,
+        hostMapControls: Bool = false
     ) {
         self.snapshot = snapshot
         self.bundle = bundle
@@ -118,6 +121,7 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
         self.supportsFloorStack = supportsFloorStack
         self.hostFloorStrip = hostFloorStrip
         self.hostFloorSelector = hostFloorSelector
+        self.hostMapControls = hostMapControls
     }
 }
 
@@ -139,6 +143,10 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
     /// small button on the map offers the levels.
     let panelFloorStripVisible: Bool
     let levelButtonVisible: Bool
+    /// Whether the map's own column of buttons stands over the 3D scene, where
+    /// the page names the scene's places and no seat is the target. The scene's
+    /// own row of zoom buttons is then left out.
+    let sceneControls: Bool
     /// Held sideways the map is short, so the levels stand on its top line,
     /// between the test chip and the Map | 3D control, where all three fit.
     let levelsOnTopLine: Bool
@@ -165,14 +173,13 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         let options = context.options
         let chrome = options.chrome
 
-        let visibility = SeatLayerPickerImmersive.chromeVisibility(
-            SeatLayerPickerImmersive.availability(
-                snapshot: snapshot,
-                bundle: context.bundle,
-                seatView: context.seatView,
-                touchNavigation3D: options.touchNavigation3D
-            )
+        let immersive = SeatLayerPickerImmersive.availability(
+            snapshot: snapshot,
+            bundle: context.bundle,
+            seatView: context.seatView,
+            touchNavigation3D: options.touchNavigation3D
         )
+        let visibility = SeatLayerPickerImmersive.chromeVisibility(immersive)
         chromeVisibility = visibility
 
         let access = SeatLayerPickerAccessibility.availability(
@@ -244,9 +251,15 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
             hostStrip: context.hostFloorStrip,
             hostButton: context.hostFloorSelector
         )
+        let scenePlaces = visibility.venue3D ? seatLayerPickerScenePlaces(snapshot?.map) : nil
         floorRailVisible = levels.stripOnMap
         panelFloorStripVisible = levels.stripInPanel
+        // The strip is the map's alone, so in the scene the button is there
+        // beside it too.
         levelButtonVisible = levels.button
+            || (chrome.floorSelector && SeatLayerPickerSceneChoice(scenePlaces) != nil)
+        let columnInScene = scenePlaces != nil && chrome.mapControls && !context.hostMapControls
+        sceneControls = columnInScene
         truthBandVisibleAtTop = !visibility.panorama && testMode
 
         var sideways = false
@@ -273,7 +286,12 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         var top = primary
         if visibility.venue3D, chrome.venue3D {
             if truthBandVisibleAtTop { top += SeatLayerPickerReadyMetrics.truthBandHeight }
-            top += SeatLayerPickerReadyMetrics.immersiveControlBandHeight
+            // With the map's buttons over the scene, its own top line has only
+            // the way to the map, where that is not on the Map | 3D control, and
+            // the earlier gestures' Rotate and Move.
+            if !columnInScene || !buyerViewControl || immersive.navigationMode {
+                top += SeatLayerPickerReadyMetrics.immersiveControlBandHeight
+            }
         } else if truthBandVisibleAtTop {
             top += SeatLayerPickerReadyMetrics.truthBandHeight
         }
@@ -302,11 +320,11 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         let insets = SeatLayerPickerViewportInsets(
             top: top,
             right: (usesWideLayout ? wideRailWidth : 0)
-                + (chrome.mapControls && visibility.mapControls
+                + ((chrome.mapControls && visibility.mapControls) || columnInScene
                     ? SeatLayerPickerReadyMetrics.mapControlColumnInset
                     : 0),
             bottom: bottom,
-            left: chrome.accessibility && visibility.accessibility && access.any
+            left: chrome.accessibility && (visibility.accessibility || columnInScene) && access.any
                 ? SeatLayerPickerReadyMetrics.accessibilityColumnInset
                 : 0
         )

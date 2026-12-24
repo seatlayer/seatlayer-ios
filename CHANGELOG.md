@@ -20,6 +20,15 @@
   `first-view-v1`. A chart whose author chose "Opens in 3D" always opened on the
   map in an app. `SeatLayerPickerOptions(initialBuyerView:)` takes `.chart` (the
   default), `.map` or `.venue3D`.
+- **Levels and zones inside 3D,** with a page that names `venue-3d-places-v1`.
+  The level button stands over the 3D view too, says "Levels & zones" and lists
+  both, each zone with what it starts at. A choice flies there. The accessibility
+  button and the zoom buttons keep their places from the map, in place of the
+  row at the foot of the 3D view, and the accessibility and price filters work in
+  3D. Before, a buyer had to go back to the map for any of them.
+- **For your own layout in 3D:** `snapshot.map.view3DPlaces`
+  (`SeatLayerPickerVenuePlaces`), and `showsSceneControls` on `SeatLayerVenue3D`
+  to leave out its own zoom buttons.
 
 **Fixed**
 

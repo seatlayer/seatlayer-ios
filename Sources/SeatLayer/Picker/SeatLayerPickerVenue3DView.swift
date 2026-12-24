@@ -15,6 +15,10 @@ private struct SeatLayerVenue3DWidthKey: PreferenceKey {
 /// only while the buyer is sitting in an exact one. The deck scrolls
 /// horizontally, so a venue with one more action never pushes a chip off a
 /// narrow phone.
+///
+/// Where the map's own buttons stand over the scene, as they do with a page that
+/// names its places, `showsSceneControls: false` leaves out the row of zoom
+/// buttons here. The controls of a seat stay.
 public struct SeatLayerVenue3D: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
@@ -30,17 +34,20 @@ public struct SeatLayerVenue3D: View {
     private let topInset: Double
     private let bottomInset: Double
     private let showsMapBackControl: Bool
+    private let showsSceneControls: Bool
 
     public init(
         onBackToVenue: (() -> Void)? = nil,
         topInset: Double = 10,
         bottomInset: Double = 10,
-        showsMapBackControl: Bool = true
+        showsMapBackControl: Bool = true,
+        showsSceneControls: Bool = true
     ) {
         self.onBackToVenue = onBackToVenue
         self.topInset = max(0, topInset)
         self.bottomInset = max(0, bottomInset)
         self.showsMapBackControl = showsMapBackControl
+        self.showsSceneControls = showsSceneControls
     }
 
     public var body: some View {
@@ -61,11 +68,13 @@ public struct SeatLayerVenue3D: View {
                 Spacer(minLength: 0)
                 // A card stands at the foot of the scene, where these are, and
                 // it is the one thing to answer.
-                deck(availability: availability, position: position, targeted: targeted)
-                    .padding(.bottom, bottomInset)
-                    .opacity(asking ? 0 : 1)
-                    .allowsHitTesting(!asking)
-                    .accessibilityHidden(asking)
+                if targeted || showsSceneControls {
+                    deck(availability: availability, position: position, targeted: targeted)
+                        .padding(.bottom, bottomInset)
+                        .opacity(asking ? 0 : 1)
+                        .allowsHitTesting(!asking)
+                        .accessibilityHidden(asking)
+                }
             }
             .frame(maxWidth: .infinity)
             .background {

@@ -270,13 +270,17 @@ public struct SeatLayerPickerMapControls: View {
             bundle: controller.bundleInfo
         )
         // Inside the immersive scene there is no flat map to fit, filter or
-        // pan, and the scene owns that corner. Only the way back stays.
+        // pan, and the scene owns that corner. Only the way back stays, until
+        // the page names the scene's places: the same buttons then work there.
         let onMap = snapshot?.map.isVenue3D != true && !immersive.panoramaChrome
+        let inScene = !immersive.panoramaChrome
+            && seatLayerPickerScenePlaces(snapshot?.map) != nil
         let plan = SeatLayerPickerMapControlModel.plan(
             map: snapshot?.map,
             chrome: style.options.chrome,
             wide: usesWideLayout,
             onMap: onMap,
+            inScene: inScene,
             offersVenue3D: style.options.enable3D
                 && snapshot?.capabilities.contains("venue3d") == true
                 && controller.supportsVenue3D,

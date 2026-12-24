@@ -29,7 +29,7 @@ public struct SeatLayerPickerAccessibilityButton: View {
             colorScheme: colorScheme,
             snapshot: controller.snapshot
         )
-        if availability.any, controller.snapshot?.map.buyerView == "map" {
+        if availability.any, seatLayerPickerMapButtonsWork(controller.snapshot?.map) {
             let activeCount = SeatLayerPickerAccessibility.activeCount(
                 controller.snapshot,
                 availability: availability
@@ -176,7 +176,7 @@ public struct SeatLayerPickerAccessibleStepper: View {
     private var activeTypes: [String] { controller.snapshot?.map.accessibilityFilter ?? [] }
 
     private var pillLabel: String? {
-        guard controller.snapshot?.map.buyerView == "map" else { return nil }
+        guard seatLayerPickerMapButtonsWork(controller.snapshot?.map) else { return nil }
         switch tour.state(
             supportsFocus: controller.supportsAccessibilityFocus,
             sectionsWithMatches: seatLayerAccessibleSectionCount(
