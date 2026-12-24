@@ -21,6 +21,12 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     case overview
     /// All levels
     case allFloors
+    /// Levels & zones
+    case levelsAndAreas
+    /// Levels
+    case levels
+    /// Zones
+    case areas
     /// Previous section
     case previousSection
     /// Next section
@@ -706,6 +712,9 @@ public enum SeatLayerPickerStringTokens {
         .chooseSeats: "Choose your seats",
         .overview: "Venue",
         .allFloors: "All levels",
+        .levelsAndAreas: "Levels & zones",
+        .levels: "Levels",
+        .areas: "Zones",
         .previousSection: "Previous section",
         .nextSection: "Next section",
         .backToVenue: "Back to venue",

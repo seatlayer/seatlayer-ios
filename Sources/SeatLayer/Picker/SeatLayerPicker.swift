@@ -319,7 +319,8 @@ private struct SeatLayerPickerReadyLayout: View {
                                     : 0)
                                 + 6,
                             bottomInset: bottomOverlayControlInset,
-                            showsMapBackControl: !showsBuyerViewControl
+                            showsMapBackControl: !showsBuyerViewControl,
+                            showsSceneControls: !decision.sceneControls
                         )
                     }
                     .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
@@ -595,10 +596,12 @@ private struct SeatLayerPickerReadyLayout: View {
         // One column, and the accessibility disc is its head: the filters, the
         // camera and the way back are one subject in one place rather than a
         // stack in one corner and a lone disc in the other.
-        // In the 3D venue only the Map | 3D control is left of it, and a host's
-        // own controls are not drawn there.
+        // Over a 3D scene that names its places it stands too. In any other 3D
+        // venue only the Map | 3D control is left of it. A host's own controls
+        // are not drawn in 3D.
         if style.options.chrome.mapControls,
            chromeVisibility.mapControls
+           || decision.sceneControls
            || (chromeVisibility.venue3D && showsBuyerViewControl && builders[.mapControls] == nil) {
             SeatLayerPickerPartHost(.mapControls) {
                 SeatLayerPickerMapControls(
@@ -776,7 +779,8 @@ private struct SeatLayerPickerReadyLayout: View {
             lineSpeaks: controller.lineShape.speaks,
             supportsFloorStack: controller.supportsFloorStack,
             hostFloorStrip: builders[.floorStrip] != nil,
-            hostFloorSelector: builders[.floorSelector] != nil
+            hostFloorSelector: builders[.floorSelector] != nil,
+            hostMapControls: builders[.mapControls] != nil
         )
     }
 
@@ -789,9 +793,15 @@ private struct SeatLayerPickerReadyLayout: View {
     }
 
     /// The colour-blind toggle, where a host puts it in the phone's leading
-    /// corner. The level button stands over it.
+    /// corner, or the 3D scene's own row of buttons. The level button stands
+    /// over it.
     private var levelButtonLift: Double {
         let chrome = style.options.chrome
+        if chromeVisibility.venue3D, !decision.sceneControls {
+            return chrome.venue3D
+                ? SeatLayerPickerSizeTokens.minimumHitTarget + SeatLayerPickerSizeTokens.mapAnchorGap
+                : 0
+        }
         guard !usesWideLayout, chrome.mapControls, chrome.showsColorblind(wide: false),
               accessibilityAvailability.colorblind else { return 0 }
         return SeatLayerPickerSizeTokens.minimumHitTarget + SeatLayerPickerSizeTokens.mapAnchorGap

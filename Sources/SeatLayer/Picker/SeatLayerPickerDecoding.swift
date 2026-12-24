@@ -329,6 +329,7 @@ private func decodeMap(_ value: JSONValue?) -> SeatLayerPickerMapState {
         view3DNextSeatId: item?["view3dNextSeatId"]?.stringValue,
         view3DFocusedSectionId: item?["view3dFocusedSectionId"]?.stringValue,
         reportsView3DPosition: reportsView3DPosition,
+        view3DPlaces: decodeVenuePlaces(item?["view3dPlaces"]),
         activeFloorId: item?["activeFloorId"]?.stringValue ?? item?["floorId"]?.stringValue,
         focusedSectionId: item?["focusedSectionId"]?.stringValue,
         focusedSection: item?["focusedSection"].flatMap(decodeSection),
@@ -344,6 +345,29 @@ private func decodeMap(_ value: JSONValue?) -> SeatLayerPickerMapState {
         floorMode: item?["floorMode"]?.stringValue,
         floorLabelStyle: item?["floorLabelStyle"]?.stringValue,
         viewportInsets: decodeInsets(item?["viewportInsets"])
+    )
+}
+
+private func decodeVenuePlaces(_ value: JSONValue?) -> SeatLayerPickerVenuePlaces? {
+    guard let item = value?.objectValue else { return nil }
+    return SeatLayerPickerVenuePlaces(
+        floors: decodeList(item["floors"], using: decodeFloor),
+        floorId: nonEmpty(item["floorId"]?.stringValue),
+        areas: decodeList(item["areas"], using: decodeVenueArea),
+        areaId: nonEmpty(item["areaId"]?.stringValue)
+    )
+}
+
+private func decodeVenueArea(_ value: JSONValue) -> SeatLayerPickerVenueArea? {
+    guard let item = value.objectValue,
+          let id = nonEmpty(item["id"]?.stringValue),
+          let label = nonEmpty(item["label"]?.stringValue) else { return nil }
+    return SeatLayerPickerVenueArea(
+        id: id,
+        kind: item["kind"]?.stringValue ?? "zone",
+        label: label,
+        floorId: nonEmpty(item["floorId"]?.stringValue),
+        note: nonEmpty(item["note"]?.stringValue)
     )
 }
 

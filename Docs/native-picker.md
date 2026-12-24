@@ -142,7 +142,8 @@ overview, it exposes Seat map, rotate/move, and supported camera controls.
 
 The renderer owns 3D/panorama pixels and gestures. Native owns only the
 capability-gated wording and controls. Ordinary floors, dock, access, and map
-controls stand down while an immersive surface owns navigation; the cart and
+controls stand down while an immersive surface owns navigation, except in a 3D
+view that [names its levels and zones](#levels-and-zones-in-3d); the cart and
 required test truth remain. While panorama is open, hardware Escape and
 Command-[ are left to the renderer's close surface.
 
@@ -222,6 +223,37 @@ them.
 `SeatLayerPickerOfferBanner` draws the offer in a layout of your own, and nothing
 while there is none. `SeatLayerPickerTicketTierChoices` takes the offers of its
 ticket types in `offers`, by the type's id.
+
+## Levels and zones in 3D
+
+On a page with `venue-3d-places-v1`, `snapshot.map.view3DPlaces` says where a
+buyer can go in the 3D view. It is nil on the map, and in 3D until the page has
+read the places. The ready-made picker then keeps the map's buttons in 3D, in the
+same places, while no seat is the target: the accessibility filters, the zoom
+buttons and the whole venue. Its level button says `Levels & zones` and lists
+both, each zone with what it starts at. A choice flies there, and the button then
+says where the buyer is.
+
+For your own layout:
+
+- `floors` (lowest first) and `areas` (`id`, `kind`, `label`, `floorId`, `note`)
+  are the chart's levels and its zones, or the sections of a chart without zones.
+  `note` is what an area starts at, in the page's words. A list that offers no
+  choice is empty.
+- `floorId` is the level shown alone, and `areaId` the area last gone to. Each is
+  nil while there is none.
+- `setFloor(_:)` with a level's id shows that level alone, and `showAllFloors()`
+  every level. `focusSection(_:)` with an area's id flies there, a zone's id too,
+  and `overview()` shows the whole venue again.
+- The filters for prices, accessible seats and seats with a limited view work in
+  3D as on the map, with the same commands.
+- `SeatLayerPickerFloorSelector` and `SeatLayerPickerMapControls` do all of this
+  by themselves. Beside `SeatLayerPickerMapControls`, give `SeatLayerVenue3D` the
+  argument `showsSceneControls: false`, which leaves out its own zoom buttons. With
+  an older page they stay.
+
+An app's own `mapControls` builder stays on the map. The 3D view then keeps its
+own zoom buttons.
 
 ## Whole-part builders
 

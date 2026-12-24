@@ -144,7 +144,8 @@ public enum SeatLayerPickerLayoutMode: String, Sendable, Equatable, CaseIterable
 public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
     public var header: Bool
     public var priceLegend: Bool
-    /// The level button. It is drawn wherever the strip is not.
+    /// The level button. It is drawn wherever the strip is not, and in 3D, where
+    /// it lists the levels and the zones.
     public var floorSelector: Bool
     /// The strip of levels.
     ///
