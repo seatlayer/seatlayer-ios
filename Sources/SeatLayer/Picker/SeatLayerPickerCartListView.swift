@@ -67,7 +67,7 @@ public struct SeatLayerPickerCartList: View {
             }
         }
         // In the side panel the cards stand in line with its other parts, as
-        // far under the best-seats card as from each other.
+        // far from what stands over them as from each other.
         .padding(.horizontal, pickerWide == true
             ? SeatLayerPickerSizeTokens.widePanelPadX
             : SeatLayerPickerSizeTokens.cartTrayPadX)

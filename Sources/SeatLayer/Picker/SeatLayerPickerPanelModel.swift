@@ -65,6 +65,12 @@ enum SeatLayerPickerPanelModel {
         chrome.sectionNavigator || hostDraws || screenReader
     }
 
+    /// Whether the best-seats card stands under "Your seats". It is the empty
+    /// cart's way to seats, so the first ticket takes its place.
+    static func offersBestSeats(salesClosed: Bool, tickets: Int) -> Bool {
+        !salesClosed && tickets == 0
+    }
+
     /// Whether the prices, the best-seats card and the tickets scroll as one
     /// list. Large text can give the parts over the tickets the panel's whole
     /// height, and a ticket that cannot be seen cannot be given back.

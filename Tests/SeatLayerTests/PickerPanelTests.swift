@@ -53,6 +53,15 @@ final class PickerPanelTests: XCTestCase {
         XCTAssertTrue(lists(plain, heard: true))
     }
 
+    func testTheFirstTicketTakesThePlaceOfTheBestSeatsCard() {
+        func offers(closed: Bool = false, tickets: Int) -> Bool {
+            SeatLayerPickerPanelModel.offersBestSeats(salesClosed: closed, tickets: tickets)
+        }
+        XCTAssertTrue(offers(tickets: 0))
+        XCTAssertFalse(offers(tickets: 1))
+        XCTAssertFalse(offers(closed: true, tickets: 0))
+    }
+
     func testInLargeTextThePanelScrollsAsOneList() {
         XCTAssertFalse(SeatLayerPickerPanelModel.scrollsAsOneList(textScale: 1))
         XCTAssertFalse(SeatLayerPickerPanelModel.scrollsAsOneList(textScale: 1.24))
