@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- **`onChartLoad` has its `hostMs`.** It was nil, with `bootMs`, `documentMs`
+  and `handshakeMs`, when the page measured a fraction, for example 804.9. They
+  are rounded.
+
 ## 0.7.0
 
 **The map: 1.2.0 to 1.7.9**
