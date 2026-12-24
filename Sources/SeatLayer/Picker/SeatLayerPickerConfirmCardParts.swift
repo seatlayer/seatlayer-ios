@@ -89,14 +89,7 @@ struct SeatLayerPickerPhotoStrip: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(
-                colors: [
-                    seatLayerPickerBlend(palette.accent, 0.22, over: palette.surface),
-                    seatLayerPickerBlend(palette.text, 0.12, over: palette.surface),
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
+            SeatLayerPickerPhotoGround(palette: palette)
             if let image {
                 // Drawn as an overlay on a view that takes the strip's own
                 // size. `scaledToFill` on a bare Image makes the picture's own
@@ -175,6 +168,22 @@ struct SeatLayerPickerPhotoStrip: View {
     }
 }
 
+/// What a view's frame shows until its picture is there.
+struct SeatLayerPickerPhotoGround: View {
+    let palette: SeatLayerPickerPalette
+
+    var body: some View {
+        LinearGradient(
+            colors: [
+                seatLayerPickerBlend(palette.accent, 0.22, over: palette.surface),
+                seatLayerPickerBlend(palette.text, 0.12, over: palette.surface),
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+}
+
 /// The photo scrim, dark in both themes because a photograph can be anything.
 let seatLayerPickerPhotoPlate = Color(
     red: 0x0A / 255, green: 0x0E / 255, blue: 0x16 / 255
@@ -184,9 +193,6 @@ let seatLayerPickerPhotoPlate = Color(
 let seatLayerPickerPhotoPlateInk = Color.white
 
 /// One pill on the photo strip.
-///
-/// It takes a dark plate and white ink in both themes: a photograph can be any
-/// colour, and the one pairing that survives all of them is white on near-black.
 struct SeatLayerPickerPhotoPill: View {
     let symbol: String
     let label: String
@@ -195,26 +201,39 @@ struct SeatLayerPickerPhotoPill: View {
 
     var body: some View {
         Button { action?() } label: {
-            HStack(spacing: 5) {
-                Image(systemName: symbol)
-                    .font(.system(size: 13, weight: .semibold))
-                Text(label)
-                    .seatLayerPickerFont(size: 11, weight: .heavy)
-                    .lineLimit(1)
-            }
-            .foregroundColor(seatLayerPickerPhotoPlateInk)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .frame(minHeight: SeatLayerPickerSizeTokens.confirmPillHeight)
-            .background(
-                Capsule().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
-            )
-            .background(Capsule().fill(seatLayerPickerPhotoPlate))
+            SeatLayerPickerPhotoPillFace(symbol: symbol, label: label)
         }
         .buttonStyle(.plain)
         .disabled(action == nil)
         .accessibilityLabel(spoken)
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// How a pill on a photograph looks.
+///
+/// It takes a dark plate and white ink in both themes: a photograph can be any
+/// colour, and the one pairing that survives all of them is white on near-black.
+struct SeatLayerPickerPhotoPillFace: View {
+    let symbol: String
+    let label: String
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .semibold))
+            Text(label)
+                .seatLayerPickerFont(size: 11, weight: .heavy)
+                .lineLimit(1)
+        }
+        .foregroundColor(seatLayerPickerPhotoPlateInk)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .frame(minHeight: SeatLayerPickerSizeTokens.confirmPillHeight)
+        .background(
+            Capsule().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
+        )
+        .background(Capsule().fill(seatLayerPickerPhotoPlate))
     }
 }
 
