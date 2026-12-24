@@ -26,9 +26,10 @@
   name and its price. A press shows only that category on the map, and a second
   press shows everything again. The row of prices across the top of the map is
   gone on an iPad, so the map starts right under the header. The iPhone keeps it.
-- Under "Your seats" stand the best-seats card and the tickets. The foot of the
-  panel always has the number of tickets, the total and the button, with an
-  empty cart too, so nothing moves when the first ticket lands.
+- Under "Your seats" stands the best-seats card, and the tickets once there are
+  any: the card is there while the cart is empty, as on an iPhone. The foot of
+  the panel always has the number of tickets, the total and the button, with an
+  empty cart too, so the button never moves.
 - While the event loads the panel shows its own shape in grey bars.
 - The header's second line says when and where, where the page sends the date.
 - The panel is 360 points wide, and was 320.
@@ -84,9 +85,9 @@
 
 **Nothing cut in large text**
 
-- At a large text size the prices, the best-seats card and the tickets in the
-  iPad's side panel scroll together, because the tickets had no room left. The
-  checkout and best-seats buttons there show all their words on two lines.
+- At a large text size the prices and the tickets in the iPad's side panel
+  scroll together, because the tickets had no room left. The checkout and
+  best-seats buttons there show all their words on two lines.
 - The two buttons under the question about a standing area or a table stand one
   over the other where a long word would break in the middle.
 - A seat card that is too short for all its ticket types fades at the end of the

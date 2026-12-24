@@ -97,7 +97,10 @@ struct SeatLayerPickerWidePanel: View {
             palette: palette,
             top: SeatLayerPickerSizeTokens.widePanelSeatsHeadingPadTop
         )
-        if !controller.saysSalesClosed {
+        if SeatLayerPickerPanelModel.offersBestSeats(
+            salesClosed: controller.saysSalesClosed,
+            tickets: presentation.confirmedCartLines.count
+        ) {
             SeatLayerPickerPartHost(.bestAvailable) { SeatLayerBestSeatsForm() }
                 .padding(.horizontal, SeatLayerPickerSizeTokens.widePanelPadX)
                 .padding(.top, 8)
@@ -300,9 +303,9 @@ private struct SeatLayerPickerCheckoutInPanelKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// Whether the checkout button stands at the foot of the side panel. The
-    /// best-seats card is in view above it there, so the button does not offer
-    /// a second door to it, and its words may take a second line.
+    /// Whether the checkout button stands at the foot of the side panel. With an
+    /// empty cart the best-seats card is in view above it there, so the button
+    /// does not offer a second door to it, and its words may take a second line.
     var seatLayerPickerCheckoutInPanel: Bool {
         get { self[SeatLayerPickerCheckoutInPanelKey.self] }
         set { self[SeatLayerPickerCheckoutInPanelKey.self] = newValue }
