@@ -120,6 +120,8 @@ public final class SeatLayerPickerController: ObservableObject {
     @Published public internal(set) var joiningLine = false
     /// The parts of the line the rest of the picker is laid out by.
     @Published var lineShape = SeatLayerPickerLineShape()
+    /// The page has its buttons over the map up, for a screen reader.
+    @Published var mapButtonsUp = false
 
     /// The 3D touch mode the picker was started with. The Rotate / Move
     /// control is drawn only for `.classic`: with the map's gestures the
@@ -584,6 +586,7 @@ public final class SeatLayerPickerController: ObservableObject {
         holdLapse = nil
         generalAdmissionCandidate = nil
         mapFramed = false
+        mapButtonsUp = false
         hapticPolicy = SeatLayerPickerHaptics.initialState
         lastPublishedSelectionValidity = nil
         connectionWatch.reset()

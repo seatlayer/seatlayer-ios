@@ -29,6 +29,15 @@
 - **For your own layout in 3D:** `snapshot.map.view3DPlaces`
   (`SeatLayerPickerVenuePlaces`), and `showsSceneControls` on `SeatLayerVenue3D`
   to leave out its own zoom buttons.
+- **Choosing seats with VoiceOver,** with a page that names
+  `screen-reader-map-v1`. Every section, standing area and free seat of the map is
+  a button inside it, and every row a heading: "Row A, Seat 12, Standard, €45,
+  Wheelchair space". A press opens the section or the seat card, and afterwards
+  the reader is back on the seat. With an earlier page, and in 3D, the map is one
+  element that names the venue. Before, VoiceOver found nothing there, and a buyer
+  who does not see the map could only take the best seats.
+  For a map view of your own: `SeatLayerPickerController.supportsScreenReader`
+  and `setScreenReaderEnabled(_:)`.
 
 **Fixed**
 

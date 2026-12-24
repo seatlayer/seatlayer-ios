@@ -393,6 +393,14 @@ insets to capable runtimes so seats are not framed below controls. Controls
 have independent accessibility elements, at least 44-point iOS hit targets,
 localized labels, Dynamic Type, and native focus/VoiceOver behavior.
 
+With VoiceOver on, every section, standing area and free seat of the map is a
+button and every row a heading, so a buyer can choose a seat by touch or by
+swiping. It needs a page with `screen-reader-map-v1`
+(`controller.supportsScreenReader`). On an earlier one the map is one element
+that names the venue, and the sections are listed beside it on a wide screen.
+`SeatLayerPickerMap` and `SeatLayerPickerMapView` tell the page about VoiceOver
+themselves; leave the map view's `isAccessibilityElement` at false.
+
 Runtime-authored access groups and counts are shown only when the complete
 `access-needs-v1` capability and command legs exist. Accessibility, limited
 view, and colorblind-safe mutations remain independent; applying one family

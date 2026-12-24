@@ -174,6 +174,7 @@ private struct SeatLayerPickerReadyLayout: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -238,6 +239,12 @@ private struct SeatLayerPickerReadyLayout: View {
                         themeMode: palette.dark ? .dark : .light,
                         mapTheme: palette.mapTheme
                     )
+                    .spoken(asOneElement: controller.mapIsOneElement(voiceOver: voiceOver)
+                        ? SeatLayerPickerMapWords(
+                            strings: style.strings,
+                            event: controller.snapshot?.event
+                        )
+                        : nil)
                 }
                 .id(reloadGeneration)
                 .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
