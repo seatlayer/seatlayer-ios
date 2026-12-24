@@ -19,7 +19,6 @@ struct SeatLayerPickerWidePanel: View {
     let floorStripVisible: Bool
     /// Whether the flat map stands beside the panel, and not a scene.
     let besideMap: Bool
-    let attributionVisible: Bool
     let onCheckout: SeatLayerPickerCheckoutHandler
 
     var body: some View {
@@ -44,14 +43,6 @@ struct SeatLayerPickerWidePanel: View {
                 }
                 SeatLayerPickerPartHost(.actionError) { SeatLayerPickerActionError() }
                 foot
-            }
-            if attributionVisible {
-                HStack {
-                    Spacer(minLength: 0)
-                    SeatLayerPickerAttribution()
-                }
-                .padding(.horizontal, 10)
-                .padding(.bottom, 6)
             }
         }
         // Text here grows as far as a sheet's does.

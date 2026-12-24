@@ -169,8 +169,8 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
     public var dock: Bool
     public var confirmCard: Bool
     public var holdPill: Bool
-    /// Retained for source compatibility. Runtime `branding.attributionRequired`
-    /// is authoritative and cannot be overridden by host chrome options.
+    /// Kept so an app that sets it still builds. The picker draws no SeatLayer
+    /// credit, whatever this says.
     public var attribution: Bool
     public var venue3D: Bool
     public var seatViewChrome: Bool

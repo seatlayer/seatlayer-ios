@@ -3,7 +3,7 @@ import SwiftUI
 #endif
 
 /// Stable ownership points for replacing complete picker parts.
-/// API-required attribution and truthful test-mode status are intentionally absent.
+/// The truthful test-mode status is intentionally absent.
 public enum SeatLayerPickerPart: String, CaseIterable, Sendable, Hashable {
     case header
     case legend
