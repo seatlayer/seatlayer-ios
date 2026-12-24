@@ -828,6 +828,13 @@ public final class SeatLayerView: UIView {
         bridgeProfile = bridgeProfile.removingConfig("initialHoldId")
     }
 
+    /// Another page takes this one's place: whatever this one still says is no
+    /// longer heard.
+    func leaveSession() {
+        session = nil
+        onPageLost = nil
+    }
+
     /// Host config the next page starts with, over the configuration's own.
     /// A null leaves the configuration's value out.
     func setProfileConfig(_ values: [String: JSONValue]) {

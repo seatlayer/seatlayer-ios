@@ -102,35 +102,56 @@ public typealias SeatLayerPickerPartBuilder = @MainActor (
 ) throws -> AnyView
 
 /// Optional replacements for the canonical 29 public picker parts.
+///
+/// A builder is called while its part stands on the screen. `loading`, `error`,
+/// `empty`, `accessPanel`, `bookedOverlay`, `holdLapse` and `actionError` are
+/// called only while they have something to show.
+///
+/// `confirmCard` and `cartSheet` belong to the phone layout, `seatConfirmation`
+/// and `sectionNavigator` to the wide one. All others stand in both.
 public struct SeatLayerPickerBuilders {
     public var header: SeatLayerPickerPartBuilder?
     public var legend: SeatLayerPickerPartBuilder?
     public var floorSelector: SeatLayerPickerPartBuilder?
     public var floorStrip: SeatLayerPickerPartBuilder?
+    /// Wide layout only: the list of sections in the side panel.
     public var sectionNavigator: SeatLayerPickerPartBuilder?
+    /// Drawn with `SeatLayerPickerChromeOptions.dock`, which is off by default.
     public var dockBar: SeatLayerPickerPartBuilder?
     public var accessibilityFilters: SeatLayerPickerPartBuilder?
     public var map: SeatLayerPickerPartBuilder?
     public var mapControls: SeatLayerPickerPartBuilder?
     public var bestAvailable: SeatLayerPickerPartBuilder?
+    /// Wide layout only: the card beside the seat.
     public var seatConfirmation: SeatLayerPickerPartBuilder?
+    /// Phone layout only: the card at the foot of the map.
     public var confirmCard: SeatLayerPickerPartBuilder?
     public var generalAdmissionPrompt: SeatLayerPickerPartBuilder?
     public var tablePrompt: SeatLayerPickerPartBuilder?
     public var suiteRequest: SeatLayerPickerPartBuilder?
     public var cartList: SeatLayerPickerPartBuilder?
+    /// Phone layout only. The wide layout has the side panel, whose parts have
+    /// builders of their own.
     public var cartSheet: SeatLayerPickerPartBuilder?
     public var venue3D: SeatLayerPickerPartBuilder?
     public var seatViewChrome: SeatLayerPickerPartBuilder?
+    /// Stands inside the ready-made header. A `header` of your own draws it itself.
     public var holdCountdown: SeatLayerPickerPartBuilder?
+    /// In the wide layout there is no ready-made notice, so only yours is drawn.
     public var holdLapse: SeatLayerPickerPartBuilder?
     public var actionError: SeatLayerPickerPartBuilder?
     public var checkoutBar: SeatLayerPickerPartBuilder?
     public var loading: SeatLayerPickerPartBuilder?
+    /// Stands for a page and for a venue that did not load. Your button calls
+    /// `controller.retry()`.
     public var error: SeatLayerPickerPartBuilder?
     public var empty: SeatLayerPickerPartBuilder?
+    /// `controller.accessPanelReason` says why it stands. Your button calls
+    /// `controller.refreshAccess()` or `controller.retry()`.
     public var accessPanel: SeatLayerPickerPartBuilder?
     public var bookedOverlay: SeatLayerPickerPartBuilder?
+    /// Called all the time: wrap the part or take it away. The words themselves are
+    /// not handed over.
     public var toast: SeatLayerPickerPartBuilder?
 
     public init(
@@ -275,7 +296,7 @@ struct SeatLayerPickerPartHost<DefaultContent: View>: View {
 
     /// The parts that float on the map and draw a shadow of their own.
     private static var floating: Set<SeatLayerPickerPart> {
-        [.seatConfirmation, .confirmCard, .suiteRequest, .floorSelector, .floorStrip]
+        [.seatConfirmation, .confirmCard, .suiteRequest, .floorSelector, .floorStrip, .error]
     }
 
     private func render(defaultContent: AnyView) -> AnyView {

@@ -13,11 +13,20 @@ public struct SeatLayerPickerAccessibilityButton: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
     @Environment(\.seatLayerPickerStyle) private var style
+    @Environment(\.seatLayerPickerStyles) private var styles
+    @Environment(\.seatLayerPickerBuilders) private var builders
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.seatLayerPickerBlockedRegionsReporter) private var regions
-    @State private var showingFilters = false
+    @State private var showingFilters: Bool
 
-    public init() {}
+    public init() {
+        self.init(open: false)
+    }
+
+    /// - Parameter open: whether the filters are up from the start.
+    init(open: Bool) {
+        _showingFilters = State(initialValue: open)
+    }
 
     public var body: some View {
         let availability = SeatLayerPickerAccessibility.availability(
@@ -73,6 +82,8 @@ public struct SeatLayerPickerAccessibilityButton: View {
                 .environmentObject(controller)
                 .environmentObject(presentation)
                 .environment(\.seatLayerPickerStyle, style)
+                .environment(\.seatLayerPickerStyles, styles)
+                .environment(\.seatLayerPickerBuilders, builders)
                 .environment(\.seatLayerPickerBlockedRegionsReporter, regions)
                 // SwiftUI sheets otherwise resolve their system surface
                 // independently from an explicitly light or dark picker. Keep

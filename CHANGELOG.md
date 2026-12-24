@@ -71,6 +71,13 @@
   For a map view of your own: `SeatLayerPickerController.supportsScreenReader`
   and `setScreenReaderEnabled(_:)`.
 
+- **`controller.retry()` loads the map again,** for the button of your own error
+  view, access panel or paused panel. It works in the ready-made picker and in
+  your own layout with `SeatLayerPickerMap`. One press loads the page once.
+  `controller.accessPanelReason` says why the access panel stands.
+  `SeatLayerPickerErrorView()` needs no argument any more, and
+  `SeatLayerPickerAccessPanel()` in your own layout has a button that works.
+
 **Fixed**
 
 - A long price in large text goes under its name in the price list beside the
@@ -78,6 +85,24 @@
 - **`onChartLoad` has its `hostMs`.** It was nil, with `bootMs`, `documentMs`
   and `handshakeMs`, when the page measured a fraction, for example 804.9. They
   are rounded.
+- **Every builder of `SeatLayerPickerBuilders` is used now.** No slot is new.
+  - `error` did nothing. Your own error view now stands for a page and for a venue
+    that did not load, on phones and tablets.
+  - `loading` was called only for the last moment. It is now called from the start
+    until the map has its place, and your view stays the same one, so its motion
+    does not start again.
+  - `holdLapse` did nothing on a tablet. The side panel now draws yours.
+  - `accessPanel` was called all the time, so a view of your own covered the map
+    from the start. It is now called only while the buyer's access has ended or is
+    not to be had. If yours waits for the event itself, read
+    `controller.accessPanelReason` in its place.
+  - `holdLapse` and `actionError` are called only while there is a lapse or an
+    error.
+  - The guide lists every part with its layout and when it stands.
+- **"Try again" works for a venue that did not load.** The error stood there, but
+  the button took no press.
+- The access panel leaves once `controller.refreshAccess()` has renewed the
+  access.
 
 ## 0.7.0
 

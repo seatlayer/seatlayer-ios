@@ -42,7 +42,14 @@ struct SeatLayerPickerWidePanel: View {
                     tickets
                     if presentation.confirmedCartLines.isEmpty { Spacer(minLength: 0) }
                 }
-                SeatLayerPickerPartHost(.actionError) { SeatLayerPickerActionError() }
+                // The panel tells of a lapsed hold only where an app draws it.
+                if controller.holdLapse != nil, builders[.holdLapse] != nil {
+                    SeatLayerPickerPartHost(.holdLapse) { SeatLayerHoldLapseNotice() }
+                        .padding(.horizontal, SeatLayerPickerSizeTokens.widePanelPadX)
+                }
+                if presentation.lastActionError != nil {
+                    SeatLayerPickerPartHost(.actionError) { SeatLayerPickerActionError() }
+                }
                 foot
             }
         }

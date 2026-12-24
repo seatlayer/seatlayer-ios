@@ -13,13 +13,16 @@ import SwiftUI
 /// remount — and only where no host is listening, because a host that passed
 /// `onAccessUnavailable` may be running its own recovery that a remount would
 /// destroy.
+///
+/// It shows `controller.accessPanelReason`, and nothing while that is nil. With
+/// neither a `refresh` nor a `remount` of its own the button calls the
+/// controller's `refreshAccess()` and then `retry()`.
 public struct SeatLayerPickerAccessPanel: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @State private var reason: SeatLayerPickerAccessPanelReason?
     @State private var busy = false
     @State private var spin = false
     private let hostIsListening: Bool
@@ -43,7 +46,7 @@ public struct SeatLayerPickerAccessPanel: View {
             snapshot: controller.snapshot
         )
         ZStack {
-            if let reason {
+            if let reason = controller.accessPanelReason {
                 palette.background
                     .opacity(SeatLayerPickerTransparency.scrimOpacity(
                         requested: veilOpacity,
@@ -54,12 +57,6 @@ public struct SeatLayerPickerAccessPanel: View {
                     .accessibilityHidden(true)
                 card(reason, palette: palette)
             }
-        }
-        .onReceive(controller.accessUnavailability) { event in
-            reason = SeatLayerPickerAccessPanelReason(event)
-        }
-        .onReceive(controller.accessExpirations) { event in
-            if let next = SeatLayerPickerAccessPanelReason(event) { reason = next }
         }
     }
 
@@ -126,17 +123,19 @@ public struct SeatLayerPickerAccessPanel: View {
                 busy = false
                 spin = false
             }
+            let own = refresh != nil || remount != nil
+            let refresh = own ? self.refresh : { try await controller.refreshAccess() }
             if reason.refreshesInPlace, let refresh {
                 if (try? await refresh()) == true {
-                    self.reason = nil
+                    controller.accessPanelReason = nil
                     return
                 }
                 // The refresh failed. A host that was told already may be
                 // running its own recovery; remounting under it destroys that.
                 guard !hostIsListening else { return }
             }
-            remount?()
-            self.reason = nil
+            if own { remount?() } else { controller.retry() }
+            controller.accessPanelReason = nil
         }
     }
 

@@ -70,6 +70,14 @@ public final class SeatLayerPickerController: ObservableObject {
     /// on a page with `venue-sketch-v1`. Take the cover off your own loading
     /// picture then; `SeatLayerPickerLoadingView` gives way by itself.
     @Published public internal(set) var venueShown = false
+    /// Why the buyer's access to the event will not do, or nil while it will.
+    ///
+    /// The ready-made picker's access panel stands while this is set. An access
+    /// panel of your own reads it, and calls `refreshAccess()` or `retry()`. Nil
+    /// again once either of them worked, and on a new page.
+    @Published public internal(set) var accessPanelReason: SeatLayerPickerAccessPanelReason?
+    /// How often `retry()` has loaded the page again.
+    @Published var retries = 0
 
     /// Non-replaying stream of advertised runtime chart-load attempts.
     public var chartLoads: AnyPublisher<SeatLayerChartLoad, Never> {
@@ -163,8 +171,16 @@ public final class SeatLayerPickerController: ObservableObject {
     var holdToResumeAfterReload: String?
     /// The last theme the app asked for, sent again to a replaced page.
     var themeRequest: (mode: SeatLayerPickerThemeMode?, mapTheme: SeatLayerPickerMapTheme?)?
-    /// True from a page ending until its replacement is ready.
-    private(set) var replacingLostPage = false
+    /// True from a page ending, or being loaded again, until the one in its
+    /// place is ready.
+    var replacingPage = false
+    /// The map that shows this controller's page. `retry()` asks it for a new one.
+    weak var pageHost: (any SeatLayerPickerPageHost)?
+    /// Whether the open page has been ready.
+    var pageWasReady = false
+    /// Whether the next page starts without the app's initial hold: an earlier
+    /// page took it up, and it may be gone by now.
+    var initialHoldSpent = false
 
     public var isReady: Bool {
         if case .ready = phase { return true }
@@ -385,6 +401,8 @@ public final class SeatLayerPickerController: ObservableObject {
         availabilityOutcome = nil
         holdLapse = nil
         generalAdmissionCandidate = nil
+        accessPanelReason = nil
+        pageWasReady = false
         forgetSuites()
         mapFramed = false
         venueShown = false
@@ -422,8 +440,9 @@ public final class SeatLayerPickerController: ObservableObject {
             accept(snapshot: candidate, owner: owner)
         }
         phase = .ready(info)
-        let theme = replacingLostPage ? themeRequest : nil
-        replacingLostPage = false
+        pageWasReady = true
+        let theme = replacingPage ? themeRequest : nil
+        replacingPage = false
         let holdId = holdToResumeAfterReload
         holdToResumeAfterReload = nil
         if theme != nil || holdId != nil {
@@ -522,11 +541,13 @@ public final class SeatLayerPickerController: ObservableObject {
 
     func accept(accessExpired event: BuyerAccessExpiredEvent, owner: UUID? = nil) {
         guard acceptsRuntimeOwner(owner) else { return }
+        if let reason = SeatLayerPickerAccessPanelReason(event) { accessPanelReason = reason }
         accessExpirationSubject.send(event)
     }
 
     func accept(accessUnavailable event: BuyerAccessUnavailableEvent, owner: UUID? = nil) {
         guard acceptsRuntimeOwner(owner) else { return }
+        accessPanelReason = SeatLayerPickerAccessPanelReason(event)
         accessUnavailableSubject.send(event)
     }
 
@@ -570,9 +591,9 @@ public final class SeatLayerPickerController: ObservableObject {
 
     func record(_ error: SeatLayerError, owner: UUID? = nil) {
         guard acceptsRuntimeOwner(owner) else { return }
-        // A command the picker sent while a lost page is being replaced is
-        // refused as not ready; the replacement catches up on its own.
-        if replacingLostPage, case .bridge(let payload) = error,
+        // A command the picker sent while a page is being replaced is refused
+        // as not ready; the replacement catches up on its own.
+        if replacingPage, case .bridge(let payload) = error,
            payload.code == BridgeErrorCode.notReady {
             return
         }
@@ -588,10 +609,17 @@ public final class SeatLayerPickerController: ObservableObject {
     /// initial hold. A hold the page still kept for itself is not known here
     /// and ends with the page.
     func pageLost() {
-        replacingLostPage = true
-        holdToResumeAfterReload = snapshot?.hold.active == true
-            ? (lastHandoffHoldId ?? initialHoldId)
-            : nil
+        initialHoldSpent = true
+        if snapshot?.hold.active != true { holdToResumeAfterReload = nil }
+        leavePage()
+    }
+
+    /// The page is gone or given up, and another takes its place.
+    func leavePage() {
+        replacingPage = true
+        if snapshot?.hold.active == true {
+            holdToResumeAfterReload = lastHandoffHoldId ?? initialHoldId
+        }
         // Nothing can reach the page until its replacement is ready, so the
         // picker stops reporting ready: a return to the foreground before the
         // reload must not send its refresh to the closed page.
@@ -604,7 +632,8 @@ public final class SeatLayerPickerController: ObservableObject {
     func markDestroyed(owner: UUID? = nil) {
         guard acceptsRuntimeOwner(owner) else { return }
         holdToResumeAfterReload = nil
-        replacingLostPage = false
+        replacingPage = false
+        accessPanelReason = nil
         runtimeGeneration &+= 1
         runtimeOwner = nil
         actionTail?.cancel()
