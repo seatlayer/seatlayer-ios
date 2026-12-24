@@ -479,7 +479,7 @@ is composed from the same public surface.
 | `venue3D` | `SeatLayerVenue3D` | Runtime-authored 3D navigation chrome |
 | `seatViewChrome` | `SeatLayerSeatViewChrome` | Panorama caption and inspection chrome |
 | `holdCountdown` | `SeatLayerPickerHoldCountdown` | Snapshot-derived expiry |
-| `holdLapse` | `SeatLayerHoldLapseNotice` | Recoverable foreground lapse. A tablet draws only a builder of your own |
+| `holdLapse` | `SeatLayerHoldLapseNotice` | Recoverable foreground lapse |
 | `actionError` | `SeatLayerPickerActionError` | In-context retryable action error |
 | `checkoutBar` | `SeatLayerPickerCheckoutBar` | Quantity, total, Continue, or the waiting line's words |
 | `loading` | `SeatLayerPickerLoadingView` | From the start until the map has its place |

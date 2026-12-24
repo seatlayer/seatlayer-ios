@@ -238,7 +238,6 @@ final class ReplaceEveryPartTests: XCTestCase {
         let replaced = try picture(window)
         close(window)
 
-        guard stage.readyMadeStands else { return }
         let readyMade = try await shoot(stage, layout: layout, SeatLayerPickerBuilders(map: Self.plainMap))
         XCTAssertGreaterThan(
             replaced.difference(from: readyMade), 0.0001,
@@ -371,8 +370,7 @@ final class ReplaceEveryPartTests: XCTestCase {
                 "expiresAt": .double((Date().timeIntervalSince1970 + 600) * 1_000),
             ])
         case .holdLapse:
-            // A tablet draws no notice of its own.
-            return Stage(readyMadeStands: !wide, then: { fixture in
+            return Stage(then: { fixture in
                 fixture.controller.holdLapse = SeatLayerPickerHoldLapse(
                     lapsedLabels: ["C-6"], recoverableLabels: ["C-6"]
                 )
@@ -421,8 +419,6 @@ final class ReplaceEveryPartTests: XCTestCase {
         var map: [String: JSONValue] = [:]
         var hold: JSONValue = ["active": false]
         var cartOpen = false
-        /// Whether the picker shows the part by itself.
-        var readyMadeStands = true
         /// Whether the part has the whole map to itself.
         var fills = false
         /// False for a part that is looked for in a test of its own.

@@ -42,8 +42,7 @@ struct SeatLayerPickerWidePanel: View {
                     tickets
                     if presentation.confirmedCartLines.isEmpty { Spacer(minLength: 0) }
                 }
-                // The panel tells of a lapsed hold only where an app draws it.
-                if controller.holdLapse != nil, builders[.holdLapse] != nil {
+                if controller.holdLapse != nil {
                     SeatLayerPickerPartHost(.holdLapse) { SeatLayerHoldLapseNotice() }
                         .padding(.horizontal, SeatLayerPickerSizeTokens.widePanelPadX)
                 }

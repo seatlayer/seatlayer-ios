@@ -99,6 +99,8 @@
   - `holdLapse` and `actionError` are called only while there is a lapse or an
     error.
   - The guide lists every part with its layout and when it stands.
+- A tablet says in the side panel that a hold ran out and offers the seats back,
+  as a phone does. It showed a short message only.
 - **"Try again" works for a venue that did not load.** The error stood there, but
   the button took no press.
 - The access panel leaves once `controller.refreshAccess()` has renewed the

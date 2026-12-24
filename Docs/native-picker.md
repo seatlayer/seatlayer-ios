@@ -389,7 +389,7 @@ The canonical 29 parts are:
 | `venue3D` | `SeatLayerVenue3D` | Both | The 3D venue is open |
 | `seatViewChrome` | `SeatLayerSeatViewChrome` | Both | The view from a seat is open |
 | `holdCountdown` | `SeatLayerPickerHoldCountdown` | Both | A hold runs. It stands inside the ready-made header, so a `header` of your own draws it itself |
-| `holdLapse` | `SeatLayerHoldLapseNotice` | Both | A hold ran out while the buyer was away. The wide layout draws only a builder of your own |
+| `holdLapse` | `SeatLayerHoldLapseNotice` | Both | A hold ran out while the buyer was away |
 | `actionError` | `SeatLayerPickerActionError` | Both | The buyer's last action failed |
 | `checkoutBar` | `SeatLayerPickerCheckoutBar` | Both | Always, with an empty cart too |
 | `loading` | `SeatLayerPickerLoadingView` | Both | From the start until the map has its place. It stands over the map; the wide layout's side panel has grey bars of its own |
