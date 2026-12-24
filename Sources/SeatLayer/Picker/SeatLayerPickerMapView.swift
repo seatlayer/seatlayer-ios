@@ -17,6 +17,8 @@ public final class SeatLayerPickerMapView: UIView {
 
     private let chartView: SeatLayerView
     private let loader: SeatLayerSurfaceLoader
+    private let reader: SeatLayerPickerMapReader
+    private var spokenAsOne: SeatLayerPickerMapWords?
     /// Whether the app is in front. Read when the system ends the page.
     var applicationIsActive: () -> Bool {
         get { loader.applicationIsActive }
@@ -47,6 +49,14 @@ public final class SeatLayerPickerMapView: UIView {
             prewarmedHost: prewarmedHost
         )
         self.loader = SeatLayerSurfaceLoader(view: chartView, surface: configuration)
+        self.reader = SeatLayerPickerMapReader(
+            controller: resolvedController,
+            changes: NotificationCenter.default
+                .publisher(for: UIAccessibility.voiceOverStatusDidChangeNotification)
+                .map { _ in () }
+                .eraseToAnyPublisher(),
+            isOn: { UIAccessibility.isVoiceOverRunning }
+        )
         super.init(frame: .zero)
         loader.onPageLost = { [weak resolvedController] in resolvedController?.pageLost() }
         loader.onGiveUp = { [weak resolvedController] in resolvedController?.fail($0) }
@@ -67,6 +77,18 @@ public final class SeatLayerPickerMapView: UIView {
             chartView.topAnchor.constraint(equalTo: topAnchor),
             chartView.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
+    }
+
+    /// Makes the map one element that says `words`, or with nil lets VoiceOver
+    /// into the page.
+    func speak(asOneElement words: SeatLayerPickerMapWords?) {
+        guard words != spokenAsOne else { return }
+        spokenAsOne = words
+        accessibilityLabel = words?.name
+        accessibilityHint = words?.hint
+        guard isAccessibilityElement != (words != nil) else { return }
+        isAccessibilityElement = words != nil
+        UIAccessibility.post(notification: .layoutChanged, argument: nil)
     }
 
     /// The system ended the page after it was ready, mostly to free memory.

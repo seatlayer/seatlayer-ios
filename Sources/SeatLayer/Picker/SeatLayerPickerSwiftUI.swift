@@ -72,6 +72,8 @@ public struct SeatLayerPickerMap: UIViewRepresentable {
     private let controller: SeatLayerPickerController
     private let themeMode: SeatLayerPickerThemeMode?
     private let mapTheme: SeatLayerPickerMapTheme?
+    /// What the ready-made picker has VoiceOver say of a map it cannot go into.
+    var spokenAsOne: SeatLayerPickerMapWords?
 
     public init(
         configuration: SeatLayerConfiguration,
@@ -108,6 +110,7 @@ public struct SeatLayerPickerMap: UIViewRepresentable {
     }
 
     public func updateUIView(_ uiView: SeatLayerPickerMapView, context: Context) {
+        uiView.speak(asOneElement: spokenAsOne)
         // New prices reach the open map without a reload.
         let pricing = options.pricing?.bridgeValue
         if context.coordinator.pricing != pricing {
@@ -124,6 +127,12 @@ public struct SeatLayerPickerMap: UIViewRepresentable {
         Task { @MainActor in
             try? await controller.setThemeMode(themeMode, mapTheme: mapTheme)
         }
+    }
+
+    func spoken(asOneElement words: SeatLayerPickerMapWords?) -> SeatLayerPickerMap {
+        var map = self
+        map.spokenAsOne = words
+        return map
     }
 
     public static func dismantleUIView(_ uiView: SeatLayerPickerMapView, coordinator: Coordinator) {
