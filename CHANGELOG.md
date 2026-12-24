@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+**No "Powered by SeatLayer"**
+
+- The line is gone from the iPad's side panel and the iPhone's map, on every
+  plan. `SeatLayerPickerAttribution` is deprecated and draws nothing, and the
+  `attribution` option has no effect. Remove them from your app when it suits
+  you.
+- On an iPhone the controls at the foot of the 3D venue and of the view from a
+  seat stand 22 points lower, in the room the line had.
+
 **A calmer seat card**
 
 - The seat card is one compact card. It says "Stalls D · Row D · Seat 6" after

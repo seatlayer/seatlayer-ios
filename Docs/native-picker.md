@@ -40,8 +40,7 @@ struct TicketPicker: View {
 The ready picker owns the native header, legend, map controls, floor and
 section navigation, confirmation, exclusive GA/table prompts, cart, hold
 status, availability recovery, checkout, loading/error/empty states, and the
-required test-mode truth. It renders attribution only when the runtime snapshot
-requires it. Phone and wide layouts reuse one mounted renderer.
+required test-mode truth. Phone and wide layouts reuse one mounted renderer.
 
 ## 2. Ready-made UIKit host
 
@@ -107,10 +106,6 @@ SeatLayerPickerScope(
                 Spacer()
             }
             Spacer()
-            HStack {
-                Spacer()
-                SeatLayerPickerAttribution()
-            }
             SeatLayerPickerDockBar()
             SeatLayerPickerCartSheet(onCheckout: checkout)
         }
@@ -123,8 +118,7 @@ UIKit custom hosts create exactly one `SeatLayerPickerMapView` (or
 compose native UIKit controls around it. UI events call semantic controller
 methods such as `focusSection`, `overview`, `setFloor`, `setCategoryFilter`,
 `deselectObjects`, and `checkout`; they never send bridge envelopes directly.
-The host also presents Test Mode truth and renders bottom-right attribution
-exactly when `pickerController.snapshot?.branding.attributionRequired == true`.
+The host also presents Test Mode truth.
 
 ## Ticket tiers and immersive inspection
 
@@ -145,9 +139,8 @@ overview, it exposes Seat map, rotate/move, and supported camera controls.
 The renderer owns 3D/panorama pixels and gestures. Native owns only the
 capability-gated wording and controls. Ordinary floors, dock, access, and map
 controls stand down while an immersive surface owns navigation; the cart and
-required test truth remain, along with attribution when runtime branding
-requires it. While panorama is open, hardware
-Escape and Command-[ are left to the renderer's close surface.
+required test truth remain. While panorama is open, hardware Escape and
+Command-[ are left to the renderer's close surface.
 
 ## The waiting line
 
@@ -274,11 +267,9 @@ The canonical 28 parts are:
 | `bookedOverlay` | `SeatLayerPickerBookedOverlay` |
 | `toast` | `SeatLayerPickerToastBand` |
 
-`SeatLayerPickerAttribution` and `SeatLayerPickerTestModeIndicator` are truth
-components and intentionally are not builder points. The ready picker always
-owns their placement. A custom composition must include the test indicator and
-the attribution component in its own chrome; the attribution component itself
-renders nothing when runtime branding says it is not required.
+`SeatLayerPickerTestModeIndicator` is a truth component and intentionally is not
+a builder point. The ready picker always owns its placement. A custom
+composition must include the test indicator in its own chrome.
 
 ## Strings and themes
 
@@ -311,42 +302,16 @@ default; `phoneOverview`, `phoneZoom`, and `phoneColorblind` opt an enabled
 master action into direct map chrome. `sectionNavigator`, off by default, lists
 the venue's sections in the wide layout's side panel; the list is drawn all the
 same for a `sectionNavigator` builder and while VoiceOver is on. Layout remains `adaptive`, `phone`, or
-`wide` through `SeatLayerPickerLayoutMode`. The legacy `attribution` Boolean is
-also retained for source compatibility, but it is deliberately
-non-authoritative; setting it cannot force or suppress API-owned branding.
+`wide` through `SeatLayerPickerLayoutMode`.
 
-## Branding truth and attribution
-
-The runtime/API snapshot is the single authority:
-
-```swift
-snapshot.branding.attributionRequired == true
-```
-
-- `true` renders the compact three-bar “Powered by SeatLayer” component.
-- `false` renders no attribution and releases the reserved control inset.
-- A valid older snapshot that omits the field decodes to required for backward
-  compatibility.
-- Before the first valid snapshot there is no branding decision to display.
-
-The ready compact picker anchors attribution at the safe bottom-right above the
-current dock/cart. Map, immersive, and accessibility controls are inset only
-while the component exists. A wide overview places it at the bottom-right of
-the native side rail; a wide decision uses the safe bottom-right overlay while
-the rail yields to the decision surface. Test Mode remains independent at the
-top (or bottom-left in panorama), so changing white-label entitlement never
-hides test-event truth.
-
-White-label policy is configured server-side and reaches the SDK through
-`branding.attributionRequired`. Hosts do not infer entitlement from local
-theme, builder, strings, or chrome values.
+The picker draws no "Powered by SeatLayer" line, on any plan. The `attribution`
+Boolean and `SeatLayerPickerAttribution` are kept so that your app still builds,
+and do nothing.
 
 ## State ownership
 
 - `SeatLayerPickerSnapshot` is immutable runtime truth. Only strictly higher
   revisions from the active session are accepted.
-- `snapshot.branding.attributionRequired` alone owns attribution visibility;
-  local presentation state and host chrome options do not participate.
 - `SeatLayerPickerController` owns the runtime session and serialized typed
   commands.
 - `SeatLayerPickerPresentationModel` owns local unanswered confirmation,
@@ -376,10 +341,6 @@ view, and colorblind-safe mutations remain independent; applying one family
 never clears another. Reduce Motion removes generated motion and selection
 flight, Reduce Transparency makes material surfaces opaque, and immersive
 status-bar foreground remains legible.
-
-The attribution's 18-point paint remains noninteractive and does not pretend
-to be a 44-point control. Its surrounding placement never reduces the hit
-target of adjacent map, panorama, dock, or cart actions.
 
 ## Transferable prewarm and load traces
 

@@ -106,7 +106,7 @@ final class PickerLayoutDecisionTests: XCTestCase {
         XCTAssertEqual(expanded.viewportInsets.bottom, 420)
         XCTAssertEqual(
             expanded.bottomOverlayControlInset,
-            420 + SeatLayerPickerReadyMetrics.attributionControlInset
+            420 + SeatLayerPickerReadyMetrics.immersiveControlInset
         )
     }
 

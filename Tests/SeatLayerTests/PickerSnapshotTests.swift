@@ -29,7 +29,7 @@ final class PickerSnapshotTests: XCTestCase {
         XCTAssertEqual(snapshot.raw["future"]?["loyalty"]?.intValue, 42)
     }
 
-    func testAttributionVisibilityFollowsRuntimeBranding() throws {
+    func testTheBrandingSaysWhatThePageSent() throws {
         let required = try XCTUnwrap(decodeSeatLayerPickerSnapshot(pickerSnapshot()))
         let hidden = try XCTUnwrap(decodeSeatLayerPickerSnapshot(pickerSnapshot(additions: [
             "branding": ["attributionRequired": false],
@@ -38,10 +38,9 @@ final class PickerSnapshotTests: XCTestCase {
             "branding": ["brandName": "Venue"],
         ])))
 
-        XCTAssertTrue(seatLayerPickerAttributionVisible(in: required))
-        XCTAssertFalse(seatLayerPickerAttributionVisible(in: hidden))
-        XCTAssertTrue(seatLayerPickerAttributionVisible(in: omitted))
-        XCTAssertFalse(seatLayerPickerAttributionVisible(in: nil))
+        XCTAssertTrue(required.branding.attributionRequired)
+        XCTAssertFalse(hidden.branding.attributionRequired)
+        XCTAssertTrue(omitted.branding.attributionRequired)
     }
 
     func testRejectsOnlyAnInvalidSnapshotIdentity() {
