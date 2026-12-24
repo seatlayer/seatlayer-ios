@@ -104,7 +104,7 @@ public struct SeatLayerPickerPriceLegend: View {
     ) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 5) {
-                ForEach(Array(chips.enumerated()), id: \.element.categoryKey) { index, entry in
+                ForEach(Array(chips.enumerated()), id: \.element.id) { index, entry in
                     chip(entry, palette: palette, index: index + 1)
                 }
                 if SeatLayerPickerLegendModel.showsUnavailableKey(compact: compact) {

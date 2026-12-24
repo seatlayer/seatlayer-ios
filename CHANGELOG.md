@@ -28,6 +28,19 @@
   (`SeatLayerPickerSuiteRequest`), `sendSuiteRequest(name:email:phone:message:)`
   and `dismissSuiteRequest()`. `SeatLayerPickerBuilders.suiteRequest` replaces the
   card in the ready-made layout.
+- **Prices as the web picker lists them,** with a page that names
+  `category-prices-v1`. A category's price now covers the seats that have a price
+  of their own, private channels and whole suites, and follows what is still on
+  sale. The list beside the map prints both ends, "€30–€40"; a chip keeps "€30+".
+  Whole suites have a line of their own where single seats of their category sell
+  too, and read "On request" while buyers ask the organizer. For your own layout:
+  `SeatLayerPickerCategory.wholeSuites` (`SeatLayerCategorySuites`) and `hasPrice`.
+  Two chips of `SeatLayerPickerLegendModel` can now have one `categoryKey`; their
+  `id` tells them apart.
+- **A price of 0 reads "Free",** in the prices, on the seat card, in the ticket
+  types and in the cart. Where everything is free the prices name the categories
+  only, under "Seat categories". An app with its own price formatter still writes 0
+  itself. The words are `SeatLayerPickerStringKey.free` and `seatCategories`.
 - **The picker opens in 3D where the chart says so,** with a page that names
   `first-view-v1`. A chart whose author chose "Opens in 3D" always opened on the
   map in an app. `SeatLayerPickerOptions(initialBuyerView:)` takes `.chart` (the

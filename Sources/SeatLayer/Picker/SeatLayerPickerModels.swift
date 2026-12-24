@@ -41,8 +41,21 @@ public struct SeatLayerPickerCategory: Sendable, Equatable {
     public let key: String
     public let label: String
     public let color: String
+    /// The lowest price of the places a buyer can take now, every ticket type
+    /// of them.
+    ///
+    /// A page that names `category-prices-v1` counts seats with a price of
+    /// their own, private channels and whole suites. An older one gives the
+    /// category's own price here.
     public let priceMin: Double
+    /// The highest price of those places.
     public let priceMax: Double
+    /// Whether the category has a price at all. One at 0 is free; one without
+    /// a price has nothing to print.
+    public let hasPrice: Bool
+    /// What a price list says of the whole suites of this category, where
+    /// `priceMin` and `priceMax` are not the whole answer; nil otherwise.
+    public let wholeSuites: SeatLayerCategorySuites?
     public let available: Int
     /// Whether the runtime actually reported `available`. A missing future or
     /// legacy field must not be mistaken for positive sold-out evidence.
@@ -69,19 +82,55 @@ public struct SeatLayerPickerCategory: Sendable, Equatable {
         notForSale: Bool,
         tiers: [CategoryTier],
         free: Int? = nil,
-        onOffer: SeatLayerPriceOffer? = nil
+        onOffer: SeatLayerPriceOffer? = nil,
+        hasPrice: Bool? = nil,
+        wholeSuites: SeatLayerCategorySuites? = nil
     ) {
         self.key = key
         self.label = label
         self.color = color
         self.priceMin = priceMin
         self.priceMax = priceMax
+        self.hasPrice = hasPrice ?? (priceMin > 0 || priceMax > 0)
+        self.wholeSuites = wholeSuites
         self.available = available
         self.availabilityReported = availabilityReported
         self.notForSale = notForSale
         self.tiers = tiers
         self.free = free
         self.onOffer = onOffer
+    }
+}
+
+/// What a price list says of a category's whole suites: suites that are sold
+/// to one buyer, all seats together.
+public struct SeatLayerCategorySuites: Sendable, Equatable {
+    /// What they are, for a line of their own: "Whole suite".
+    public let label: String
+    /// Single seats of the category sell too, so the suites have a line of
+    /// their own under the category's. Otherwise this stands in the place of
+    /// the category's price.
+    public let beside: Bool
+    /// The lowest price of a suite; nil while buyers ask for all of them.
+    public let priceMin: Double?
+    /// The highest price of a suite; nil while buyers ask for all of them.
+    public let priceMax: Double?
+    /// What stands in the place of a price while buyers ask for all of them:
+    /// "On request", in the page's language.
+    public let priceText: String?
+
+    public init(
+        label: String,
+        beside: Bool = false,
+        priceMin: Double? = nil,
+        priceMax: Double? = nil,
+        priceText: String? = nil
+    ) {
+        self.label = label
+        self.beside = beside
+        self.priceMin = priceMin
+        self.priceMax = priceMax
+        self.priceText = priceText
     }
 }
 

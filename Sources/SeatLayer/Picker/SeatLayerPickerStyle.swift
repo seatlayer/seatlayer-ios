@@ -164,6 +164,8 @@ func seatLayerMoney(_ amount: Double, currency: String, locale: Locale = .curren
     formatSeatLayerPickerMoney(amount, currency: currency, locale: locale, pricing: nil)
 }
 
+/// An amount as the picker prints it: in the host's own words, or as the
+/// picker's language writes it, where exactly 0 reads "Free".
 func seatLayerPickerMoney(
     _ amount: Double,
     currency: String,
@@ -173,7 +175,8 @@ func seatLayerPickerMoney(
         amount,
         currency: currency,
         locale: style.strings.resolvedLocale,
-        pricing: style.options.pricing
+        pricing: style.options.pricing,
+        free: style.strings.text(.free)
     )
 }
 

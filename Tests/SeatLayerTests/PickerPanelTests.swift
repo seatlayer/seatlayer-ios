@@ -16,7 +16,7 @@ final class PickerPanelTests: XCTestCase {
         XCTAssertEqual(rows.map(\.categoryKey), ["golden", "stalls", "guest"])
         XCTAssertEqual(rows.map(\.name), ["Golden Circle", "Stalls", "Guest list"])
         // A price the page did not send is not made up.
-        XCTAssertEqual(rows.map(\.amount), ["€180", "€75+", nil])
+        XCTAssertEqual(rows.map(\.amount), ["€180", "€75–€90", nil])
         XCTAssertEqual(rows.map(\.selected), [false, true, false])
         XCTAssertEqual(rows.map(\.soldOut), [true, false, false])
         XCTAssertTrue(rows[0].accessibilityLabel.hasSuffix("Sold out"))

@@ -9,7 +9,8 @@ private struct SeatLayerPickerPriceListHeightKey: PreferenceKey {
 }
 
 /// What each colour on the map costs, as a list: one row per category, its
-/// colour, its name and its price.
+/// colour, its name and its price. Whole suites have a row of their own where
+/// single seats of their category sell too.
 ///
 /// The wide layout draws it in the side panel, where there is room to name
 /// every price; the phone keeps the row of chips, `SeatLayerPickerPriceLegend`.
@@ -78,7 +79,9 @@ public struct SeatLayerPickerPriceList: View {
                 SeatLayerPickerSizeTokens.widePanelPadX - SeatLayerPickerSizeTokens.widePriceRowPadX
             )
             .accessibilityElement(children: .contain)
-            .accessibilityLabel(style.strings.text(.ticketPrices))
+            .accessibilityLabel(
+                style.strings.text(SeatLayerPickerPanelModel.pricesHeading(snapshot))
+            )
             .accessibilityIdentifier("seatlayer-price-list")
         }
     }
@@ -90,7 +93,7 @@ public struct SeatLayerPickerPriceList: View {
         palette: SeatLayerPickerPalette
     ) -> some View {
         VStack(spacing: 0) {
-            ForEach(prices, id: \.categoryKey) { price in
+            ForEach(prices, id: \.id) { price in
                 row(price, palette: palette)
             }
         }

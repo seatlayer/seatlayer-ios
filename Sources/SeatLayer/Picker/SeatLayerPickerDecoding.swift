@@ -194,18 +194,39 @@ private func decodeCategory(_ value: JSONValue) -> SeatLayerPickerCategory? {
     let prices = tiers.map(\.price)
     let base = finiteDouble(item["price"]) ?? prices.first ?? 0
     let reportedAvailability = exactInteger(item["available"])
+    let lowest = finiteDouble(item["priceMin"])
     return SeatLayerPickerCategory(
         key: key,
         label: item["label"]?.stringValue ?? key,
         color: item["color"]?.stringValue ?? "#6e7bff",
-        priceMin: finiteDouble(item["priceMin"]) ?? prices.min() ?? base,
+        priceMin: lowest ?? prices.min() ?? base,
         priceMax: finiteDouble(item["priceMax"]) ?? prices.max() ?? base,
         available: max(0, reportedAvailability ?? 0),
         availabilityReported: reportedAvailability.map { $0 >= 0 } ?? false,
         notForSale: item["notForSale"]?.boolValue ?? false,
         tiers: tiers,
         free: exactInteger(item["free"]).map { max(0, $0) },
-        onOffer: decodeSeatLayerPriceOffer(item["onOffer"])
+        onOffer: decodeSeatLayerPriceOffer(item["onOffer"]),
+        // An older page writes 0 for a category without a price.
+        hasPrice: lowest == nil ? nil : true,
+        wholeSuites: decodeSeatLayerCategorySuites(item["wholeSuites"])
+    )
+}
+
+/// `wholeSuites` of a category. Without a name, or without both a price and the
+/// words for one, there is no line to draw.
+func decodeSeatLayerCategorySuites(_ value: JSONValue?) -> SeatLayerCategorySuites? {
+    guard let item = value?.objectValue,
+          let label = nonEmpty(item["label"]?.stringValue) else { return nil }
+    let lowest = finiteDouble(item["priceMin"])
+    let text = nonEmpty(item["priceText"]?.stringValue)
+    guard lowest != nil || text != nil else { return nil }
+    return SeatLayerCategorySuites(
+        label: label,
+        beside: item["beside"]?.boolValue ?? false,
+        priceMin: lowest,
+        priceMax: finiteDouble(item["priceMax"]) ?? lowest,
+        priceText: text
     )
 }
 

@@ -4,11 +4,14 @@ import Foundation
 
 /// One row of the side panel's price list.
 struct SeatLayerPickerPriceRow: Sendable, Equatable {
+    /// Tells the rows apart: a category and its whole suites have a row each.
+    let id: String
     /// The category the row filters the map by.
     let categoryKey: String
-    /// The category's name, as the page sent it.
+    /// The category's name, or that of its whole suites, as the page sent it.
     let name: String
-    /// What it costs, or nil where the page sent no price.
+    /// What it costs, a spread with both ends; nil where there is no price to
+    /// print.
     let amount: String?
     /// The price before a ticket offer, by the price chips' own rule, or nil.
     let previousAmount: String?
@@ -26,39 +29,43 @@ struct SeatLayerPickerPriceRow: Sendable, Equatable {
 }
 
 enum SeatLayerPickerPanelModel {
-    /// The price list: one row per category on sale, by the price chips' own
-    /// rules for amounts and sold-out prices.
+    /// The price list: a row for each line that the price chips have too. A row
+    /// has the room for both ends of a spread.
     static func priceRows(
         snapshot: SeatLayerPickerSnapshot?,
         amount: (Double) -> String,
         soldOutSuffix: String,
         countsSeats: Bool
     ) -> [SeatLayerPickerPriceRow] {
-        let categories = snapshot?.categories.filter { !$0.notForSale } ?? []
-        let chips = SeatLayerPickerLegendModel.chips(
+        let filter = snapshot?.map.categoryFilter ?? []
+        // A list needs no row for "All prices": the row that is on switches
+        // itself off.
+        return SeatLayerPickerPriceLines.lines(
             snapshot: snapshot,
-            compact: true,
-            currency: snapshot?.currency ?? "USD",
-            allPricesLabel: "",
-            amount: amount,
-            soldOutSuffix: soldOutSuffix,
-            countsSeats: countsSeats
-        )
-        // The first chip is "All prices". A list needs no such row: the row
-        // that is on switches itself off.
-        return zip(categories, chips.dropFirst()).map { category, chip in
+            countsSeats: countsSeats,
+            amount: amount
+        ).map { line in
             SeatLayerPickerPriceRow(
-                categoryKey: category.key,
-                name: category.label,
-                amount: SeatLayerPickerLegendModel.amountText(category, amount: amount),
-                previousAmount: chip.previousPrice,
-                offer: chip.soldOut ? nil : category.onOffer,
-                colorHex: category.color,
-                selected: chip.selected,
-                soldOut: chip.soldOut,
-                accessibilityLabel: chip.accessibilityLabel
+                id: line.id,
+                categoryKey: line.categoryKey,
+                name: line.label,
+                amount: line.range,
+                previousAmount: line.soldOut ? nil : line.previousPrice,
+                offer: line.soldOut ? nil : line.offer,
+                colorHex: line.colorHex,
+                selected: filter.contains(line.categoryKey),
+                soldOut: line.soldOut,
+                accessibilityLabel: line.spoken(line.range, soldOutWord: soldOutSuffix)
             )
         }
+    }
+
+    /// What stands over the price list: "Seat categories" where nothing on sale
+    /// costs anything, for the list then has names only.
+    static func pricesHeading(_ snapshot: SeatLayerPickerSnapshot?) -> SeatLayerPickerStringKey {
+        SeatLayerPickerPriceLines.allFree(SeatLayerPickerPriceLines.onSale(snapshot))
+            ? .seatCategories
+            : .ticketPrices
     }
 
     /// Whether the panel lists the venue's sections: where the app asks for it,

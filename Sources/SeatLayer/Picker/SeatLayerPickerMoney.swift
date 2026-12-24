@@ -1,11 +1,15 @@
 import Foundation
 
 /// Safe formatting boundary shared by every native chrome surface.
+///
+/// `free` is what an amount of exactly 0 reads. A formatter of the host's own
+/// writes that amount too.
 func formatSeatLayerPickerMoney(
     _ amount: Double,
     currency: String,
     locale: Locale,
-    pricing: SeatLayerPickerPricing?
+    pricing: SeatLayerPickerPricing?,
+    free: String? = nil
 ) -> String {
     let safeAmount = amount.isFinite ? amount : 0
     let normalizedCurrency = currency.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -25,8 +29,11 @@ func formatSeatLayerPickerMoney(
     numberFormatter.roundingMode = .halfUp
     numberFormatter.minimumFractionDigits = digits
     numberFormatter.maximumFractionDigits = digits
-    let fallback = numberFormatter.string(from: NSNumber(value: safeAmount))
+    let written = numberFormatter.string(from: NSNumber(value: safeAmount))
         ?? "\(safeCurrency) \(safeAmount)"
+    // The amount as it came: one that is no number is written as 0, and is not
+    // free.
+    let fallback = amount == 0 ? (free ?? written) : written
 
     guard let formatter = pricing?.formatter else { return fallback }
     do {
