@@ -292,6 +292,18 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
     }
 }
 
+/// What the picker opens on.
+public enum SeatLayerInitialBuyerView: String, Sendable, Equatable {
+    /// The view the chart's author chose: "Opens in", under Venue look in the
+    /// Designer. The default.
+    case chart
+    /// The seat map, whatever the chart says.
+    case map
+    /// The venue in 3D, whatever the chart says. Where 3D cannot be shown the
+    /// map stays.
+    case venue3D = "venue3d"
+}
+
 /// How fingers move the 3D venue.
 public enum SeatLayer3DTouchNavigation: String, Sendable, Equatable {
     /// One finger moves the view, a pinch zooms, a two-finger twist turns the
@@ -309,6 +321,10 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
     public var confirmSelection: Bool
     public var enableBestAvailable: Bool
     public var enable3D: Bool
+    /// What the picker opens on: the view the chart's author chose, the map, or
+    /// the venue in 3D. The map is drawn first, and the buyer can always go
+    /// back to it. A page without `first-view-v1` opens on the map.
+    public var initialBuyerView: SeatLayerInitialBuyerView
     public var enableSeatView: Bool
     public var holdTtlMs: Int?
     public var initialHoldId: String?
@@ -343,6 +359,7 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
         confirmSelection: Bool = true,
         enableBestAvailable: Bool = true,
         enable3D: Bool = true,
+        initialBuyerView: SeatLayerInitialBuyerView = .chart,
         enableSeatView: Bool = true,
         holdTtlMs: Int? = nil,
         initialHoldId: String? = nil,
@@ -366,6 +383,7 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
         self.confirmSelection = confirmSelection
         self.enableBestAvailable = enableBestAvailable
         self.enable3D = enable3D
+        self.initialBuyerView = initialBuyerView
         self.enableSeatView = enableSeatView
         self.holdTtlMs = holdTtlMs
         self.initialHoldId = initialHoldId
@@ -394,6 +412,7 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
             "hideEventDetails": .bool(hideEventDetails),
             "panelCollapsed": .bool(panelInitiallyCollapsed),
         ]
+        if enable3D { config["initialBuyerView"] = .string(initialBuyerView.rawValue) }
         if let normalizedHoldTtlMs { config["holdTtlMs"] = .int(normalizedHoldTtlMs) }
         if let normalizedInitialHoldId { config["initialHoldId"] = .string(normalizedInitialHoldId) }
         if let normalizedMax3DSeats { config["max3DSeats"] = .int(normalizedMax3DSeats) }

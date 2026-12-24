@@ -42,6 +42,10 @@ section navigation, confirmation, exclusive GA/table prompts, cart, hold
 status, availability recovery, checkout, loading/error/empty states, and the
 required test-mode truth. Phone and wide layouts reuse one mounted renderer.
 
+The picker opens on the view the chart's author chose, the map or the venue in
+3D. `SeatLayerPickerOptions(initialBuyerView: .map)` or `.venue3D` decides it in
+the app. The map is drawn first, and it stays where 3D cannot be shown.
+
 ## 2. Ready-made UIKit host
 
 ```swift

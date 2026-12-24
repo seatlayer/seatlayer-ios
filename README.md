@@ -288,6 +288,10 @@ on a phone's map, and `floorStrip: false` draws the button on a tablet too.
 
 **3D limit.** `SeatLayerPickerOptions(max3DSeats:)`: 3D opens for venues up to 60,000 seats; on a touch screen the default is 30,000 unless you set this option.
 
+**Opens in 3D.** A chart whose author chose "Opens in 3D" in the Designer opens in
+3D. Set `initialBuyerView: .map` or `.venue3D` in `SeatLayerPickerOptions` to
+decide it in the app. Where 3D cannot be shown the map stays.
+
 **Your own prices.** Show the prices your backend charges on the price list, the
 seat card and the cart, by category and by single seat:
 
