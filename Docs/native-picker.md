@@ -249,7 +249,8 @@ For your own layout:
   3D as on the map, with the same commands.
 - `SeatLayerPickerFloorSelector` and `SeatLayerPickerMapControls` do all of this
   by themselves. Beside `SeatLayerPickerMapControls`, give `SeatLayerVenue3D` the
-  argument `showsSceneControls: false`, which leaves out its own zoom buttons.
+  argument `showsSceneControls: false`, which leaves out its own zoom buttons. With
+  an older page they stay.
 
 An app's own `mapControls` builder stays on the map. The 3D view then keeps its
 own zoom buttons.

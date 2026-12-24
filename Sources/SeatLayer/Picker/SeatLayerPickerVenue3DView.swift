@@ -16,9 +16,10 @@ private struct SeatLayerVenue3DWidthKey: PreferenceKey {
 /// horizontally, so a venue with one more action never pushes a chip off a
 /// narrow phone.
 ///
-/// Where the map's own buttons stand over the scene, as they do with a page that
-/// names its places, `showsSceneControls: false` leaves out the row of zoom
-/// buttons here. The controls of a seat stay.
+/// Beside `SeatLayerPickerMapControls`, pass `showsSceneControls: false`. With a
+/// page that names the scene's places the map's own buttons stand over the scene
+/// too, and the row of zoom buttons is left out here. The controls of a seat stay,
+/// and so does the row with an older page.
 public struct SeatLayerVenue3D: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
@@ -68,7 +69,8 @@ public struct SeatLayerVenue3D: View {
                 Spacer(minLength: 0)
                 // A card stands at the foot of the scene, where these are, and
                 // it is the one thing to answer.
-                if targeted || showsSceneControls {
+                if targeted || showsSceneControls
+                    || seatLayerPickerScenePlaces(snapshot.map) == nil {
                     deck(availability: availability, position: position, targeted: targeted)
                         .padding(.bottom, bottomInset)
                         .opacity(asking ? 0 : 1)
