@@ -45,10 +45,12 @@ public enum SeatLayerPickerLightColorTokens {
     public static let mapText = "#172033"
     /// `#5B4B8A`
     public static let mapSelection = "#5B4B8A"
-    /// `#d6dce6`
-    public static let chrome = "#d6dce6"
-    /// `#8C172033`
-    public static let chromeLine = "#8C172033"
+    /// `#FFFFFF`
+    public static let chrome = "#FFFFFF"
+    /// `#14172033`
+    public static let chromeLine = "#14172033"
+    /// `#2E172033`
+    public static let chromeShadow = "#2E172033"
 
     /// Every role in this palette, keyed by its token name.
     public static let all: [String: String] = [
@@ -72,6 +74,7 @@ public enum SeatLayerPickerLightColorTokens {
         "mapSelection": mapSelection,
         "chrome": chrome,
         "chromeLine": chromeLine,
+        "chromeShadow": chromeShadow,
     ]
 }
 
@@ -127,10 +130,12 @@ public enum SeatLayerPickerDarkColorTokens {
     public static let immersiveCaptionInk = "#EEF3FB"
     /// `#2EFFFFFF`
     public static let immersiveModeSelected = "#2EFFFFFF"
-    /// `#556278`
-    public static let chrome = "#556278"
-    /// `#8CE9EEF7`
-    public static let chromeLine = "#8CE9EEF7"
+    /// `#2B3550`
+    public static let chrome = "#2B3550"
+    /// `#24EEF1F8`
+    public static let chromeLine = "#24EEF1F8"
+    /// `#8C000000`
+    public static let chromeShadow = "#8C000000"
 
     /// Every role in this palette, keyed by its token name.
     public static let all: [String: String] = [
@@ -161,5 +166,6 @@ public enum SeatLayerPickerDarkColorTokens {
         "immersiveModeSelected": immersiveModeSelected,
         "chrome": chrome,
         "chromeLine": chromeLine,
+        "chromeShadow": chromeShadow,
     ]
 }

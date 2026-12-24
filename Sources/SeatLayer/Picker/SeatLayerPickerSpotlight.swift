@@ -35,6 +35,9 @@ struct SeatLayerPickerSpotlight: View {
     let seatId: String
     /// The host's own scrim colour, where it named one.
     let tint: Color?
+    /// The top of the picker's own cart sheet, where the veil ends. Nil veils
+    /// everything.
+    let sheetTop: Double?
     let onPress: () -> Void
 
     var body: some View {
@@ -45,6 +48,7 @@ struct SeatLayerPickerSpotlight: View {
             (tint ?? .black)
                 .opacity(SeatLayerPickerOpacityTokens.confirmScrimFlat)
                 .mask { mask(in: geometry.size) }
+                .seatLayerPickerEndsAtSheet(top: sheetTop)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onPress)
         }

@@ -223,7 +223,7 @@ public struct SeatLayerPickerToastCard: View {
     }
 
     public var body: some View {
-        let palette = resolveSeatLayerPickerPalette(
+        let palette = seatLayerPickerMapChromePalette(
             style: style,
             colorScheme: colorScheme,
             snapshot: controller.snapshot

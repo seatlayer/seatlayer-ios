@@ -202,8 +202,9 @@ public final class SeatLayerPickerViewController: UIHostingController<SeatLayerP
         let lightForeground = SeatLayerPickerSystemAppearance.prefersLightForeground(
             themeMode: pickerThemeMode,
             systemIsDark: traitCollection.userInterfaceStyle == .dark,
-            immersive: pickerController.snapshot?.map.isVenue3D == true
-                || pickerController.seatView?.hasContent == true
+            // The header keeps the picker's look over the 3D venue, and the
+            // bar over it goes with the header.
+            immersive: pickerController.seatView?.hasContent == true
         )
         return lightForeground ? .lightContent : .darkContent
     }

@@ -2,6 +2,120 @@
 
 ## Unreleased
 
+**A calmer seat card**
+
+- The seat card is one compact card. It says "Stalls D · Row D · Seat 6" after
+  a dot in the category's colour, with the price at the end and the category
+  small under it. Then come the notes and the ticket types, and one row with a
+  square to close the card, "See it in 3D" and "Add seat". The three labelled
+  cells and the band in the category's colour are gone.
+- The button that closes the card shows a cross. VoiceOver still calls it
+  Cancel.
+- A long section name wraps and keeps the row and the seat together on a line of
+  their own. Ticket types each say their own price, so the first line leaves it
+  to them. The card that asks to remove a seat has a bin on its button.
+- The veil behind the card is lighter, and the card's shadow is softer.
+- On an iPad the card stands beside its seat and never covers it. The map keeps
+  its colours behind it, and the side panel stays as it is. A press beside the
+  card gives the seat back, as on an iPhone. A second tap on a seat in the cart
+  asks to remove it there too, where nothing came before.
+
+**The iPad's side panel names every price**
+
+- The panel opens with "Ticket prices": one row per category with its colour, its
+  name and its price. A press shows only that category on the map, and a second
+  press shows everything again. The row of prices across the top of the map is
+  gone on an iPad, so the map starts right under the header. The iPhone keeps it.
+- Under "Your seats" stand the best-seats card and the tickets. The foot of the
+  panel always has the number of tickets, the total and the button, with an
+  empty cart too, so nothing moves when the first ticket lands.
+- While the event loads the panel shows its own shape in grey bars.
+- The header's second line says when and where, where the page sends the date.
+- The panel is 360 points wide, and was 320.
+- The list of sections is no longer in the panel by default, because the map is
+  the way to a section. `SeatLayerPickerChromeOptions(sectionNavigator: true)`
+  puts it back. It is there with your own `sectionNavigator` builder and while
+  VoiceOver is on, as before.
+- For your own screen: `SeatLayerPickerPriceList` is this list. Your own `legend`
+  builder is drawn in its place in the panel. Your own `checkoutBar` builder is
+  now drawn on an iPad with an empty cart too, under the line with the total.
+
+**Cart lines that say the whole place**
+
+- The first line is the category's dot and the section's name. Under it stand
+  "Row D · Seat 6", the price and the ×, so the seat number is never cut. A
+  table, a whole suite and a standing area have the same two lines. A ticket
+  type that the buyer chose ends the line.
+
+**Lighter buttons on the map**
+
+- The round buttons and the Map | 3D control are white, or raised dark on a dark
+  map, with a soft shadow and no dark outline. The buttons are 40 across, and a
+  button with nothing to do is faded as a whole. With Increase Contrast on, the
+  outline is there in the text colour.
+- The button for the whole venue shows the corners of a frame.
+- The half of the Map | 3D control that is on, and the level that is shown, are
+  in the full accent colour. They looked switched off before.
+
+**One small level button on an iPhone**
+
+- A venue with levels has a button in the map's lower corner with the name of
+  the level, and a press opens the list. The strip across the top of the map is
+  gone, so the venue has that room. On an iPad the strip stands in the side
+  panel.
+- The view of every level at once is now called "All levels", in every language.
+- For your own screen: `SeatLayerPickerChromeOptions(floorStrip: true)` puts the
+  strip back on the iPhone's map, and `floorStrip: false` gives the iPad the
+  button too. `showsFloorStrip(wide:)` says which one a layout draws. Your own
+  `floorStrip` builder is drawn as before, with the button beside it.
+  `SeatLayerPickerFloorSelector` in your own layout is this button, and opens
+  the system's menu.
+
+**The picker keeps its light or dark look in 3D**
+
+- The prices and the status bar turned dark in the 3D venue. They now stay as
+  they are over the map. Only the scene's own controls, the test badge, the
+  connection status and the short messages are dark there.
+- The Map | 3D control stands over the 3D venue too, so there is always a way
+  back to the map.
+- The scene's controls at its foot make room for a seat card.
+- The scene keeps its colours behind the questions about a standing area and a
+  table's guests.
+
+**Nothing cut in large text**
+
+- At a large text size the prices, the best-seats card and the tickets in the
+  iPad's side panel scroll together, because the tickets had no room left. The
+  checkout and best-seats buttons there show all their words on two lines.
+- The two buttons under the question about a standing area or a table stand one
+  over the other where a long word would break in the middle.
+- A seat card that is too short for all its ticket types fades at the end of the
+  list, and its first line has the price of the chosen type.
+- A long place breaks between two facts, so "Seat" and its number stay together.
+- The names in the list of levels take a second line and are never cut.
+- The 3D view's caption always shows the whole seat, in the words of the seat
+  card. The buttons at the foot of the scene stay on a narrow iPhone's screen.
+
+**Easier to read and to hear**
+
+- A pale or a very dark accent colour is mixed with the text colour where it
+  marks the chosen ticket type, level or price, or a button on the map that is
+  on. The buttons in your accent colour stay as they are.
+- The veil behind a seat card or a question ends at the iPhone's cart row. It
+  covered the row and not the strip under it, so the two had different colours.
+- On an iPad the seat card stands at the side of its seat where the map has too
+  little room over and under it. It could cover the seat.
+- VoiceOver reads the side panel after the map, and a card over the map is no
+  longer heard between two parts of the panel. "Ticket prices", "Your seats" and
+  the event's name are headings. A ticket type is announced as a button.
+- Places without a number are no longer called "free entry" in 17 languages,
+  where the words said that the tickets cost nothing. In Italian they read "Posti
+  non numerati".
+- Hungarian speaks to the buyer formally, in the picker as on the map.
+- In Arabic, Hebrew and Persian the seat card names the section first, then the
+  row and the seat, also where the section's name is in Latin letters. The line
+  ran the other way.
+
 **A waiting line for a big on-sale**
 
 - On an event with a waiting line, the checkout button says where the buyer

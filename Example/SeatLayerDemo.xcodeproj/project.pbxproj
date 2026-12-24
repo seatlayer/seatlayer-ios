@@ -20,6 +20,7 @@
 		AA0000000000000000000119 /* SeatCardAnswerFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000019 /* SeatCardAnswerFitTests.swift */; };
 		AA0000000000000000000120 /* SeatCardFocusPointTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000020 /* SeatCardFocusPointTests.swift */; };
 		AA0000000000000000000121 /* LineAndSuiteGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000021 /* LineAndSuiteGoldenTests.swift */; };
+		AA0000000000000000000122 /* PickerScreenGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000022 /* PickerScreenGoldenTests.swift */; };
 		AA0000000000000000000111 /* DemoSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000013 /* DemoSetupTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -39,6 +40,7 @@
 		AA0000000000000000000019 /* SeatCardAnswerFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeatCardAnswerFitTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000020 /* SeatCardFocusPointTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeatCardFocusPointTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000021 /* LineAndSuiteGoldenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineAndSuiteGoldenTests.swift; sourceTree = "<group>"; };
+		AA0000000000000000000022 /* PickerScreenGoldenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickerScreenGoldenTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000013 /* DemoSetupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSetupTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -103,6 +105,7 @@
 				AA0000000000000000000019 /* SeatCardAnswerFitTests.swift */,
 				AA0000000000000000000020 /* SeatCardFocusPointTests.swift */,
 				AA0000000000000000000021 /* LineAndSuiteGoldenTests.swift */,
+				AA0000000000000000000022 /* PickerScreenGoldenTests.swift */,
 				AA0000000000000000000013 /* DemoSetupTests.swift */,
 			);
 			path = SeatLayerDemoTests;
@@ -239,6 +242,7 @@
 				AA0000000000000000000119 /* SeatCardAnswerFitTests.swift in Sources */,
 				AA0000000000000000000120 /* SeatCardFocusPointTests.swift in Sources */,
 				AA0000000000000000000121 /* LineAndSuiteGoldenTests.swift in Sources */,
+				AA0000000000000000000122 /* PickerScreenGoldenTests.swift in Sources */,
 				AA0000000000000000000111 /* DemoSetupTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

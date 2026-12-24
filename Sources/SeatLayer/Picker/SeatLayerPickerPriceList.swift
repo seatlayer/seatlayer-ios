@@ -1,0 +1,173 @@
+#if canImport(SwiftUI) && canImport(UIKit)
+import SwiftUI
+
+private struct SeatLayerPickerPriceListHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+/// What each colour on the map costs, as a list: one row per category, its
+/// colour, its name and its price.
+///
+/// The wide layout draws it in the side panel, where there is room to name
+/// every price; the phone keeps the row of chips, `SeatLayerPickerPriceLegend`.
+/// A row is the same toggle a chip is: pressed, the map shows only that
+/// category's seats; pressed again, everything. A price with nothing left is
+/// struck through and stays a toggle.
+public struct SeatLayerPickerPriceList: View {
+    @EnvironmentObject private var controller: SeatLayerPickerController
+    @Environment(\.seatLayerPickerStyle) private var style
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.seatLayerPickerPanelScrolls) private var panelScrolls
+
+    /// The rows' height, once laid out.
+    @State private var height: CGFloat?
+
+    public init() {}
+
+    public var body: some View {
+        let snapshot = controller.snapshot
+        let currency = snapshot?.currency ?? "USD"
+        let palette = resolveSeatLayerPickerPalette(
+            style: style,
+            colorScheme: colorScheme,
+            snapshot: snapshot
+        )
+        let prices = SeatLayerPickerPanelModel.priceRows(
+            snapshot: snapshot,
+            amount: { seatLayerPickerMoney($0, currency: currency, style: style) },
+            soldOutSuffix: style.strings.text(.soldOutTitle),
+            countsSeats: controller.supports(capability: "category-availability-v1")
+        )
+        if !prices.isEmpty {
+            Group {
+                if panelScrolls {
+                    // The whole panel scrolls, and the prices with it.
+                    rows(prices, palette: palette)
+                } else {
+                    ScrollView(.vertical) {
+                        rows(prices, palette: palette)
+                            .background {
+                                GeometryReader { list in
+                                    Color.clear.preference(
+                                        key: SeatLayerPickerPriceListHeightKey.self,
+                                        value: list.size.height
+                                    )
+                                }
+                            }
+                    }
+                    .seatLayerPickerBouncesOnlyWhenScrollable()
+                    // A long list scrolls in its own bound, so that the buyer's
+                    // seats stay in view under it.
+                    .frame(height: min(
+                        height ?? CGFloat(prices.count) * rowHeight,
+                        CGFloat(SeatLayerPickerSizeTokens.widePriceListMaxHeight)
+                    ))
+                    .onPreferenceChange(SeatLayerPickerPriceListHeightKey.self) { measured in
+                        guard measured.isFinite, measured > 0 else { return }
+                        height = measured
+                    }
+                }
+            }
+            // The words line up with the panel's headings; a row's ground
+            // reaches past them.
+            .padding(
+                .horizontal,
+                SeatLayerPickerSizeTokens.widePanelPadX - SeatLayerPickerSizeTokens.widePriceRowPadX
+            )
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(style.strings.text(.ticketPrices))
+            .accessibilityIdentifier("seatlayer-price-list")
+        }
+    }
+
+    private var rowHeight: CGFloat { CGFloat(SeatLayerPickerSizeTokens.widePriceRowHeight) }
+
+    private func rows(
+        _ prices: [SeatLayerPickerPriceRow],
+        palette: SeatLayerPickerPalette
+    ) -> some View {
+        VStack(spacing: 0) {
+            ForEach(prices, id: \.categoryKey) { price in
+                row(price, palette: palette)
+            }
+        }
+    }
+
+    private func row(
+        _ price: SeatLayerPickerPriceRow,
+        palette: SeatLayerPickerPalette
+    ) -> some View {
+        let ground = seatLayerPickerBlend(palette.accent, 0.09, over: palette.surface)
+        let ink = price.soldOut
+            ? palette.mutedText
+            : price.selected ? palette.accentInk(on: ground) : palette.text
+        return Button {
+            runPickerAction(controller) {
+                // `focus` both ways: on flies to the category's seats, off
+                // answers with the whole venue.
+                _ = try await controller.setCategoryFilter(
+                    price.selected ? [] : [price.categoryKey],
+                    focus: true
+                )
+            }
+        } label: {
+            HStack(spacing: SeatLayerPickerSizeTokens.widePriceDotGap) {
+                Circle()
+                    .fill(price.soldOut
+                        ? palette.mutedText
+                        : Color(uiColor: UIColor(slHex: price.colorHex) ?? .systemIndigo))
+                    .frame(
+                        width: SeatLayerPickerSizeTokens.widePriceDotSize,
+                        height: SeatLayerPickerSizeTokens.widePriceDotSize
+                    )
+                    .opacity(price.soldOut ? SeatLayerPickerOpacityTokens.legendSoldOut : 1)
+                Text(price.name)
+                    .seatLayerPickerFont(
+                        size: SeatLayerPickerSizeTokens.widePriceFontSize,
+                        weight: .semibold
+                    )
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let amount = price.amount {
+                    Text(amount)
+                        .strikethrough(price.soldOut, color: ink)
+                        .seatLayerPickerFont(
+                            size: SeatLayerPickerSizeTokens.widePriceFontSize,
+                            weight: .heavy
+                        )
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
+            .foregroundColor(ink)
+            .padding(.horizontal, SeatLayerPickerSizeTokens.widePriceRowPadX)
+            .frame(maxWidth: .infinity, minHeight: rowHeight)
+            .background(price.selected ? ground : Color.clear)
+            .clipShape(RoundedRectangle(cornerRadius: SeatLayerPickerRadiusTokens.control))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!controller.isReady)
+        .accessibilityLabel(price.accessibilityLabel)
+        .accessibilityAddTraits(price.selected ? .isSelected : [])
+    }
+}
+
+private struct SeatLayerPickerPanelScrollsKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Whether the side panel scrolls as one list, so that the lists in it do
+    /// not scroll on their own.
+    var seatLayerPickerPanelScrolls: Bool {
+        get { self[SeatLayerPickerPanelScrollsKey.self] }
+        set { self[SeatLayerPickerPanelScrollsKey.self] = newValue }
+    }
+}
+#endif

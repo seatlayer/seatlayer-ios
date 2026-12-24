@@ -18,11 +18,14 @@ final class PickerSeatLiftEdgeTests: XCTestCase {
 
     private var map = EdgeMap(from: 0, edge: 0)
     private var changed = 0
+    /// Runs each time the lift says that the seat has moved.
+    private var onMoved: (() -> Void)?
     private var lift: SeatLayerPickerSeatLift!
 
     override func tearDown() async throws {
         lift?.forget()
         lift = nil
+        onMoved = nil
         try await super.tearDown()
     }
 
@@ -33,7 +36,10 @@ final class PickerSeatLiftEdgeTests: XCTestCase {
         changed = 0
         lift = SeatLayerPickerSeatLift(
             settle: settle,
-            onChanged: { [weak self] in self?.changed += 1 },
+            onChanged: { [weak self] in
+                self?.changed += 1
+                self?.onMoved?()
+            },
             frame: { _, fraction, _ in
                 let dy = (60 + (844 - 60) * fraction - map.at).rounded()
                 map.asked.append(dy)
@@ -94,14 +100,21 @@ final class PickerSeatLiftEdgeTests: XCTestCase {
         XCTAssertEqual(map.asked.count, before)
     }
 
-    func testAMapThatLetGoOfItsEdgeLater() async {
-        // The second ask comes late, so the edge can be let go between them.
-        mapOf(from: 500, edge: 465, settle: [0.02, 0.5])
+    func testAMapThatLetGoOfItsEdgeLater() async throws {
+        mapOf(from: 500, edge: 465)
+        // The edge is let go the moment the lift knows that the map stands at
+        // it, and before the next ask, however slow the machine is.
+        var atEdge: Double?
+        onMoved = { [weak self] in
+            guard let self, atEdge == nil, abs(self.lift.anchorDy + 35) < 1 else { return }
+            atEdge = self.lift.anchorDy
+            self.map.least = 0
+        }
         await show()
-        await waitUntil { abs(self.lift.anchorDy + 35) < 1 }
-        XCTAssertEqual(lift.anchorDy, -35, accuracy: 1)
-        map.least = 0
-        await wait(1.2)
+        await waitUntil(timeout: 10) {
+            self.map.at < 400 && abs(self.lift.anchorDy - (self.map.at - 500)) < 1
+        }
+        XCTAssertEqual(try XCTUnwrap(atEdge), -35, accuracy: 1)
         XCTAssertEqual(lift.anchorDy, map.at - 500, accuracy: 1)
         XCTAssertLessThan(map.at, 400)
     }

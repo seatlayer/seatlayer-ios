@@ -1,0 +1,98 @@
+import XCTest
+@testable import SeatLayer
+
+/// What a cart card says: a name, and the facts under it.
+final class PickerCartFactsTests: XCTestCase {
+    private let strings = SeatLayerPickerStrings()
+
+    func testASeatSaysItsSectionThenItsRowAndNumber() {
+        let text = card(line(section: "Stalls D", row: "D", number: "6"))
+        XCTAssertEqual(text.name, "Stalls D")
+        XCTAssertEqual(text.line, "Row D · Seat 6")
+        // The word and the value are drawn in two weights.
+        XCTAssertEqual(text.facts.map(\.word), ["Row", "Seat"])
+        XCTAssertEqual(text.facts.map(\.value), ["D", "6"])
+    }
+
+    /// The category leads the card as its dot, so its word is not said again.
+    func testTheCategoryIsSaidOnlyWhereThereIsNoSection() {
+        XCTAssertFalse(card(line(section: "Stalls D", row: "D", number: "6")).line.contains("Standard"))
+        XCTAssertEqual(card(line(section: nil, row: "D", number: "6")).name, "Standard")
+    }
+
+    /// A row named after its section prints short under it.
+    func testAQualifiedRowPrintsShortUnderItsSection() {
+        let text = card(line(section: "211", row: "211-Q", number: "12"))
+        XCTAssertEqual(text.line, "Row Q · Seat 12")
+    }
+
+    func testAChosenTicketTypeEndsTheLineAndAnOnlyOneDoesNot() {
+        let child = line(section: "Stalls D", row: "D", number: "6", tier: "Child")
+        XCTAssertEqual(card(child, tierChoices: 2).line, "Row D · Seat 6 · Child")
+        XCTAssertEqual(card(child, tierChoices: 1).line, "Row D · Seat 6")
+    }
+
+    func testAStandingAreaSaysHowManyTicketsItHolds() {
+        let text = card(line(
+            section: "Arena floor", row: nil, number: nil, objectType: "ga", quantity: 2
+        ))
+        XCTAssertEqual(text.name, "Arena floor")
+        XCTAssertEqual(text.line, strings.ticketCount(2))
+    }
+
+    func testATableSaysItsNameThenItsGuests() {
+        let text = card(line(
+            section: "Gallery", row: "T2", number: nil, objectType: "table", quantity: 4
+        ))
+        XCTAssertEqual(text.name, "Table T2")
+        XCTAssertEqual(text.line, "Guests 4")
+    }
+
+    /// A long line wraps between two facts, never inside one.
+    func testAFactIsKeptOnOneLine() {
+        XCTAssertEqual(seatLayerPickerKeptTogether("Row D"), "Row\u{00a0}D")
+    }
+
+    private func card(
+        _ line: SeatLayerPickerCartLine,
+        tierChoices: Int = 0
+    ) -> SeatLayerPickerCartCardText {
+        seatLayerPickerCartCardText(
+            line: line,
+            seat: nil,
+            suite: nil,
+            sectionCode: nil,
+            categoryLabel: "Standard",
+            tierChoices: tierChoices,
+            strings: strings
+        )
+    }
+
+    private func line(
+        section: String?,
+        row: String?,
+        number: String?,
+        objectType: String = "seat",
+        quantity: Int = 1,
+        tier: String? = nil
+    ) -> SeatLayerPickerCartLine {
+        SeatLayerPickerCartLine(
+            lineKey: "line",
+            label: "label",
+            displayLabel: nil,
+            displayType: nil,
+            objectId: "object",
+            objectType: objectType,
+            categoryKey: "standard",
+            tierId: tier.map { $0.lowercased() },
+            tierName: tier,
+            unitPrice: 180,
+            currency: "EUR",
+            quantity: quantity,
+            seatId: nil,
+            sectionLabel: section,
+            rowLabel: row,
+            seatNumber: number
+        )
+    }
+}

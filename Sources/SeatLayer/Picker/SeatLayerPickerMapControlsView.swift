@@ -1,12 +1,13 @@
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
 
-/// The palette for chrome that sits ON the map surface.
+/// The palette for what is written straight on the scene: the test chip, the
+/// connection status, the toasts and the notices.
 ///
-/// Identical to the picker's own palette except while the immersive scene is
-/// up, when it is the dark one whichever side the picker is on: white chrome
-/// over a lit venue reads as a mistake, and the rail, the discs and the 3D
-/// chrome all have to cap the same surface.
+/// Identical to the picker's own palette except while the 3D scene is up, when
+/// it is the dark one whichever side the picker is on: these stand on a lit
+/// venue with no plate of the picker's under them. The map's buttons and the
+/// Map | 3D control bring their plate with them and keep the picker's palette.
 func seatLayerPickerMapChromePalette(
     style: SeatLayerPickerStyleEnvironment,
     colorScheme: ColorScheme,
@@ -28,21 +29,6 @@ func seatLayerPickerMapChromePalette(
     )
 }
 
-/// The ground and edge for a control that floats ON the map.
-///
-/// The panel's surface and divider are not a ground for this: they are the
-/// colours of a plate the map is drawn *beside*, and over the venue they
-/// disappear into it — a translucent dark surface over a dark map measured
-/// 1.14:1, a dark blob on dark. The two sides need different halves of the
-/// fix, which is why this is two colours rather than a stronger opacity: dark
-/// separates by the fill, light by the edge, since white is already as far
-/// from a light map as a colour can get and still only 1.17:1 from it.
-func seatLayerPickerMapChromeDisc(
-    _ palette: SeatLayerPickerPalette
-) -> (ground: Color, line: Color) {
-    (palette.chrome, palette.chromeLine)
-}
-
 /// Map or 3D, as one segmented control.
 ///
 /// Two labelled halves say what the other state is; a single icon button only
@@ -60,12 +46,11 @@ public struct SeatLayerPickerBuyerViewControl: View {
     public var body: some View {
         let snapshot = controller.snapshot
         let venue3D = snapshot?.map.isVenue3D == true
-        let palette = seatLayerPickerMapChromePalette(
+        let palette = resolveSeatLayerPickerPalette(
             style: style,
             colorScheme: colorScheme,
             snapshot: snapshot
         )
-        let disc = seatLayerPickerMapChromeDisc(palette)
         if let snapshot,
            ["map", "venue3d"].contains(snapshot.map.buyerView),
            style.options.enable3D,
@@ -95,10 +80,7 @@ public struct SeatLayerPickerBuyerViewControl: View {
             // reserves for it.
             .padding(3)
             .frame(minHeight: SeatLayerPickerSizeTokens.viewModeControlHeight)
-            .background(disc.ground)
-            .overlay { Capsule().stroke(disc.line, lineWidth: 1) }
-            .clipShape(Capsule())
-            .shadow(color: .black.opacity(0.16), radius: 8, y: 3)
+            .seatLayerPickerMapPlate(palette, shape: Capsule())
             // The words grow to the rails' ceiling inside a height that stays.
             .dynamicTypeSize(...seatLayerPickerRailTypeCeiling)
             .accessibilityElement(children: .contain)
@@ -115,6 +97,9 @@ public struct SeatLayerPickerBuyerViewControl: View {
         action: @escaping @MainActor () async throws -> Void
     ) -> some View {
         Button {
+            // The half that is on has nothing to do. It is not disabled, which
+            // would fade the one word that says where the buyer is.
+            guard !selected else { return }
             runPickerAction(controller, action)
         } label: {
             Text(label)
@@ -137,7 +122,7 @@ public struct SeatLayerPickerBuyerViewControl: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!controller.isReady || selected)
+        .disabled(!controller.isReady)
         .accessibilityLabel(name)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -228,6 +213,7 @@ enum SeatLayerPickerMapChromeKey {
     static let viewMode = "seatlayer.viewMode"
     static let testChip = "seatlayer.testChip"
     static let floorRail = "seatlayer.floorRail"
+    static let floorSelector = "seatlayer.floorSelector"
     static let dockBar = "seatlayer.dockBar"
     static let controlColumn = "seatlayer.controlColumn"
     static let backToVenue = "seatlayer.backToVenue"
@@ -243,6 +229,7 @@ enum SeatLayerPickerMapChromeKey {
 /// retired.
 public struct SeatLayerPickerMapControls: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
+    @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -267,7 +254,7 @@ public struct SeatLayerPickerMapControls: View {
 
     public var body: some View {
         let snapshot = controller.snapshot
-        let palette = seatLayerPickerMapChromePalette(
+        let palette = resolveSeatLayerPickerPalette(
             style: style,
             colorScheme: colorScheme,
             snapshot: snapshot
@@ -303,42 +290,57 @@ public struct SeatLayerPickerMapControls: View {
                         SeatLayerPickerBuyerViewControl(compact: !usesWideLayout)
                     }
                 }
-                if plan.showsBackToVenue {
-                    anchored(.topLeading) {
-                        disc(
-                            "arrow.backward",
-                            label: style.strings.text(.backToVenue),
-                            palette: palette
-                        ) { _ = try await controller.overview() }
-                        .seatLayerPickerMapChromeRegion(SeatLayerPickerMapChromeKey.backToVenue)
+                Group {
+                    if plan.showsBackToVenue {
+                        anchored(.topLeading) {
+                            disc(
+                                "arrow.backward",
+                                label: style.strings.text(.backToVenue),
+                                palette: palette
+                            ) { _ = try await controller.overview() }
+                            .seatLayerPickerMapChromeRegion(SeatLayerPickerMapChromeKey.backToVenue)
+                        }
+                    }
+                    if plan.controls.contains(.colorblind), !usesWideLayout {
+                        anchored(.bottomLeading) {
+                            colorblindDisc(palette: palette)
+                                .seatLayerPickerMapChromeRegion(
+                                    SeatLayerPickerMapChromeKey.bottomLeading
+                                )
+                        }
+                    }
+                    // A map too short for even one disc, as under the open cart
+                    // list on a phone held sideways, draws none rather than a
+                    // sliver over the Map | 3D control.
+                    if !column(plan).isEmpty, columnRoom >= SeatLayerPickerSizeTokens.mapControlSize {
+                        anchored(.bottomTrailing) {
+                            controlColumn(plan, palette: palette)
+                                .seatLayerPickerMapChromeRegion(
+                                    SeatLayerPickerMapChromeKey.controlColumn
+                                )
+                                // The column stands under the map's top line,
+                                // never over the Map | 3D control, and never asks
+                                // the map for more room than it has.
+                                .frame(maxHeight: columnRoom, alignment: .bottomTrailing)
+                        }
                     }
                 }
-                if plan.controls.contains(.colorblind), !usesWideLayout {
-                    anchored(.bottomLeading) {
-                        colorblindDisc(palette: palette)
-                            .seatLayerPickerMapChromeRegion(
-                                SeatLayerPickerMapChromeKey.bottomLeading
-                            )
-                    }
-                }
-                // A map too short for even one disc, as under the open cart
-                // list on a phone held sideways, draws none rather than a
-                // sliver over the Map | 3D control.
-                if !column(plan).isEmpty, columnRoom >= SeatLayerPickerSizeTokens.mapControlSize {
-                    anchored(.bottomTrailing) {
-                        controlColumn(plan, palette: palette)
-                            .seatLayerPickerMapChromeRegion(
-                                SeatLayerPickerMapChromeKey.controlColumn
-                            )
-                            // The column stands under the map's top line,
-                            // never over the Map | 3D control, and never asks
-                            // the map for more room than it has.
-                            .frame(maxHeight: columnRoom, alignment: .bottomTrailing)
-                    }
-                }
+                // A card is the one thing to answer: the buttons step aside
+                // for it, and the Map | 3D control keeps its place.
+                .opacity(asking ? 0 : 1)
+                .allowsHitTesting(!asking)
+                .accessibilityHidden(asking)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    private var asking: Bool {
+        seatLayerPickerCardIsUp(
+            presentation: presentation,
+            controller: controller,
+            options: style.options
+        )
     }
 
     /// One column; on a map too short for it, as on a phone held sideways
@@ -381,6 +383,8 @@ public struct SeatLayerPickerMapControls: View {
             // The colourblind disc has its own anchor on the phone; on wide it
             // rides at the foot of the column with the rest.
             !(control == .colorblind && !usesWideLayout)
+                // One Map | 3D control: the one on the map's top line.
+                && !(control == .viewMode && includeBuyerViewControl)
         }
     }
 
@@ -422,7 +426,7 @@ public struct SeatLayerPickerMapControls: View {
             // state, so dimming this on a stale "already home" reading
             // stranded a buyer with nothing left to press.
             disc(
-                "dot.viewfinder",
+                "viewfinder",
                 label: style.strings.text(.fitWholeVenue),
                 palette: palette
             ) { _ = try await controller.overview() }
@@ -447,10 +451,9 @@ public struct SeatLayerPickerMapControls: View {
 
     /// One disc of the map's chrome, in all three of its states.
     ///
-    /// A retired disc has to LOOK retired: these dim in place rather than
-    /// disappearing, which only works as an answer — "you are already looking
-    /// at everything" — if the buyer can see that it is one. The ground never
-    /// washes; the glyph, the ring and the shadow carry it.
+    /// A disc that has nothing further to do fades in place rather than
+    /// disappearing: "you are already looking at everything" is an answer, and
+    /// the buttons around it do not move.
     private func disc(
         _ symbol: String,
         label: String,
@@ -459,46 +462,16 @@ public struct SeatLayerPickerMapControls: View {
         retired: Bool = false,
         action: @escaping @MainActor () async throws -> Void
     ) -> some View {
-        let chrome = seatLayerPickerMapChromeDisc(palette)
         let disabled = retired || !controller.isReady
         return Button {
             runPickerAction(controller, action)
         } label: {
-            Image(systemName: symbol)
-                .seatLayerPickerFont(size: 20, weight: .semibold)
-                .foregroundColor(
-                    active
-                        ? palette.accent
-                        : disabled ? palette.mutedText.opacity(0.55) : palette.text
-                )
-                .frame(
-                    width: SeatLayerPickerSizeTokens.mapControlSize,
-                    height: SeatLayerPickerSizeTokens.mapControlSize
-                )
-                .background(
-                    active
-                        ? palette.accent.opacity(0.13).background(chrome.ground)
-                        : chrome.ground.opacity(1).background(chrome.ground)
-                )
-                .overlay {
-                    Circle().stroke(
-                        active
-                            ? palette.accent.opacity(0.52)
-                            : disabled ? chrome.line.opacity(0.6) : chrome.line,
-                        lineWidth: 1
-                    )
-                }
-                .clipShape(Circle())
-                .shadow(
-                    color: .black.opacity(disabled ? 0 : 0.15),
-                    radius: disabled ? 0 : 8,
-                    y: disabled ? 0 : 3
-                )
-                .frame(
-                    width: SeatLayerPickerSizeTokens.minimumHitTarget,
-                    height: SeatLayerPickerSizeTokens.minimumHitTarget
-                )
-                .contentShape(Rectangle())
+            SeatLayerPickerMapDisc(
+                symbol: symbol,
+                palette: palette,
+                active: active,
+                disabled: disabled
+            )
         }
         .buttonStyle(.plain)
         .disabled(disabled)
@@ -558,7 +531,7 @@ public struct SeatLayerPickerColorblindButton: View {
             snapshot: controller.snapshot,
             bundle: controller.bundleInfo
         ).colorblind
-        let palette = seatLayerPickerMapChromePalette(
+        let palette = resolveSeatLayerPickerPalette(
             style: style,
             colorScheme: colorScheme,
             snapshot: controller.snapshot

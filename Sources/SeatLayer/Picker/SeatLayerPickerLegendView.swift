@@ -45,7 +45,7 @@ public struct SeatLayerPickerPriceLegend: View {
 
     public var body: some View {
         let snapshot = controller.snapshot
-        let palette = seatLayerPickerMapChromePalette(
+        let palette = resolveSeatLayerPickerPalette(
             style: style,
             colorScheme: colorScheme,
             snapshot: snapshot

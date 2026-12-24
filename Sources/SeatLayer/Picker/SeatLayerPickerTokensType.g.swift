@@ -61,10 +61,15 @@ public enum SeatLayerPickerTypeTokens {
         size: 15,
         weight: 700
     )
-    /// `size 13, weight 600`
+    /// `size 13, weight 500`
     public static let cartCardPosition = SeatLayerPickerTypeToken(
         size: 13,
-        weight: 600
+        weight: 500
+    )
+    /// `size 13, weight 700`
+    public static let cartCardValue = SeatLayerPickerTypeToken(
+        size: 13,
+        weight: 700
     )
     /// `size 15, weight 800`
     public static let cartCardAmount = SeatLayerPickerTypeToken(
@@ -173,6 +178,7 @@ public enum SeatLayerPickerTypeTokens {
         "footTotalAmount": footTotalAmount,
         "cartCardName": cartCardName,
         "cartCardPosition": cartCardPosition,
+        "cartCardValue": cartCardValue,
         "cartCardAmount": cartCardAmount,
         "cartNoteTitle": cartNoteTitle,
         "cartNoteText": cartNoteText,

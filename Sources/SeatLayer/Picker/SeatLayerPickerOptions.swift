@@ -144,8 +144,17 @@ public enum SeatLayerPickerLayoutMode: String, Sendable, Equatable, CaseIterable
 public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
     public var header: Bool
     public var priceLegend: Bool
+    /// The level button. It is drawn wherever the strip is not.
     public var floorSelector: Bool
-    public var floorStrip: Bool
+    /// The strip of levels.
+    ///
+    /// Left alone, a tablet draws it in the side panel, and a phone draws the
+    /// level button instead. Set it to `true` to draw the strip on a phone's
+    /// map, and to `false` to draw the level button on a tablet too.
+    public var floorStrip: Bool {
+        get { storedFloorStrip ?? true }
+        set { storedFloorStrip = newValue }
+    }
     public var mapControls: Bool
     public var overview: Bool
     public var zoom: Bool
@@ -182,6 +191,11 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
     /// switches remain source-compatible master gates.
     public var phoneOverview: Bool
     public var phoneColorblind: Bool
+    /// Whether the wide layout's side panel lists the venue's sections. Off by
+    /// default: the map is the way to a section. The list is drawn all the same
+    /// where the app builds its own (`SeatLayerPickerBuilders.sectionNavigator`)
+    /// and while VoiceOver is on.
+    public var sectionNavigator: Bool
 
     /// Retired. The phone's control column now carries `+` and the whole-venue
     /// disc for every buyer, so there is nothing left for this to reveal.
@@ -202,6 +216,8 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
         set { storedPhoneFit = newValue }
     }
 
+    /// Nil until the host says, which is what a layout's own choice needs.
+    private var storedFloorStrip: Bool?
     private var storedPhoneZoom: Bool
     private var storedPhoneFit: Bool
 
@@ -209,7 +225,7 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
         header: Bool = true,
         priceLegend: Bool = true,
         floorSelector: Bool = true,
-        floorStrip: Bool = true,
+        floorStrip: Bool? = nil,
         mapControls: Bool = true,
         overview: Bool = true,
         zoom: Bool = true,
@@ -231,12 +247,13 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
         phoneOverview: Bool = false,
         phoneZoom: Bool = false,
         phoneColorblind: Bool = false,
-        phoneFit: Bool = false
+        phoneFit: Bool = false,
+        sectionNavigator: Bool = false
     ) {
         self.header = header
         self.priceLegend = priceLegend
         self.floorSelector = floorSelector
-        self.floorStrip = floorStrip
+        self.storedFloorStrip = floorStrip
         self.mapControls = mapControls
         self.overview = overview
         self.zoom = zoom
@@ -259,8 +276,13 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
         self.storedPhoneZoom = phoneZoom
         self.phoneColorblind = phoneColorblind
         self.storedPhoneFit = phoneFit
+        self.sectionNavigator = sectionNavigator
     }
 
+    /// Whether a layout draws the strip of levels. Where the host has not said,
+    /// a phone draws it only when it has no level button, so a venue with
+    /// levels always has a way to change them.
+    public func showsFloorStrip(wide: Bool) -> Bool { storedFloorStrip ?? (wide || !floorSelector) }
     public func showsOverview(wide: Bool) -> Bool { overview && (wide || phoneOverview) }
     public func showsZoom(wide: Bool) -> Bool { zoom && (wide || storedPhoneZoom) }
     public func showsColorblind(wide: Bool) -> Bool { colorblind && (wide || phoneColorblind) }

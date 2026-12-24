@@ -24,12 +24,11 @@ public struct SeatLayerPickerAccessibilityButton: View {
             snapshot: controller.snapshot,
             bundle: controller.bundleInfo
         )
-        let palette = seatLayerPickerMapChromePalette(
+        let palette = resolveSeatLayerPickerPalette(
             style: style,
             colorScheme: colorScheme,
             snapshot: controller.snapshot
         )
-        let chrome = seatLayerPickerMapChromeDisc(palette)
         if availability.any, controller.snapshot?.map.buyerView == "map" {
             let activeCount = SeatLayerPickerAccessibility.activeCount(
                 controller.snapshot,
@@ -37,27 +36,16 @@ public struct SeatLayerPickerAccessibilityButton: View {
             )
             let needs = availability.accessibility || availability.limitedView
             Button { openFilters() } label: {
-                Image(systemName: needs ? "figure.roll" : "slider.horizontal.3")
-                    .seatLayerPickerFont(size: 18, weight: .semibold)
+                SeatLayerPickerMapDisc(
+                    symbol: needs ? "figure.roll" : "slider.horizontal.3",
+                    palette: palette,
+                    size: SeatLayerPickerSizeTokens.accessibilityControlSize,
+                    active: activeCount > 0,
+                    disabled: !controller.isReady
+                )
+                    // The mark keeps its shape, as on the other platforms;
+                    // SF Symbols would turn it to face the reading way.
                     .environment(\.layoutDirection, .leftToRight)
-                    .foregroundColor(activeCount > 0 ? palette.accent : palette.text)
-                    .frame(
-                        width: SeatLayerPickerSizeTokens.accessibilityControlSize,
-                        height: SeatLayerPickerSizeTokens.accessibilityControlSize
-                    )
-                    .background(
-                        activeCount > 0
-                            ? palette.accent.opacity(0.13).background(chrome.ground)
-                            : chrome.ground.opacity(1).background(chrome.ground)
-                    )
-                    .overlay {
-                        Circle().stroke(
-                            activeCount > 0 ? palette.accent.opacity(0.52) : chrome.line,
-                            lineWidth: 1
-                        )
-                    }
-                    .clipShape(Circle())
-                    .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
                     // Native-better: how many filters are on, without opening
                     // the sheet to find out.
                     .overlay(alignment: .topTrailing) {
@@ -68,13 +56,9 @@ public struct SeatLayerPickerAccessibilityButton: View {
                                 .frame(minWidth: 16, minHeight: 16)
                                 .background(palette.accent)
                                 .clipShape(Circle())
+                                .offset(x: -badgeInset, y: badgeInset)
                         }
                     }
-                    .frame(
-                        width: SeatLayerPickerSizeTokens.minimumHitTarget,
-                        height: SeatLayerPickerSizeTokens.minimumHitTarget
-                    )
-                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(!controller.isReady)
@@ -97,6 +81,12 @@ public struct SeatLayerPickerAccessibilityButton: View {
                 .preferredColorScheme(palette.dark ? .dark : .light)
             }
         }
+    }
+
+    /// From the corner of the touch target to the corner of the disc in it.
+    private var badgeInset: Double {
+        (SeatLayerPickerSizeTokens.minimumHitTarget
+            - SeatLayerPickerSizeTokens.accessibilityControlSize) / 2
     }
 
     /// A card standing over the map is a question the buyer has not answered.
@@ -127,7 +117,7 @@ public struct SeatLayerPickerAccessibleStepper: View {
     public init() {}
 
     public var body: some View {
-        let palette = seatLayerPickerMapChromePalette(
+        let palette = resolveSeatLayerPickerPalette(
             style: style,
             colorScheme: colorScheme,
             snapshot: controller.snapshot
@@ -159,11 +149,7 @@ public struct SeatLayerPickerAccessibleStepper: View {
                 .foregroundColor(palette.accent)
                 .padding(.horizontal, SeatLayerPickerSizeTokens.accessStepPaddingX)
                 .frame(height: SeatLayerPickerSizeTokens.accessStepHeight)
-                .background(palette.accent.opacity(0.12).background(palette.chrome))
-                .overlay {
-                    Capsule().stroke(palette.accent.opacity(0.4), lineWidth: 1)
-                }
-                .clipShape(Capsule())
+                .seatLayerPickerMapPlate(palette, shape: Capsule(), active: true)
                 .frame(minHeight: SeatLayerPickerSizeTokens.minimumHitTarget)
                 .contentShape(Rectangle())
             }

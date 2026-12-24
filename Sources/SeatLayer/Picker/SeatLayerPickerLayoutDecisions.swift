@@ -21,7 +21,7 @@ enum SeatLayerPickerReadyMetrics {
     static func floorRailHeight(railScale: Double) -> Double {
         floorRailHeight + SeatLayerPickerSizeTokens.floorChipHeight * (railScale - 1)
     }
-    static let wideRailWidth = 320.0
+    static let wideRailWidth = SeatLayerPickerSizeTokens.widePanelWidth
     static let accessibilityWideRailWidth = 380.0
 }
 
@@ -67,6 +67,11 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
     /// Whether the event's waiting line speaks: the map is then not covered by
     /// the word that sales are closed.
     var lineSpeaks: Bool
+    /// Whether the page can take a choice from the strip of levels.
+    var supportsFloorStack: Bool
+    /// Whether the host draws its own strip of levels, and its own button.
+    var hostFloorStrip: Bool
+    var hostFloorSelector: Bool
 
     init(
         snapshot: SeatLayerPickerSnapshot?,
@@ -86,7 +91,10 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
         levelsFitTopLine: Bool = false,
         railScale: Double = 1,
         bottomSafeInset: Double = 0,
-        lineSpeaks: Bool = false
+        lineSpeaks: Bool = false,
+        supportsFloorStack: Bool = true,
+        hostFloorStrip: Bool = false,
+        hostFloorSelector: Bool = false
     ) {
         self.snapshot = snapshot
         self.bundle = bundle
@@ -106,6 +114,9 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
         self.railScale = max(1, railScale)
         self.bottomSafeInset = max(0, bottomSafeInset)
         self.lineSpeaks = lineSpeaks
+        self.supportsFloorStack = supportsFloorStack
+        self.hostFloorStrip = hostFloorStrip
+        self.hostFloorSelector = hostFloorSelector
     }
 }
 
@@ -121,7 +132,12 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
     let priceLegendVisible: Bool
     let showsBuyerViewControl: Bool
     let topRailVisible: Bool
+    /// Whether the strip of levels stands on the map.
     let floorRailVisible: Bool
+    /// Whether it stands in the wide layout's side panel, and whether the
+    /// small button on the map offers the levels.
+    let panelFloorStripVisible: Bool
+    let levelButtonVisible: Bool
     /// Held sideways the map is short, so the levels stand on its top line,
     /// between the test chip and the Map | 3D control, where all three fit.
     let levelsOnTopLine: Bool
@@ -216,10 +232,22 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         }
         showsBuyerViewControl = buyerViewControl
 
-        topRailVisible = priceLegendVisible || buyerViewControl
-        floorRailVisible = chrome.floorStrip
-            && visibility.floors
-            && (snapshot?.map.floors.count ?? 0) > 1
+        // The wide layout's prices stand in the side panel, and take no band
+        // over the map.
+        topRailVisible = (priceLegendVisible && !usesWideLayout) || buyerViewControl
+        let levels = SeatLayerPickerLevelPlacement(
+            chrome: chrome,
+            wide: usesWideLayout,
+            offered: visibility.floors
+                && snapshot?.map.buyerView == "map"
+                && (snapshot?.map.floors.count ?? 0) > 1,
+            supportsFloorStack: context.supportsFloorStack,
+            hostStrip: context.hostFloorStrip,
+            hostButton: context.hostFloorSelector
+        )
+        floorRailVisible = levels.stripOnMap
+        panelFloorStripVisible = levels.stripInPanel
+        levelButtonVisible = levels.button
         truthBandVisibleAtTop = !visibility.panorama && testMode
 
         var sideways = false
@@ -304,8 +332,8 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
             || context.hasActivePrompt
 
         attributionVisible = seatLayerPickerAttributionVisible(in: snapshot)
-        bottomAttributionOverlayVisible = attributionVisible
-            && (!usesWideLayout || decisionVisible)
+        // The wide panel carries the credit at its own foot.
+        bottomAttributionOverlayVisible = attributionVisible && !usesWideLayout
         bottomOverlayControlInset = bottom + (bottomAttributionOverlayVisible
             ? SeatLayerPickerReadyMetrics.attributionControlInset
             : 10)

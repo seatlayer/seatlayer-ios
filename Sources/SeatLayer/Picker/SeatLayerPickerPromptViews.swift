@@ -226,7 +226,7 @@ public struct SeatLayerPickerGeneralAdmissionPrompt: View {
                             .seatLayerPickerFont(size: 11, weight: .bold)
                             .modifier(SeatLayerPickerLetterSpacing(amount: 0.6))
                             .foregroundColor(palette.mutedText)
-                            .lineLimit(1)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(title)
                             .seatLayerPickerFont(size: 19, weight: .heavy)
                             .foregroundColor(palette.text)
@@ -306,28 +306,15 @@ public struct SeatLayerPickerGeneralAdmissionPrompt: View {
         cancel: @escaping () -> Void,
         confirm: @escaping () -> Void
     ) -> some View {
-        let palette = resolveSeatLayerPickerPalette(style: style, colorScheme: colorScheme, snapshot: controller.snapshot)
-        return HStack(spacing: 10) {
-            Button(cancelTitle, action: cancel)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .foregroundColor(palette.text)
-                .background(palette.background)
-                .clipShape(RoundedRectangle(cornerRadius: SeatLayerPickerRadiusTokens.button))
-            Button(action: confirm) {
-                HStack(spacing: 7) {
-                    if busy { ProgressView().tint(palette.onAccent) }
-                    Text(confirmTitle)
-                }
-                .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .foregroundColor(palette.onAccent)
-            .background(palette.accent)
-            .clipShape(RoundedRectangle(cornerRadius: SeatLayerPickerRadiusTokens.button))
-            .disabled(!confirmEnabled || busy)
-        }
-        .seatLayerPickerFont(size: 14, weight: .heavy)
-        // The action pair owns the bottom edge, so it absorbs the safe inset.
-        .padding(.bottom, 4)
+        SeatLayerPickerPromptAnswers(
+            dismissTitle: cancelTitle,
+            confirmTitle: confirmTitle,
+            confirmEnabled: confirmEnabled && !busy,
+            waiting: busy,
+            palette: paletteForPrompt,
+            dismiss: cancel,
+            confirm: confirm
+        )
     }
 }
 
@@ -441,13 +428,15 @@ public struct SeatLayerPickerTablePrompt: View {
             Text(key)
                 .seatLayerPickerFont(size: 10, weight: .semibold)
                 .foregroundColor(palette.mutedText)
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
             Text(value)
                 .seatLayerPickerFont(size: 14, weight: .heavy)
                 .foregroundColor(palette.text)
                 .monospacedDigit()
-                .lineLimit(1)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 4)
         .frame(maxWidth: .infinity)
     }
 
@@ -502,30 +491,19 @@ public struct SeatLayerPickerTablePrompt: View {
         .accessibilityLabel(label)
     }
 
-    @ViewBuilder
     private func actions(
         _ table: SelectedSeat,
         palette: SeatLayerPickerPalette
     ) -> some View {
-        HStack(spacing: 10) {
-            Button(style.strings.text(.removeWord)) {
-                Task { @MainActor in _ = await presentation.cancelTable() }
-            }
-            .frame(maxWidth: .infinity, minHeight: SeatLayerPickerSizeTokens.minimumHitTarget)
-            .foregroundColor(palette.text)
-            .background(palette.background)
-            .clipShape(RoundedRectangle(cornerRadius: SeatLayerPickerRadiusTokens.button))
-            Button(style.strings.text(alreadySeated(table) ? .updateTable : .selectTable)) {
-                commit(table)
-            }
-            .frame(maxWidth: .infinity, minHeight: SeatLayerPickerSizeTokens.minimumHitTarget)
-            .foregroundColor(palette.onAccent)
-            .background(palette.accent)
-            .clipShape(RoundedRectangle(cornerRadius: SeatLayerPickerRadiusTokens.button))
-            .disabled(busy)
-        }
-        .seatLayerPickerFont(size: 14, weight: .heavy)
-        .padding(.bottom, 4)
+        SeatLayerPickerPromptAnswers(
+            dismissTitle: style.strings.text(.removeWord),
+            confirmTitle: style.strings.text(alreadySeated(table) ? .updateTable : .selectTable),
+            confirmEnabled: !busy,
+            waiting: false,
+            palette: palette,
+            dismiss: { Task { @MainActor in _ = await presentation.cancelTable() } },
+            confirm: { commit(table) }
+        )
     }
 
     private func commit(_ table: SelectedSeat) {

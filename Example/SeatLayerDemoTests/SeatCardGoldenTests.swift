@@ -21,7 +21,7 @@ final class SeatCardGoldenTests: XCTestCase {
         }
     }
 
-    /// The same box, placement, grid and band; only the primary answer changes.
+    /// The same card in the same place; only the primary answer changes.
     func testRemoveCardGolden() throws {
         let fixture = makeFixture(confirmSelection: false)
         let seat = try XCTUnwrap(fixture.controller.snapshot?.selection.first)
@@ -33,7 +33,7 @@ final class SeatCardGoldenTests: XCTestCase {
         }
     }
 
-    /// Full-bleed bands under the category band: an accommodation, restricted
+    /// Full-bleed bands under the line that names the seat: an accommodation, restricted
     /// and obstructed each with a row of their own, premium, and the
     /// organizer's sentence hanging on the mark it explains.
     func testCardWithNotesGolden() throws {
@@ -75,37 +75,48 @@ final class SeatCardGoldenTests: XCTestCase {
         }
     }
 
-    /// The answers as the card itself measures them, at a large text size
-    /// on the 390-point canvas with the 3D square in the row: English keeps
-    /// them side by side, with "Cancel" whole; German stacks them, so its card
-    /// is one answer and one gap taller.
+    /// The answers as the card draws them: side by side while the primary one
+    /// can be read there, and one under the other where it can not.
     func testTheAnswersStackOnlyWhereTheyDoNotFit() throws {
-        let english = try renderedCardHeight(locale: "en")
-        let german = try renderedCardHeight(locale: "de")
-        let answer = SeatLayerPickerSizeTokens.confirmActionHeight
-            * min(
-                SeatLayerPickerTypeScaleTokens.card,
-                seatLayerPickerTypeScale(.accessibility3)
-            )
-        XCTAssertEqual(
-            german - english,
-            answer + seatLayerPickerAnswerGap,
-            accuracy: 2,
-            "English \(english) pt, German \(german) pt"
-        )
+        let height = SeatLayerPickerSizeTokens.confirmActionHeight
+        let short = try renderedAnswersHeight(primary: "Add seat")
+        let long = try renderedAnswersHeight(primary: String(repeating: "Add seat ", count: 5))
+        XCTAssertEqual(short, height, accuracy: 2)
+        XCTAssertEqual(long, 2 * height + seatLayerPickerAnswerGap, accuracy: 2)
     }
 
-    /// The card's height on the canvas, read from the rendered pixels down
-    /// the canvas's middle: the card is the one non-black run there.
-    private func renderedCardHeight(locale: String) throws -> Double {
-        let fixture = makeFixture()
-        var style = fixture.style
-        style.strings = SeatLayerPickerStrings(localeIdentifier: locale)
-        let view = SeatLayerPickerSeatConfirmation()
-            .environmentObject(fixture.controller)
-            .environmentObject(fixture.presentation)
-            .environment(\.seatLayerPickerStyle, style)
-            .environment(\.dynamicTypeSize, .accessibility3)
+    /// The answers' height on the canvas, read from the rendered pixels down
+    /// a column that crosses the primary answer.
+    private func renderedAnswersHeight(primary: String) throws -> Double {
+        let palette = resolveSeatLayerPickerPalette(
+            style: SeatLayerPickerStyleEnvironment(),
+            colorScheme: .dark,
+            snapshot: nil
+        )
+        let view = SeatLayerPickerCardAnswers(
+            closeName: "Cancel",
+            onClose: {},
+            look: SeatLayerPickerCardLook(
+                symbol: "cube", label: "See it in 3D", name: "See it in 3D", action: {}
+            ),
+            extra: nil,
+            primaryLabels: [primary],
+            height: SeatLayerPickerSizeTokens.confirmActionHeight,
+            palette: palette,
+            closeStyle: nil
+        ) {
+            SeatLayerPickerAddSeatButton(
+                label: primary,
+                palette: palette,
+                style: nil,
+                destructive: false,
+                added: false,
+                invite: false,
+                onInviteEnd: {},
+                action: {}
+            )
+        }
+        .frame(width: 310)
         let image = try XCTUnwrap(GoldenRenderer.image(of: view, colorScheme: .dark))
         let cgImage = try XCTUnwrap(image.cgImage)
         let width = cgImage.width
@@ -121,7 +132,7 @@ final class SeatCardGoldenTests: XCTestCase {
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ))
         context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-        let column = width / 2
+        let column = width * 7 / 10
         let lit = (0..<height).filter { row in
             let at = (row * width + column) * 4
             return Int(pixels[at]) + Int(pixels[at + 1]) + Int(pixels[at + 2]) > 24

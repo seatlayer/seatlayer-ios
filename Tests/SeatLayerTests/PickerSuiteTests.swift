@@ -353,11 +353,42 @@ final class PickerSuiteTests: XCTestCase {
 
     func testASuiteThePageHasNotDescribedSaysHowManyGuestsItHas() {
         let named = SeatLayerPickerSuite(id: "stalls-3", name: "Stalls D", guests: 8)
-        XCTAssertEqual(seatLayerPickerSuitePosition(named, strings: strings), "Guests 8")
+        XCTAssertEqual(cartText(of: named), SeatLayerPickerCartCardText(
+            name: "Stalls D", facts: [SeatLayerPickerCartFact(word: "Guests 8")]
+        ))
         let told = SeatLayerPickerSuite(
             id: "stalls-3", name: "Stalls D", guests: 8, guestsText: "8 guests", kindText: "Whole suite"
         )
-        XCTAssertEqual(seatLayerPickerSuitePosition(told, strings: strings), "8 guests · Whole suite")
+        XCTAssertEqual(cartText(of: told).line, "8 guests · Whole suite")
+    }
+
+    private func cartText(of suite: SeatLayerPickerSuite) -> SeatLayerPickerCartCardText {
+        seatLayerPickerCartCardText(
+            line: SeatLayerPickerCartLine(
+                lineKey: "suite:stalls-3",
+                label: "D-1",
+                displayLabel: nil,
+                displayType: nil,
+                objectId: "D-1",
+                objectType: "seat",
+                categoryKey: "stalls",
+                tierId: nil,
+                tierName: nil,
+                unitPrice: 80,
+                currency: "EUR",
+                quantity: 1,
+                seatId: "D-1",
+                sectionLabel: "Stalls",
+                rowLabel: "D",
+                seatNumber: "1"
+            ),
+            seat: nil,
+            suite: suite,
+            sectionCode: nil,
+            categoryLabel: "Stalls",
+            tierChoices: 0,
+            strings: strings
+        )
     }
 
     func testTheCartGivesASuiteBackWithOneRemoval() async throws {
@@ -538,10 +569,14 @@ final class PickerSuiteTests: XCTestCase {
         let snapshot = try decoded(page(revision: 1, selected: stallsDSeats))
         let seat = snapshot.selection[0]
         let suite = try XCTUnwrap(snapshot.suite(of: seat))
-        XCTAssertEqual(seatLayerPickerSuiteCells(suite, strings: strings), [
-            .init(eyebrow: "Section", value: "Stalls D", longSection: true),
-            .init(eyebrow: "Guests", value: "8", longSection: false),
-        ])
+        XCTAssertEqual(
+            seatLayerPickerSeatPlace(seat, suite: suite, strings: strings, sectionCode: nil).section,
+            "Stalls D"
+        )
+        XCTAssertEqual(
+            seatLayerPickerSeatPlace(seat, suite: suite, strings: strings, sectionCode: nil).facts,
+            ["8 guests"]
+        )
         let notes = seatLayerPickerSuiteNotes(suite)
         XCTAssertEqual(notes.map(\.title), ["Rows D–E, seats 1–4", "Private bar and parking"])
         XCTAssertEqual(notes.map(\.iconKey), ["", ""])

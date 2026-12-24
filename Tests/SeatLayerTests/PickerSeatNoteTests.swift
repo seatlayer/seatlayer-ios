@@ -139,6 +139,37 @@ final class PickerSeatNoteTests: XCTestCase {
         }
     }
 
+    /// An accent is kept where it can be read, and walked toward the text's own
+    /// ink where it can not.
+    func testAnAccentThatCannotBeReadIsWalkedTowardTheInk() throws {
+        let white = SeatLayerPickerInkColor.white
+        let dark = try XCTUnwrap(SeatLayerPickerInkColor(hex: "#0F172A"))
+        let night = try XCTUnwrap(SeatLayerPickerInkColor(hex: "#111827"))
+        let yellow = try XCTUnwrap(SeatLayerPickerInkColor(hex: "#FFD400"))
+        let navy = try XCTUnwrap(SeatLayerPickerInkColor(hex: "#1F2E6B"))
+
+        XCTAssertEqual(SeatLayerPickerInk.readable(navy, on: [white], toward: dark), navy)
+        for (accent, ground, ink) in [(yellow, white, dark), (navy, night, white)] {
+            for floor in [3.0, 4.5] {
+                let read = SeatLayerPickerInk.readable(accent, on: [ground], toward: ink, floor: floor)
+                XCTAssertNotEqual(read, accent)
+                XCTAssertGreaterThanOrEqual(SeatLayerPickerInk.contrastRatio(read, ground), floor)
+            }
+        }
+    }
+
+    /// Words need more than a band does: white where white reaches 4.5, else
+    /// whichever of the two reads better.
+    func testTheWordsOfAnAnswerAreReadOnItsOwnColour() throws {
+        let deep = try XCTUnwrap(SeatLayerPickerInkColor(hex: "#B91C1C"))
+        let pale = try XCTUnwrap(SeatLayerPickerInkColor(hex: "#F87171"))
+        XCTAssertEqual(SeatLayerPickerInk.wordInk(on: deep), .white)
+        XCTAssertEqual(SeatLayerPickerInk.wordInk(on: pale), .bandDarkInk)
+        XCTAssertGreaterThanOrEqual(
+            SeatLayerPickerInk.contrastRatio(SeatLayerPickerInk.wordInk(on: pale), pale), 4.5
+        )
+    }
+
     /// A category band is the organizer's own hex, so its ink is measured
     /// rather than picked by theme.
     func testTheCategoryBandChoosesItsInkByMeasurement() {

@@ -140,7 +140,8 @@ final class PickerMapChromeModelTests: XCTestCase {
     func testTokenColoursParseInBothCanonicalForms() {
         XCTAssertEqual(
             SeatLayerPickerRGB(hex: SeatLayerPickerLightColorTokens.chromeLine)?.hex,
-            SeatLayerPickerRGB(hex: "#172033")?.hex
+            SeatLayerPickerRGB(hex: "#172033")?.hex,
+            "an eight-digit token carries its alpha in front"
         )
         XCTAssertNil(SeatLayerPickerRGB(hex: "not-a-colour"))
     }

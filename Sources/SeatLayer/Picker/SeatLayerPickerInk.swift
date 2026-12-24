@@ -121,6 +121,36 @@ public enum SeatLayerPickerInk {
     ) -> SeatLayerPickerInkColor {
         contrastRatio(.white, band) >= 3 ? .white : .bandDarkInk
     }
+
+    /// The ink of ordinary words on a full colour: white where white reaches
+    /// 4.5:1 on it, else whichever of white and the near-black reads better.
+    public static func wordInk(
+        on ground: SeatLayerPickerInkColor
+    ) -> SeatLayerPickerInkColor {
+        let white = contrastRatio(.white, ground)
+        return white >= 4.5 || white >= contrastRatio(.bandDarkInk, ground)
+            ? .white
+            : .bandDarkInk
+    }
+
+    /// `accent` as it can be read on every one of `grounds`.
+    ///
+    /// A brand colour is chosen for a button's ground, not for ink: a pale one
+    /// is lost on a white panel and a navy one on a dark map button. It is
+    /// kept where it reaches `floor`, else walked toward `text` in tenths
+    /// until it does, so as much of its hue stays as can be read.
+    public static func readable(
+        _ accent: SeatLayerPickerInkColor,
+        on grounds: [SeatLayerPickerInkColor],
+        toward text: SeatLayerPickerInkColor,
+        floor: Double = 4.5
+    ) -> SeatLayerPickerInkColor {
+        for step in 0...10 {
+            let ink = lerp(accent, text, Double(step) / 10)
+            if grounds.allSatisfy({ contrastRatio(ink, $0) >= floor }) { return ink }
+        }
+        return text
+    }
 }
 
 #if canImport(SwiftUI) && canImport(UIKit)
@@ -185,5 +215,19 @@ func seatLayerPickerContrastRatio(_ a: Color, _ b: Color) -> Double {
 /// The ink a full-bleed category band takes; see `SeatLayerPickerInk.bandInk`.
 func seatLayerPickerBandInk(_ band: Color) -> Color {
     SeatLayerPickerInk.bandInk(SeatLayerPickerInkColor(band)).color
+}
+
+extension SeatLayerPickerPalette {
+    /// The accent as ink on `ground`; see `SeatLayerPickerInk.readable`. A
+    /// mark that is not words needs 3:1, words need 4.5:1.
+    func accentInk(on ground: Color, floor: Double = 4.5) -> Color {
+        SeatLayerPickerInk.readable(
+            SeatLayerPickerInkColor(accent),
+            // A glass ground is measured over the map it stands on.
+            on: [SeatLayerPickerInkColor(seatLayerPickerBlend(ground, 1, over: mapBackground))],
+            toward: SeatLayerPickerInkColor(text),
+            floor: floor
+        ).color
+    }
 }
 #endif

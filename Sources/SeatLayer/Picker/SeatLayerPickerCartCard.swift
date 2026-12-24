@@ -4,24 +4,23 @@ import SwiftUI
 // A tapped cart card frames its seat at `seatLayerSheetRestoreFraction`,
 // declared with the seat lift so the card and the lift agree on one resting place.
 
-// tokens.json gap: the card's own blends are Dart-local in
-// `picker_cart_list.dart` — held ground 7 % accent, held border 45 % accent,
-// category hairline 22 % of the category ink, mark ↔ text gap 10, text ↔
-// amount gap 8, lock disc 17 pt with a 10 pt glyph.
+// tokens.json gap: the card's own blends — held ground 7 % accent, held border
+// 45 % accent, facts ↔ amount gap 8, lock disc 17 pt with a 10 pt glyph.
 enum SeatLayerPickerCartCardMetrics {
     static let heldGroundBlend: Double = 0.07
     static let heldBorderBlend: Double = 0.45
-    static let markHairline: Double = 0.22
     static let markSize: Double = 9
     static let lockDisc: Double = 17
     static let lockGlyph: Double = 10
-    static let markGap: Double = 10
     static let amountGap: Double = 8
-    static let padLeading: Double = 12
-    static let padOther: Double = 4
-    /// More above and below three lines of words, so that they have the air
-    /// that two have.
-    static let padThirdLine: Double = 4
+    /// How far a button's reach is moved up over the card's second line, so
+    /// that all of it is inside the card while its glyph stays on the line.
+    static let actionLift: Double = max(
+        0,
+        SeatLayerPickerSizeTokens.minimumHitTarget / 2
+            - SeatLayerPickerSizeTokens.cartFactLineHeight / 2
+            - SeatLayerPickerSizeTokens.cartCardPadY
+    )
     /// The bin on the plate a swipe uncovers: a 16 pt glyph, 14 pt in from the
     /// removing edge.
     static let plateGlyph: Double = 16
@@ -30,15 +29,16 @@ enum SeatLayerPickerCartCardMetrics {
 
 /// One ticket, on its own card, or one whole suite.
 ///
-/// The same card on every width: a run model that folded four seats in a row
-/// into one line and a `+N more` was the phone's own list, and a buyer who
-/// cannot see the fourth ticket cannot check it.
+/// Two lines: the section behind its category's colour, then where in it the
+/// ticket is, with the price and the ×. Neither line is ever cut; a longer one
+/// wraps. The same card on every width.
 public struct SeatLayerPickerCartCard: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let line: SeatLayerPickerCartLine
     private let held: Bool
@@ -69,47 +69,37 @@ public struct SeatLayerPickerCartCard: View {
             colorScheme: colorScheme,
             snapshot: controller.snapshot
         )
-        HStack(alignment: .top, spacing: 0) {
+        let text = self.text
+        HStack(alignment: .firstTextBaseline, spacing: SeatLayerPickerSizeTokens.cartCardMarkGap) {
             mark(palette: palette)
-                .padding(.trailing, SeatLayerPickerCartCardMetrics.markGap)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(name)
+                .seatLayerPickerCentredOnFirstLine(textSize: seatLayerPickerCardScaled(
+                    SeatLayerPickerTypeTokens.cartCardName.size,
+                    dynamicTypeSize: dynamicTypeSize
+                ))
+            VStack(alignment: .leading, spacing: SeatLayerPickerSizeTokens.cartCardLineGap) {
+                Text(text.name)
                     .seatLayerPickerFont(SeatLayerPickerTypeTokens.cartCardName)
                     .foregroundColor(palette.text)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                if !position.isEmpty {
-                    Text(position)
-                        .seatLayerPickerFont(SeatLayerPickerTypeTokens.cartCardPosition)
-                        .foregroundColor(palette.mutedText)
-                        .monospacedDigit()
-                }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: SeatLayerPickerSizeTokens.cartNameLineHeight)
+                    .padding(.trailing, SeatLayerPickerSizeTokens.cartCardPadX)
+                secondLine(text.facts, palette: palette)
                 if let place = suite?.placeText {
                     Text(place)
                         .seatLayerPickerFont(SeatLayerPickerTypeTokens.cartCardPosition)
                         .foregroundColor(palette.mutedText)
                         .monospacedDigit()
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.trailing, reservedForActions)
                 }
                 // A suite says nothing about one of its seats.
                 if suite == nil { notes(palette: palette) }
             }
-            .padding(
-                .vertical,
-                suite?.placeText == nil ? 0 : SeatLayerPickerCartCardMetrics.padThirdLine
-            )
+            .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.trailing, SeatLayerPickerCartCardMetrics.amountGap)
-            Text(amount)
-                .seatLayerPickerFont(SeatLayerPickerTypeTokens.cartCardAmount)
-                .foregroundColor(palette.text)
-                .monospacedDigit()
-                .layoutPriority(1)
-            eyeButton(palette: palette)
-            removeButton(palette: palette)
         }
-        .padding(.leading, SeatLayerPickerCartCardMetrics.padLeading)
-        .padding(.trailing, SeatLayerPickerCartCardMetrics.padOther)
-        .padding(.vertical, SeatLayerPickerCartCardMetrics.padOther)
+        .padding(.leading, SeatLayerPickerSizeTokens.cartCardPadX)
+        .padding(.vertical, SeatLayerPickerSizeTokens.cartCardPadY)
         .frame(
             minHeight: SeatLayerPickerSizeTokens.cartCardMinHeight,
             alignment: .center
@@ -134,7 +124,7 @@ public struct SeatLayerPickerCartCard: View {
             onRemove: onRemove
         )
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(spokenIdentity)
+        .accessibilityLabel(spokenIdentity(text))
         .accessibilityAction(named: Text(removeActionName)) { onRemove() }
         .accessibilityIdentifier("seatlayer-cart-card")
     }
@@ -155,32 +145,86 @@ public struct SeatLayerPickerCartCard: View {
 
     // MARK: - Words
 
-    /// What this card says, worked out once from THIS line's own seat facts.
-    ///
-    /// The rule is pure and lives with the card's other judgements, so a row
-    /// that arrives qualified — `211-Q` under a card already titled `211` —
-    /// is printed short in a test rather than watched for on a screen.
-    private var words: SeatLayerPickerCartCardWords {
-        seatLayerPickerCartCardWords(
+    /// What this card says, worked out once from THIS line's own seat facts:
+    /// a runtime that keys its cart lines by row gives every seat of the row
+    /// the same key, so nothing the lines share may decide it.
+    private var text: SeatLayerPickerCartCardText {
+        let seat = self.seat
+        return seatLayerPickerCartCardText(
             line: line,
             seat: seat,
+            suite: suite,
             sectionCode: seatLayerPickerSectionCode(
                 controller.snapshot,
                 sectionLabel: line.sectionLabel ?? seat?.sectionLabel
             ),
-            typeLabel: ticketTypeLabel,
+            categoryLabel: category?.label,
+            tierChoices: seat?.tiers?.count ?? category?.tiers.count ?? 0,
             strings: style.strings
         )
     }
 
-    /// The card's name is the venue section — the one fact here that can be
-    /// longer than the panel, and the only part that ellipsizes.
-    private var name: String { suite?.name ?? words.name }
+    /// Where the ticket is, what it costs, and the buttons at the end of the
+    /// line. The words are quiet and the values in the ink; a line too long for
+    /// the card wraps between two facts.
+    private func secondLine(
+        _ facts: [SeatLayerPickerCartFact],
+        palette: SeatLayerPickerPalette
+    ) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            factsText(facts, palette: palette)
+                .seatLayerPickerFont(SeatLayerPickerTypeTokens.cartCardPosition)
+                .foregroundColor(palette.mutedText)
+                .monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(amount)
+                .seatLayerPickerFont(SeatLayerPickerTypeTokens.cartCardAmount)
+                .foregroundColor(palette.text)
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.leading, SeatLayerPickerCartCardMetrics.amountGap)
+        }
+        .frame(minHeight: SeatLayerPickerSizeTokens.cartFactLineHeight)
+        .padding(.trailing, reservedForActions)
+        .overlay(alignment: .trailing) {
+            HStack(spacing: 0) {
+                eyeButton(palette: palette)
+                removeButton(palette: palette)
+            }
+            .offset(y: -SeatLayerPickerCartCardMetrics.actionLift)
+        }
+    }
 
-    /// Where the seat is, and what kind it is; for a suite, its guests and what
-    /// kind it is.
-    private var position: String {
-        suite.map { seatLayerPickerSuitePosition($0, strings: style.strings) } ?? words.position
+    private func factsText(
+        _ facts: [SeatLayerPickerCartFact],
+        palette: SeatLayerPickerPalette
+    ) -> Text {
+        var line = Text(verbatim: "")
+        for (index, fact) in facts.enumerated() {
+            if index > 0 { line = line + Text(verbatim: "\u{00a0}· ") }
+            if fact.value.isEmpty {
+                line = line + Text(verbatim: fact.word)
+                continue
+            }
+            if !fact.word.isEmpty {
+                line = line + Text(verbatim: seatLayerPickerKeptTogether(fact.word + " "))
+            }
+            line = line + Text(verbatim: fact.value)
+                .fontWeight(Font.Weight.seatLayerPickerWeight(SeatLayerPickerTypeTokens.cartCardValue.weight))
+                .foregroundColor(palette.text)
+        }
+        return line
+    }
+
+    /// The width the buttons take at the end of the second line.
+    private var reservedForActions: Double {
+        SeatLayerPickerSizeTokens.minimumHitTarget * (offersSeatView ? 2 : 1)
+    }
+
+    private var category: SeatLayerPickerCategory? {
+        controller.snapshot?.categories.first { $0.key == line.categoryKey }
     }
 
     /// The ticket's price. A suite has the price the page gives for the whole
@@ -194,15 +238,14 @@ public struct SeatLayerPickerCartCard: View {
         return seatLayerPickerMoney(line.total, currency: line.currency, style: style)
     }
 
-    private var ticketTypeLabel: String? {
-        line.tierName ?? controller.snapshot?.categories
-            .first { $0.key == line.categoryKey }?.label
-    }
-
-    private var spokenIdentity: String {
-        [name, position, suite?.placeText ?? "", amount]
-            .filter { !$0.isEmpty }
-            .joined(separator: ", ")
+    private func spokenIdentity(_ text: SeatLayerPickerCartCardText) -> String {
+        // The category is a colour on the card, so it is named here.
+        let kind = category?.label ?? ""
+        var parts = [text.name]
+        if suite == nil, kind.lowercased() != text.name.lowercased() { parts.append(kind) }
+        parts += text.facts.map(\.text)
+        parts += [suite?.placeText ?? "", amount]
+        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     /// The seat this line stands for, where the runtime still reports it.
@@ -242,6 +285,7 @@ public struct SeatLayerPickerCartCard: View {
                 }
             }
             .padding(.top, SeatLayerPickerSizeTokens.cartNotePadTop)
+            .padding(.trailing, SeatLayerPickerSizeTokens.cartCardPadX)
         }
     }
 
@@ -279,21 +323,11 @@ public struct SeatLayerPickerCartCard: View {
             }
             .accessibilityHidden(true)
         } else {
-            Circle()
-                .fill(categoryInk(fallback: palette.accent))
-                .frame(
-                    width: SeatLayerPickerCartCardMetrics.markSize,
-                    height: SeatLayerPickerCartCardMetrics.markSize
-                )
-                .overlay {
-                    Circle().stroke(
-                        categoryInk(fallback: palette.accent)
-                            .opacity(SeatLayerPickerCartCardMetrics.markHairline),
-                        lineWidth: 1
-                    )
-                }
-                .padding(.top, 4)
-                .accessibilityHidden(true)
+            SeatLayerPickerCategoryDot(
+                color: categoryInk(fallback: palette.accent),
+                palette: palette,
+                size: SeatLayerPickerCartCardMetrics.markSize
+            )
         }
     }
 
@@ -316,9 +350,7 @@ public struct SeatLayerPickerCartCard: View {
     }
 
     private func categoryInk(fallback: Color) -> Color {
-        guard let raw = controller.snapshot?.categories
-            .first(where: { $0.key == line.categoryKey })?.color,
-            let color = UIColor(slHex: raw) else { return fallback }
+        guard let raw = category?.color, let color = UIColor(slHex: raw) else { return fallback }
         return Color(uiColor: color)
     }
 
@@ -328,7 +360,7 @@ public struct SeatLayerPickerCartCard: View {
     /// it, and this seat actually has a photograph behind it.
     @ViewBuilder
     private func eyeButton(palette: SeatLayerPickerPalette) -> some View {
-        if suite == nil, let seat, canOpenSeatView(seat) {
+        if offersSeatView, let seat {
             Button {
                 runPickerAction(controller) {
                     _ = try await controller.openSeatView(seat.id)
@@ -336,7 +368,11 @@ public struct SeatLayerPickerCartCard: View {
                 }
             } label: {
                 Image(systemName: "eye")
-                    .seatLayerPickerFont(size: 13, weight: .semibold)
+                    .seatLayerPickerFont(
+                        size: SeatLayerPickerSizeTokens.cartActionIconSize * 0.8,
+                        weight: .semibold
+                    )
+                    .offset(y: SeatLayerPickerCartCardMetrics.actionLift)
                     .frame(
                         width: SeatLayerPickerSizeTokens.minimumHitTarget,
                         height: SeatLayerPickerSizeTokens.minimumHitTarget
@@ -347,6 +383,11 @@ public struct SeatLayerPickerCartCard: View {
             .accessibilityLabel(style.strings.text(.viewFromHere))
             .accessibilityIdentifier("seatlayer-cart-card-view")
         }
+    }
+
+    private var offersSeatView: Bool {
+        guard suite == nil, let seat else { return false }
+        return canOpenSeatView(seat)
     }
 
     private func canOpenSeatView(_ seat: SelectedSeat) -> Bool {
@@ -362,7 +403,13 @@ public struct SeatLayerPickerCartCard: View {
     private func removeButton(palette: SeatLayerPickerPalette) -> some View {
         Button(action: onRemove) {
             Image(systemName: "xmark")
-                .seatLayerPickerFont(size: 12, weight: .bold)
+                // The symbol fills its size, where the size is that of the box
+                // a glyph is drawn in.
+                .seatLayerPickerFont(
+                    size: SeatLayerPickerSizeTokens.cartActionIconSize * 0.72,
+                    weight: .semibold
+                )
+                .offset(y: SeatLayerPickerCartCardMetrics.actionLift)
                 .frame(
                     width: SeatLayerPickerSizeTokens.minimumHitTarget,
                     height: SeatLayerPickerSizeTokens.minimumHitTarget
@@ -372,7 +419,7 @@ public struct SeatLayerPickerCartCard: View {
         .foregroundColor(palette.mutedText)
         .disabled(removing)
         .accessibilityLabel(
-            [removeActionName, name, suite == nil ? line.seatNumber ?? "" : ""]
+            [removeActionName, text.name, suite == nil ? line.seatNumber ?? "" : ""]
                 .filter { !$0.isEmpty }
                 .joined(separator: " ")
         )
