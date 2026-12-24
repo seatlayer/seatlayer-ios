@@ -275,12 +275,18 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
 
     public var nextBackStep: SeatLayerPickerBackStep {
         if activePrompt != nil { return .prompt }
+        if askedSuite != nil { return .confirmation }
         if sheetDetent == .open { return .cart }
         if controller.snapshot?.map.buyerView != "map" { return .venue }
         if pendingSeat != nil || candidateSeat != nil { return .confirmation }
         if controller.snapshot?.map.focusedSectionId != nil
             || (controller.snapshot?.map.rung ?? "zones") != "zones" { return .section }
         return .close
+    }
+
+    /// The suite whose card is up.
+    private var askedSuite: SeatLayerPickerSuiteRequest? {
+        seatLayerPickerAskedSuite(controller, options: options)
     }
 
     public var activePrompt: SeatLayerPickerPrompt? {
@@ -335,7 +341,11 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     public func update(options: SeatLayerPickerOptions) {
         guard self.options != options else { return }
         self.options = options
-        if options.readOnly { controller.dismissGeneralAdmissionCandidate() }
+        controller.takesSuiteAsks = !options.readOnly
+        if options.readOnly {
+            controller.dismissGeneralAdmissionCandidate()
+            controller.leaveSuiteRequest()
+        }
         apply(controller.snapshot, policyChanged: true)
     }
 
@@ -749,7 +759,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         case .cart:
             sheetDetent = .peek
         case .confirmation:
-            if candidateSeat != nil, cardIntent == .remove {
+            if askedSuite != nil {
+                await backFromSuite()
+            } else if candidateSeat != nil, cardIntent == .remove {
                 dismissCandidate()
             } else {
                 _ = await cancelPending()
@@ -777,6 +789,16 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             await close(using: handler, reason: closeReason)
         }
         return step
+    }
+
+    /// Out of the form to the suite's card, and out of the card to the map.
+    private func backFromSuite() async {
+        if controller.suiteFormOpen {
+            controller.suiteFormOpen = false
+        } else {
+            controller.play([.cardCancelled])
+            try? await controller.dismissSuiteRequest()
+        }
     }
 
     private func apply(

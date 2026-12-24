@@ -32,6 +32,9 @@ struct SeatLayerPickerAddSeatButton: View {
     /// The buyer has found this button, so the card can stop pointing at it.
     let onInviteEnd: () -> Void
     let action: (() -> Void)?
+    /// Whether a tick stands before the words. A press that opens something
+    /// more has nothing to tick off.
+    var tick = true
 
     @State private var inviteStart = Date()
     @State private var press: Double = 0
@@ -92,7 +95,7 @@ struct SeatLayerPickerAddSeatButton: View {
                             weight: .semibold
                         ))
                         .frame(width: 16, height: 16)
-                } else {
+                } else if tick {
                     // The check is drawn rather than swapped in: it grows out
                     // of the press it is answering.
                     SeatLayerPickerTickShape()

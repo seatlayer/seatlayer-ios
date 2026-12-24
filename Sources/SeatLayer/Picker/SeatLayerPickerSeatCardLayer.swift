@@ -309,7 +309,8 @@ struct SeatLayerPickerCardHeightKey: PreferenceKey {
     }
 }
 
-/// Whether a seat card is standing over the map right now.
+/// Whether a seat card, or the card of a suite sold on request, is standing over
+/// the map right now.
 ///
 /// The rest of the chrome reads this rather than a seat: the sheet hides its
 /// handle, the anchors dim and go inert, and the footer's action greys out
@@ -320,10 +321,11 @@ public func seatLayerPickerCardIsUp(
     controller: SeatLayerPickerController,
     options: SeatLayerPickerOptions
 ) -> Bool {
-    seatLayerPickerCardQuestion(
-        presentation: presentation,
-        controller: controller,
-        options: options
-    ) != nil
+    seatLayerPickerAskedSuite(controller, options: options) != nil
+        || seatLayerPickerCardQuestion(
+            presentation: presentation,
+            controller: controller,
+            options: options
+        ) != nil
 }
 #endif

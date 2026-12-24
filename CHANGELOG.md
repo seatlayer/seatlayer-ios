@@ -16,6 +16,18 @@
   `SeatLayerPickerSnapshot.offer` (`SeatLayerTicketOffer`), `priceOffer(of:)`,
   and `SeatLayerPickerCategory.onOffer` and `CategoryTier.onOffer`
   (`SeatLayerPriceOffer`).
+- **Asking for a suite without a price,** with a page that names `suite-ask-v1`.
+  An organizer can sell a suite on request. A press on one opens a card with its
+  guests, where it is, what comes with it and "Price on request", and a form for
+  a name, an email address, a phone number and a message. The organizer answers by
+  email. Before, such a press did nothing.
+  `SeatLayerPickerOptions(suiteRequests: false)` switches it off.
+- **For your own layout with such a suite:**
+  `SeatLayerPickerOptions(suiteRequests: true)`, the view
+  `SeatLayerSuiteRequestCard`, and `SeatLayerPickerController.suiteRequest`
+  (`SeatLayerPickerSuiteRequest`), `sendSuiteRequest(name:email:phone:message:)`
+  and `dismissSuiteRequest()`. `SeatLayerPickerBuilders.suiteRequest` replaces the
+  card in the ready-made layout.
 - **The picker opens in 3D where the chart says so,** with a page that names
   `first-view-v1`. A chart whose author chose "Opens in 3D" always opened on the
   map in an app. `SeatLayerPickerOptions(initialBuyerView:)` takes `.chart` (the

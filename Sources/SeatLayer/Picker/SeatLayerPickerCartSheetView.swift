@@ -351,10 +351,11 @@ public struct SeatLayerPickerCartSheetFoot: View {
         }
     }
 
-    /// A seat card is asking: nothing in the row can be pressed until it is
+    /// A card is up over the map: nothing in the row can be pressed until it is
     /// answered.
     private var asking: Bool {
         presentation.pendingSeat != nil || presentation.candidateSeat != nil
+            || controller.suiteRequest != nil
     }
 
     private func toggle() {

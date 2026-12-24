@@ -41,7 +41,8 @@
     "whole-suites-v1",
     "first-view-v1",
     "ticket-offer-v1",
-    "venue-3d-places-v1"
+    "venue-3d-places-v1",
+    "suite-ask-v1"
   ],
   "requiredCommands": [],
   "usedCommands": [
@@ -87,6 +88,7 @@
     "picker.markBooked",
     "picker.setPricing",
     "picker.joinLine",
+    "picker.requestSuite",
     "picker.abort",
     "picker.lifecycle",
     "picker.destroy"
@@ -98,7 +100,8 @@
     "picker.focusPoint",
     "picker.line",
     "picker.notice",
-    "selection.limit"
+    "selection.limit",
+    "suite.ask"
   ],
   "optionalEvents": [
     "seatView.changed",

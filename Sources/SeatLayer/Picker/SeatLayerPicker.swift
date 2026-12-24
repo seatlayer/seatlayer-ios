@@ -180,6 +180,7 @@ private struct SeatLayerPickerReadyLayout: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.seatLayerPickerBuilders) private var builders
+    @Environment(\.seatLayerPickerKeyboardHeld) private var keyboardHeld
     let configuration: SeatLayerConfiguration
     let callbacks: SeatLayerPickerCallbacks
     let onCheckout: SeatLayerPickerCheckoutHandler
@@ -234,7 +235,7 @@ private struct SeatLayerPickerReadyLayout: View {
                 SeatLayerPickerPartHost(.map) {
                     SeatLayerPickerMap(
                         configuration: configuration,
-                        options: style.options,
+                        options: mapOptions,
                         controller: controller,
                         themeMode: palette.dark ? .dark : .light,
                         mapTheme: palette.mapTheme
@@ -250,7 +251,7 @@ private struct SeatLayerPickerReadyLayout: View {
                 .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
                 .background(palette.mapBackground)
                 .accessibilityIdentifier("seatlayer-map")
-                .accessibilityHidden(interactionBlocked)
+                .accessibilityHidden(chromeBlocked)
 
                 if floorRailVisible {
                     VStack(spacing: 0) {
@@ -270,14 +271,14 @@ private struct SeatLayerPickerReadyLayout: View {
                         .dynamicTypeSize(...seatLayerPickerRailTypeCeiling)
                         Spacer(minLength: 0)
                     }
-                    .allowsHitTesting(!interactionBlocked)
-                    .accessibilityHidden(interactionBlocked)
+                    .allowsHitTesting(!chromeBlocked)
+                    .accessibilityHidden(chromeBlocked)
                 }
 
                 chrome(palette: palette)
                     .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
-                    .allowsHitTesting(!interactionBlocked)
-                    .accessibilityHidden(interactionBlocked)
+                    .allowsHitTesting(!chromeBlocked)
+                    .accessibilityHidden(chromeBlocked)
 
                 if decision.levelButtonVisible {
                     SeatLayerPickerLevelLayer(
@@ -285,8 +286,8 @@ private struct SeatLayerPickerReadyLayout: View {
                         asking: decisionVisible || cardIsUp
                     )
                     .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
-                    .allowsHitTesting(!interactionBlocked)
-                    .accessibilityHidden(interactionBlocked)
+                    .allowsHitTesting(!chromeBlocked)
+                    .accessibilityHidden(chromeBlocked)
                 }
 
                 if !immersiveInspectionVisible, style.options.chrome.confirmCard {
@@ -313,6 +314,8 @@ private struct SeatLayerPickerReadyLayout: View {
                     }
                 }
 
+                suiteRequestLayer
+
                 if let prompt = presentation.activePrompt {
                     promptLayer(prompt, palette: palette)
                 }
@@ -331,8 +334,8 @@ private struct SeatLayerPickerReadyLayout: View {
                         )
                     }
                     .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
-                    .allowsHitTesting(!interactionBlocked)
-                    .accessibilityHidden(interactionBlocked)
+                    .allowsHitTesting(!chromeBlocked)
+                    .accessibilityHidden(chromeBlocked)
                     // A seat card sends away the controls at the foot of the
                     // scene, which know that themselves.
                     .opacity(presentation.activePrompt == nil ? 1 : 0)
@@ -352,7 +355,7 @@ private struct SeatLayerPickerReadyLayout: View {
                 SeatLayerPickerPartHost(.toast) {
                     SeatLayerPickerToastBand(
                         bottomInset: bottomChromeHeight,
-                        lifted: decisionVisible
+                        lifted: decisionVisible || suiteIsAsked
                     )
                 }
 
@@ -451,7 +454,7 @@ private struct SeatLayerPickerReadyLayout: View {
         .seatLayerPickerContainerMetrics(
             width: $containerWidth,
             height: $containerHeight,
-            bottomSafeInset: $bottomSafeInset
+            bottomSafeInset: keyboardHeld ? .constant(bottomSafeInset) : $bottomSafeInset
         )
         .seatLayerPickerToastFeed()
         .seatLayerPickerConnectionFeed()
@@ -624,8 +627,30 @@ private struct SeatLayerPickerReadyLayout: View {
             // The controls step aside for a card themselves. A host's own do
             // not know of it.
             .opacity(presentation.activePrompt != nil
-                || (decisionVisible && builders[.mapControls] != nil) ? 0 : 1)
-            .allowsHitTesting(!decisionVisible)
+                || ((decisionVisible || suiteIsAsked) && builders[.mapControls] != nil) ? 0 : 1)
+            .allowsHitTesting(!decisionVisible && !suiteIsAsked)
+        }
+    }
+
+    /// This layout has the card of a suite sold on request, so it asks for such
+    /// suites unless the app has said otherwise.
+    private var mapOptions: SeatLayerPickerOptions {
+        var options = style.options
+        options.suiteRequests = options.asksForSuites(readyMadeLayout: true)
+        return options
+    }
+
+    /// The card of a suite sold on request: the phone's at every width, since
+    /// the page names no point for a tablet's card to stand beside.
+    private var suiteRequestLayer: some View {
+        SeatLayerPickerSuiteRequestLayer(
+            topInset: topChromeHeight,
+            bottomInset: bottomChromeHeight
+        )
+        .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
+        .accessibilitySortPriority(100)
+        .onChange(of: controller.suiteRequest?.id) { _ in
+            collapseSheetIfMapTakesOver(previousRung: previousRung, rung: previousRung)
         }
     }
 
@@ -897,7 +922,8 @@ private struct SeatLayerPickerReadyLayout: View {
     private func collapseSheetIfMapTakesOver(previousRung: String?, rung: String?) {
         guard seatLayerPickerSheetShouldCollapse(
             detent: presentation.sheetDetent,
-            cardIsUp: presentation.pendingSeat != nil || presentation.candidateSeat != nil,
+            cardIsUp: presentation.pendingSeat != nil || presentation.candidateSeat != nil
+                || suiteIsAsked,
             previousRung: previousRung,
             rung: rung
         ) else { return }
@@ -907,6 +933,15 @@ private struct SeatLayerPickerReadyLayout: View {
     private var statusOverlayVisible: Bool { decision.statusOverlayVisible }
 
     private var interactionBlocked: Bool { decision.interactionBlocked }
+
+    /// Whether the card of a suite sold on request is up.
+    private var suiteIsAsked: Bool {
+        seatLayerPickerAskedSuite(controller, options: style.options) != nil
+    }
+
+    /// The chrome on the map takes no press while any card is up. The map takes
+    /// them still beside a suite's card, which covers nothing.
+    private var chromeBlocked: Bool { interactionBlocked || suiteIsAsked }
 
     private var immersiveInspectionVisible: Bool { decision.immersiveInspectionVisible }
 

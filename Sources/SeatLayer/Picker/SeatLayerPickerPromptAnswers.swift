@@ -25,6 +25,8 @@ struct SeatLayerPickerPromptAnswers: View {
     let palette: SeatLayerPickerPalette
     let dismiss: () -> Void
     let confirm: () -> Void
+    /// How tall each answer is at least.
+    var minHeight: Double = SeatLayerPickerSizeTokens.minimumHitTarget
 
     @State private var width: Double?
 
@@ -78,7 +80,7 @@ struct SeatLayerPickerPromptAnswers: View {
                 if waiting { ProgressView().tint(palette.onAccent) }
                 label(confirmTitle)
             }
-            .modifier(SeatLayerPickerPromptAnswerBox(padding: padding))
+            .modifier(SeatLayerPickerPromptAnswerBox(padding: padding, minHeight: minHeight))
             .foregroundColor(palette.onAccent)
             .background(palette.accent)
             .clipShape(shape)
@@ -89,7 +91,7 @@ struct SeatLayerPickerPromptAnswers: View {
     }
 
     private func words(_ title: String) -> some View {
-        label(title).modifier(SeatLayerPickerPromptAnswerBox(padding: padding))
+        label(title).modifier(SeatLayerPickerPromptAnswerBox(padding: padding, minHeight: minHeight))
     }
 
     private func label(_ title: String) -> some View {
@@ -129,6 +131,7 @@ struct SeatLayerPickerPromptAnswers: View {
 /// One answer's box: as wide as its place, and as tall as its neighbour.
 private struct SeatLayerPickerPromptAnswerBox: ViewModifier {
     let padding: Double
+    let minHeight: Double
 
     func body(content: Content) -> some View {
         content
@@ -136,7 +139,7 @@ private struct SeatLayerPickerPromptAnswerBox: ViewModifier {
             .padding(.vertical, 6)
             .frame(
                 maxWidth: .infinity,
-                minHeight: SeatLayerPickerSizeTokens.minimumHitTarget,
+                minHeight: minHeight,
                 maxHeight: .infinity
             )
             .contentShape(Rectangle())

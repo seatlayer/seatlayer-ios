@@ -400,6 +400,17 @@ because each line has only a part of the price, and print
 Removing any one line, or deselecting any one seat, gives back the whole suite.
 The checkout handoff keeps one line per seat, each with its `suite`.
 
+**A suite sold on request** needs no code in the ready-made picker: a press on it
+opens a card that says "Price on request" and a form, and the organizer answers
+by email. Nothing joins the cart. In a layout of your own, set
+`SeatLayerPickerOptions(suiteRequests: true)` and put a
+`SeatLayerSuiteRequestCard()` over the map. Or draw it yourself:
+`controller.suiteRequest` has every word of the card and the form,
+`controller.sendSuiteRequest(name: …, email: …)` answers with what is wrong
+beside a field or that it was sent, and `controller.dismissSuiteRequest()` takes
+the light off the suite. `suiteRequests: false` switches it off: a press on such
+a suite then does nothing.
+
 **A ticket offer,** such as an early bird, needs no code. A banner says its
 name, its price, how many tickets are left and when it ends. Each price it sets
 has the offer's mark, with the price before it struck through. In your own
@@ -440,6 +451,7 @@ is composed from the same public surface.
 | `confirmCard` | `SeatLayerConfirmCard` | Compact seat/tier decision |
 | `generalAdmissionPrompt` | `SeatLayerPickerGeneralAdmissionPrompt` | GA quantity decision |
 | `tablePrompt` | `SeatLayerPickerTablePrompt` | Variable-table quantity decision |
+| `suiteRequest` | `SeatLayerSuiteRequestCard` | A suite sold on request, and the form that asks for it |
 | `cartList` | `SeatLayerPickerCartList` | Confirmed lines, a whole suite as one, and removal |
 | `cartSheet` | `SeatLayerPickerCartSheet` | Expandable compact cart, under the waiting line's note |
 | `venue3D` | `SeatLayerVenue3D` | Runtime-authored 3D navigation chrome |
@@ -455,7 +467,7 @@ is composed from the same public surface.
 | `bookedOverlay` | `SeatLayerPickerBookedOverlay` | "You're all set" once a hand-off is booked |
 | `toast` | `SeatLayerPickerToastBand` | Short notices on the map, with their action, and the page's own messages |
 
-`SeatLayerPickerTestModeIndicator` is a public truth component outside the 28
+`SeatLayerPickerTestModeIndicator` is a public truth component outside the 29
 replaceable parts. So is `SeatLayerPickerOfferBanner`: the ticket offer that
 runs, or the next one.
 
