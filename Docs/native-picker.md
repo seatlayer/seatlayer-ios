@@ -201,6 +201,28 @@ the suite as one.
 The price of a suite is `SeatLayerPickerSuite.price`. Each cart line has only a
 part of it.
 
+## Ticket offers
+
+On a page with `ticket-offer-v1` an event can have an early bird or another
+offer. The page counts it down and says it in its own words; the picker prints
+them.
+
+- `snapshot.offer` (`SeatLayerTicketOffer`) is the offer that runs, or the next
+  one: its `kicker`, `name`, `line`, and the `detail` behind an "i". Without a
+  `kicker` the offer is on some ticket types only. While it counts down, a new
+  snapshot comes with each minute.
+- `SeatLayerPickerCategory.onOffer` and the `onOffer` of its `tiers`
+  (`SeatLayerPriceOffer`) are there only while an offer sets that price. A
+  selected seat's own `tiers` do not have it.
+- `snapshot.priceOffer(of: categoryKey, tierId: …)` finds the offer of one
+  price, and `snapshot.priceOffer(of: line)` that of a cart line.
+- `previousPrice` is the price before the offer, to strike through. It is nil
+  where the price was not higher.
+
+`SeatLayerPickerOfferBanner` draws the offer in a layout of your own, and nothing
+while there is none. `SeatLayerPickerTicketTierChoices` takes the offers of its
+ticket types in `offers`, by the type's id.
+
 ## Whole-part builders
 
 Builders replace or wrap one complete ownership point in the ready tree:

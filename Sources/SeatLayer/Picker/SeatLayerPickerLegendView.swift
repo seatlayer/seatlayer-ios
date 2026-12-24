@@ -177,16 +177,29 @@ public struct SeatLayerPickerPriceLegend: View {
                         muted: entry.soldOut
                     )
                 }
-                Text(entry.label)
-                    .strikethrough(
-                        entry.soldOut,
-                        color: entry.selected ? palette.onAccent : palette.text
-                    )
-                    .lineLimit(1)
-                    .monospacedDigit()
+                HStack(spacing: 4) {
+                    if let previous = entry.previousPrice {
+                        let ink = entry.selected
+                            ? palette.onAccent.opacity(0.7)
+                            : palette.mutedText
+                        Text(previous)
+                            .strikethrough(true, color: ink)
+                            .seatLayerPickerFont(size: fontSize, weight: .medium)
+                            .foregroundColor(ink)
+                            .lineLimit(1)
+                            .monospacedDigit()
+                    }
+                    Text(entry.label)
+                        .strikethrough(
+                            entry.soldOut,
+                            color: entry.selected ? palette.onAccent : palette.text
+                        )
+                        .lineLimit(1)
+                        .monospacedDigit()
+                }
             }
             .seatLayerPickerFont(
-                size: compact ? SeatLayerPickerSizeTokens.legendChipFontSize : 12,
+                size: fontSize,
                 // The way out is the one chip that is a word rather than a
                 // number, so it is set a little lighter than the prices it
                 // leads.
@@ -287,6 +300,10 @@ public struct SeatLayerPickerPriceLegend: View {
         .padding(.trailing, 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(style.strings.text(.notAvailable))
+    }
+
+    private var fontSize: Double {
+        compact ? SeatLayerPickerSizeTokens.legendChipFontSize : 12
     }
 
     private var chipInkHeight: Double {

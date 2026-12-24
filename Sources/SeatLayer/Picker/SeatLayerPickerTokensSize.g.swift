@@ -44,6 +44,12 @@ public enum SeatLayerPickerSizeTokens {
     public static let widePriceFontSize: Double = 13
     /// `220`
     public static let widePriceListMaxHeight: Double = 220
+    /// `12`
+    public static let offerPad: Double = 12
+    /// `14`
+    public static let offerMarkSize: Double = 14
+    /// `18`
+    public static let offerMarkLargeSize: Double = 18
     /// `320`
     public static let accessPopoverWidth: Double = 320
     /// `8`
@@ -484,6 +490,9 @@ public enum SeatLayerPickerSizeTokens {
         "widePriceDotGap": widePriceDotGap,
         "widePriceFontSize": widePriceFontSize,
         "widePriceListMaxHeight": widePriceListMaxHeight,
+        "offerPad": offerPad,
+        "offerMarkSize": offerMarkSize,
+        "offerMarkLargeSize": offerMarkLargeSize,
         "accessPopoverWidth": accessPopoverWidth,
         "accessPopoverGap": accessPopoverGap,
         "accessPopoverMargin": accessPopoverMargin,

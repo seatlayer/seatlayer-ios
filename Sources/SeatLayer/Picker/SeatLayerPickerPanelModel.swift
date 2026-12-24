@@ -10,6 +10,11 @@ struct SeatLayerPickerPriceRow: Sendable, Equatable {
     let name: String
     /// What it costs, or nil where the page sent no price.
     let amount: String?
+    /// The price before a ticket offer, by the price chips' own rule, or nil.
+    let previousAmount: String?
+    /// The offer that sets the price, whose mark follows the name; nil without
+    /// one, and on a price that is sold out.
+    let offer: SeatLayerPriceOffer?
     /// The category's colour.
     let colorHex: String
     /// Whether the map shows only this category now.
@@ -46,6 +51,8 @@ enum SeatLayerPickerPanelModel {
                 categoryKey: category.key,
                 name: category.label,
                 amount: SeatLayerPickerLegendModel.amountText(category, amount: amount),
+                previousAmount: chip.previousPrice,
+                offer: chip.soldOut ? nil : category.onOffer,
                 colorHex: category.color,
                 selected: chip.selected,
                 soldOut: chip.soldOut,

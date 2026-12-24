@@ -398,6 +398,12 @@ because each line has only a part of the price, and print
 Removing any one line, or deselecting any one seat, gives back the whole suite.
 The checkout handoff keeps one line per seat, each with its `suite`.
 
+**A ticket offer,** such as an early bird, needs no code. A banner says its
+name, its price, how many tickets are left and when it ends. Each price it sets
+has the offer's mark, with the price before it struck through. In your own
+screen, draw `SeatLayerPickerOfferBanner()`, read `snapshot.offer` for its
+words, and call `snapshot.priceOffer(of: categoryKey, tierId: …)` for one price.
+
 `SeatLayerPickerChromeOptions` keeps the original Boolean `overview`, `zoom`,
 and `colorblind` master switches. Dense phone layouts keep those actions in
 native sheets by default; enable `phoneOverview`, `phoneZoom`, or
@@ -448,7 +454,8 @@ is composed from the same public surface.
 | `toast` | `SeatLayerPickerToastBand` | Short notices on the map, with their action, and the page's own messages |
 
 `SeatLayerPickerTestModeIndicator` is a public truth component outside the 28
-replaceable parts.
+replaceable parts. So is `SeatLayerPickerOfferBanner`: the ticket offer that
+runs, or the next one.
 
 The picker accepts only newer revisions from its active runtime session,
 serializes inventory-changing actions, and joins repeated checkout taps into

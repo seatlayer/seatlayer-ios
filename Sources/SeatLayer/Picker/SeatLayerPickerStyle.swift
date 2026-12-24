@@ -31,6 +31,8 @@ struct SeatLayerPickerPalette {
     let warnText: Color
     let premium: Color
     let premiumText: Color
+    let offerGold: Color
+    let offerGoldDeep: Color
     let chrome: Color
     let chromeLine: Color
     let chromeShadow: Color
@@ -137,6 +139,8 @@ func resolveSeatLayerPickerPalette(
         warnText: pickerColor(warnText),
         premium: pickerColor(premium),
         premiumText: pickerColor(premiumText),
+        offerGold: pickerColor(defaults.offerGold),
+        offerGoldDeep: pickerColor(defaults.offerGoldDeep),
         chrome: pickerColor(chrome),
         chromeLine: pickerColor(chromeLine),
         chromeShadow: pickerColor(defaults.chromeShadow),
@@ -217,6 +221,8 @@ private enum PickerHex {
         var warnText: String { self["warnText"] }
         var premium: String { self["premium"] }
         var premiumText: String { self["premiumText"] }
+        var offerGold: String { self["offerGold"] }
+        var offerGoldDeep: String { self["offerGoldDeep"] }
         var chrome: String { self["chrome"] }
         var chromeLine: String { self["chromeLine"] }
         var chromeShadow: String { self["chromeShadow"] }

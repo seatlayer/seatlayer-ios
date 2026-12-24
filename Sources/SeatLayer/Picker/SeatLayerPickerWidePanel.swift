@@ -1,8 +1,9 @@
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
 
-/// The wide layout's side panel, top to bottom: what each price is, the levels
-/// of the venue, the buyer's seats, and the way on at its foot.
+/// The wide layout's side panel, top to bottom: the ticket offer, what each
+/// price is, the levels of the venue, the buyer's seats, and the way on at its
+/// foot.
 ///
 /// The foot always stands, with an empty cart too, so nothing in the panel
 /// moves when the first ticket lands.
@@ -58,6 +59,11 @@ struct SeatLayerPickerWidePanel: View {
     /// Everything over the tickets.
     @ViewBuilder
     private var choices: some View {
+        if controller.snapshot?.offer != nil {
+            SeatLayerPickerOfferBanner()
+                .padding(.horizontal, SeatLayerPickerSizeTokens.widePanelPadX)
+                .padding(.top, SeatLayerPickerSizeTokens.widePanelPadX)
+        }
         if pricesVisible {
             SeatLayerPickerPanelHeading(style.strings.text(.ticketPrices), palette: palette)
             // An app's own legend stands in the list's place.

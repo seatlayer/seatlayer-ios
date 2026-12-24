@@ -194,6 +194,9 @@ public struct SeatLayerPickerLegendChip: Sendable, Equatable {
     public let selected: Bool
     /// Whether the runtime positively reported that nothing is left.
     public let soldOut: Bool
+    /// The price before a ticket offer, to strike through before `label`. Nil
+    /// without one, and on a price that is sold out.
+    public let previousPrice: String?
 }
 
 /// What the price rail draws, decided before anything is measured.
@@ -223,7 +226,8 @@ public enum SeatLayerPickerLegendModel {
                 accessibilityLabel: allPricesLabel,
                 colorHex: nil,
                 selected: filter.isEmpty,
-                soldOut: false
+                soldOut: false,
+                previousPrice: nil
             ),
         ]
         for category in categories {
@@ -235,8 +239,10 @@ public enum SeatLayerPickerLegendModel {
             let soldOut = countsSeats && isSoldOut(category)
             let spoken = [
                 printed.map { "\(category.label) — \($0)" } ?? category.label,
+                category.onOffer?.name ?? "",
                 soldOut ? soldOutSuffix : "",
             ].filter { !$0.isEmpty }.joined(separator: ", ")
+            let before = printed == nil || soldOut ? nil : category.onOffer?.previousPrice
             chips.append(SeatLayerPickerLegendChip(
                 categoryKey: category.key,
                 label: printed.map { compact ? $0 : "\(category.label) · \($0)" }
@@ -244,7 +250,8 @@ public enum SeatLayerPickerLegendModel {
                 accessibilityLabel: spoken,
                 colorHex: category.color,
                 selected: filter.contains(category.key),
-                soldOut: soldOut
+                soldOut: soldOut,
+                previousPrice: before.map { amount($0) }
             ))
         }
         return chips

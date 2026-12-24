@@ -13,6 +13,8 @@ enum SeatLayerPickerCartCardMetrics {
     static let lockDisc: Double = 17
     static let lockGlyph: Double = 10
     static let amountGap: Double = 8
+    /// Between the name and the mark of a ticket offer.
+    static let offerGap: Double = 4
     /// How far a button's reach is moved up over the card's second line, so
     /// that all of it is inside the card while its glyph stays on the line.
     static let actionLift: Double = max(
@@ -77,12 +79,7 @@ public struct SeatLayerPickerCartCard: View {
                     dynamicTypeSize: dynamicTypeSize
                 ))
             VStack(alignment: .leading, spacing: SeatLayerPickerSizeTokens.cartCardLineGap) {
-                Text(text.name)
-                    .seatLayerPickerFont(SeatLayerPickerTypeTokens.cartCardName)
-                    .foregroundColor(palette.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(minHeight: SeatLayerPickerSizeTokens.cartNameLineHeight)
-                    .padding(.trailing, SeatLayerPickerSizeTokens.cartCardPadX)
+                nameLine(text.name, palette: palette)
                 secondLine(text.facts, palette: palette)
                 if let place = suite?.placeText {
                     Text(place)
@@ -164,6 +161,31 @@ public struct SeatLayerPickerCartCard: View {
         )
     }
 
+    /// The section, and the mark of the ticket offer that sets the price.
+    private func nameLine(_ name: String, palette: SeatLayerPickerPalette) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: SeatLayerPickerCartCardMetrics.offerGap) {
+            Text(name)
+                .seatLayerPickerFont(SeatLayerPickerTypeTokens.cartCardName)
+                .foregroundColor(palette.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: SeatLayerPickerSizeTokens.cartNameLineHeight)
+            if let offer, offer.name != nil {
+                SeatLayerPickerOfferMark(
+                    earlyBird: offer.earlyBird,
+                    ink: palette.accentInk(on: ground(palette: palette)),
+                    palette: palette
+                )
+                .seatLayerPickerCentredOnFirstLine(textSize: seatLayerPickerCardScaled(
+                    SeatLayerPickerTypeTokens.cartCardName.size,
+                    dynamicTypeSize: dynamicTypeSize
+                ))
+            }
+        }
+        .padding(.trailing, SeatLayerPickerSizeTokens.cartCardPadX)
+    }
+
+    private var offer: SeatLayerPriceOffer? { controller.snapshot?.priceOffer(of: line) }
+
     /// Where the ticket is, what it costs, and the buttons at the end of the
     /// line. The words are quiet and the values in the ink; a line too long for
     /// the card wraps between two facts.
@@ -244,7 +266,7 @@ public struct SeatLayerPickerCartCard: View {
         var parts = [text.name]
         if suite == nil, kind.lowercased() != text.name.lowercased() { parts.append(kind) }
         parts += text.facts.map(\.text)
-        parts += [suite?.placeText ?? "", amount]
+        parts += [suite?.placeText ?? "", offer?.name ?? "", amount]
         return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 

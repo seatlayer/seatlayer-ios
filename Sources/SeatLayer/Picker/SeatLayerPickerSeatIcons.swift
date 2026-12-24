@@ -200,7 +200,7 @@ public func seatLayerSeatIconFillPath(_ key: String) -> CGPath? {
 ///
 /// Deliberately small and deliberately local: the package takes no third-party
 /// dependency for seventeen drawings, and the only data it has to read is the
-/// data in this file. It understands `M m L l H h V v C c S s A a Z z`, which
+/// data in this package. It understands `M m L l H h V v C c S s A a Z z`, which
 /// is every command the shared set uses.
 ///
 /// Arc flags must be separated from their neighbours, as they are in the
