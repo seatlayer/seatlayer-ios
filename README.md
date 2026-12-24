@@ -6,8 +6,8 @@
 [![iOS](https://img.shields.io/badge/iOS-%E2%89%A515-000000.svg)](https://developer.apple.com/ios/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-111827.svg)](LICENSE)
 
-> **Latest release: 0.6.0.** Add it with Swift Package Manager from this
-> repository's `v0.6.0` tag.
+> **Latest release: 0.7.0.** Add it with Swift Package Manager from this
+> repository's `v0.7.0` tag.
 
 The official SeatLayer iOS seat map SDK for Swift and SwiftUI adds an
 interactive seating chart and a ready-made native seat picker to ticketing apps.
@@ -61,7 +61,7 @@ Or declare it explicitly in a manifest:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/seatlayer/seatlayer-ios.git", from: "0.6.0")
+    .package(url: "https://github.com/seatlayer/seatlayer-ios.git", from: "0.7.0")
 ]
 ```
 
@@ -324,11 +324,10 @@ builders.header = { context in
 ```
 
 Missing or throwing builders fall back to the canonical component. Test Mode
-and `SeatLayerPickerAttribution` intentionally have no builder slot. Test Mode
-follows runtime event truth. Attribution appears at bottom-right only when
-`snapshot.branding.attributionRequired` is true. The legacy
-`SeatLayerPickerChromeOptions.attribution` property remains for source
-compatibility but is not an authority in either direction.
+intentionally has no builder slot and follows runtime event truth. The picker
+draws no "Powered by SeatLayer" line. `SeatLayerPickerAttribution` and
+`SeatLayerPickerChromeOptions.attribution` are kept so that your app still
+builds, and do nothing.
 
 Pass `theme`, `themeMode`, `styles`, `strings`, `options`, and `builders` to
 `SeatLayerPicker`; UIKit can apply theme/string/style changes in place with
@@ -358,10 +357,6 @@ SeatLayerPickerScope(options: options) { controller in
                 Spacer()
             }
             Spacer()
-            HStack {
-                Spacer()
-                SeatLayerPickerAttribution()
-            }
             SeatLayerPickerDockBar()
             SeatLayerPickerCartList()
         }
@@ -410,9 +405,7 @@ A tablet's side panel lists the venue's sections only with
 UIKit apps that own all chrome use `SeatLayerPickerMapView` or
 `SeatLayerPickerMapViewController`, observe `pickerController.snapshot`, and
 call the controller's typed semantic actions. Never create a second map for
-the same scope. They also own truthful Test Mode presentation and must render
-bottom-right attribution exactly when
-`snapshot.branding.attributionRequired == true`.
+the same scope. They also own truthful Test Mode presentation.
 
 ## Native component catalogue
 
@@ -450,11 +443,8 @@ is composed from the same public surface.
 | `bookedOverlay` | `SeatLayerPickerBookedOverlay` | "You're all set" once a hand-off is booked |
 | `toast` | `SeatLayerPickerToastBand` | Short notices on the map, with their action, and the page's own messages |
 
-`SeatLayerPickerTestModeIndicator` and `SeatLayerPickerAttribution` are public
-truth components outside the 28 replaceable parts. The attribution uses the
-shared three-bar mark and occupies the safe bottom-right location when the API
-requires it; when the API disables it, the adjacent controls reclaim that
-space.
+`SeatLayerPickerTestModeIndicator` is a public truth component outside the 28
+replaceable parts.
 
 The picker accepts only newer revisions from its active runtime session,
 serializes inventory-changing actions, and joins repeated checkout taps into

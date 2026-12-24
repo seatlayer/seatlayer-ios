@@ -6,7 +6,8 @@ enum SeatLayerPickerReadyMetrics {
     static let floorRailHeight = 44.0
     static let truthBandHeight = 26.0
     static let immersiveControlBandHeight = 52.0
-    static let attributionControlInset = SeatLayerPickerSizeTokens.attributionHeight + 14
+    /// A scene's own controls over whatever stands at the screen's foot.
+    static let immersiveControlInset = 10.0
     static let mapControlColumnInset = 56.0
     static let accessibilityColumnInset = 56.0
     static let accessibilityDockBarHeight = 72.0
@@ -147,8 +148,6 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
     let bottomChromeHeight: Double
     let viewportInsets: SeatLayerPickerViewportInsets
     let viewportInsetKey: String
-    let attributionVisible: Bool
-    let bottomAttributionOverlayVisible: Bool
     let bottomOverlayControlInset: Double
     let decisionVisible: Bool
     let decisionTruthTopReserve: Double
@@ -331,12 +330,7 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         decisionVisible = (context.pendingSeatId != nil && !inspection)
             || context.hasActivePrompt
 
-        attributionVisible = seatLayerPickerAttributionVisible(in: snapshot)
-        // The wide panel carries the credit at its own foot.
-        bottomAttributionOverlayVisible = attributionVisible && !usesWideLayout
-        bottomOverlayControlInset = bottom + (bottomAttributionOverlayVisible
-            ? SeatLayerPickerReadyMetrics.attributionControlInset
-            : 10)
+        bottomOverlayControlInset = bottom + SeatLayerPickerReadyMetrics.immersiveControlInset
 
         decisionTruthTopReserve = truthBandVisibleAtTop
             ? primary + SeatLayerPickerReadyMetrics.truthBandHeight + 8

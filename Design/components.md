@@ -149,8 +149,8 @@ picker is still loading. `size.widePanelHeadingFontSize` at w700 in
 `color.*.mutedText`, padded `size.widePanelPadX` at the sides,
 `size.widePanelHeadingPadTop` above (`size.widePanelSeatsHeadingPadTop` above
 "Your seats") and `size.widePanelHeadingPadBottom` below. Drawn as given (never upper-cased in code) and exposed as headings to
-screen readers. The credit closes the panel, under the checkout bar, and the
-device's bottom inset is taken once, under the credit.
+screen readers. The checkout bar closes the panel, and the device's
+bottom inset is taken once, under it.
 
 **Wide price list** (`SeatLayerWidePriceList`, `picker_price_list.dart`, not
 exported): one row per for-sale category — colour disc, name, price at the end

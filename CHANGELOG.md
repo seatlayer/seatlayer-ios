@@ -1,6 +1,44 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
+
+**The map: 1.2.0 to 1.7.9**
+
+Views load `https://cdn.seatlayer.io/seatlayer-js@1.7.9/mobile.html`.
+
+- **The 3D view looks closer to the real place.** Open-air venues have a lower
+  sun and shade, tall stands have a roof you see from below, grass is mown in
+  bands, and courts, ice and tracks have their own surface. A chart with a brand
+  colour, a logo or a name shows them on the boards. The colourblind-safe
+  colours reach the stands in 3D too.
+- **A venue whose levels lie around one another opens on all of them.** It
+  opened on its lowest level. Levels drawn one above the other still open on the
+  lowest.
+- **An area that is not for sale** reads "SOLD OUT" on the map, and a free
+  standing place reads "Free".
+- **A busy hold tries again by itself,** for up to 30 seconds. The seats stay in
+  the cart.
+- **Exact totals.** 19.99 + 12.50 is 32.49, never 32.489999999999995.
+- **A Season opens on its packages:** one card for each, with its dates and its
+  lowest price. One press opens its seats.
+- **A run shows its dates above the map,** each with "Available", "Selling fast"
+  or "Sold out". With a date open, one tap on a free seat puts it in the cart
+  for that date.
+- **Runs and Seasons follow other buyers live.** A seat someone else takes turns
+  grey in about half a second, not up to 5 seconds, on up to 8 dates. Their hold
+  clocks count on SeatLayer's time, so a phone with a wrong clock shows the
+  right time left.
+- A Season or a run with one date no longer speaks of every date: the lines that
+  say the same seats are held for every date, or count the dates, are hidden.
+
+**No "Powered by SeatLayer"**
+
+- The line is gone from the iPad's side panel and the iPhone's map, on every
+  plan. `SeatLayerPickerAttribution` is deprecated and draws nothing, and the
+  `attribution` option has no effect. Remove them from your app when it suits
+  you.
+- On an iPhone the controls at the foot of the 3D venue and of the view from a
+  seat stand 22 points lower, in the room the line had.
 
 **A calmer seat card**
 
@@ -160,16 +198,6 @@
   the seats were just taken. The cart stays as it was.
 - A tap past the ticket limit of an order now says what the limit is. For your
   own screen: `controller.selectionLimits`.
-
-## 0.6.1
-
-**The map: 1.2.0 to 1.2.1**
-
-Views load `https://cdn.seatlayer.io/seatlayer-js@1.2.1/mobile.html`.
-
-- A Season or a run with one date no longer speaks of every date: the
-  lines that say the same seats are held for every date, or count the
-  dates, are hidden.
 
 **A seat tapped again after Cancel**
 

@@ -60,7 +60,6 @@
     { "id": "toast", "iosDefault": "SeatLayerPickerToastBand" }
   ],
   "requiredTruthComponents": [
-    { "ios": "SeatLayerPickerAttribution", "rule": "render whenever runtime policy requires; not a builder point" },
     { "ios": "SeatLayerPickerTestModeIndicator", "rule": "render in test mode; not a builder point" }
   ],
   "rejectedCanonicalAliases": {

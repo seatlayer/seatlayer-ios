@@ -185,9 +185,8 @@ Header   brand · name over "date · venue" · sales-closed pill · hold pill ·
   parts can take all of it, so there the prices, the card and the tickets scroll
   as one list over the foot. The foot's button takes a second line where its
   words need one: they are never cut.
-- **The credit closes the panel**, under the checkout button, end-aligned. The
-  bottom safe inset is taken once, under the credit, not between the button and
-  the credit.
+- **The checkout button closes the panel.** The bottom safe inset is taken once,
+  under the button.
 - **The header's second line** is `event.startsAtLabel` and `event.venue`,
   joined by ` · ` (§3.1).
 

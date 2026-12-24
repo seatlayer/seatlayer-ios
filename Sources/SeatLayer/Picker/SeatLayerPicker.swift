@@ -661,7 +661,6 @@ private struct SeatLayerPickerReadyLayout: View {
                 pricesVisible: priceLegendVisible,
                 floorStripVisible: decision.panelFloorStripVisible,
                 besideMap: !chromeVisibility.immersive,
-                attributionVisible: attributionVisible,
                 onCheckout: onCheckout
             )
             .frame(width: wideRailWidth)
@@ -681,11 +680,6 @@ private struct SeatLayerPickerReadyLayout: View {
 
     @ViewBuilder
     private var requiredTruthChrome: some View {
-        let palette = resolveSeatLayerPickerPalette(
-            style: style,
-            colorScheme: colorScheme,
-            snapshot: controller.snapshot
-        )
         ZStack {
             if isTestMode {
                 if chromeVisibility.panorama {
@@ -715,23 +709,6 @@ private struct SeatLayerPickerReadyLayout: View {
                         ))
                         Spacer(minLength: 0)
                     }
-                }
-            }
-
-            if bottomAttributionOverlayVisible, !phoneCartSheetVisible {
-                VStack {
-                    Spacer(minLength: 0)
-                    HStack {
-                        Spacer(minLength: 0)
-                        SeatLayerPickerAttribution()
-                            .seatLayerPickerTranslucentBackground(
-                                palette.surface,
-                                opacity: 0.94
-                            )
-                            .clipShape(Capsule())
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, bottomChromeHeight + 6)
                 }
             }
         }
@@ -881,18 +858,13 @@ private struct SeatLayerPickerReadyLayout: View {
 
     private var isTestMode: Bool { decision.isTestMode }
 
-    private var attributionVisible: Bool { decision.attributionVisible }
-
     private var truthBandVisibleAtTop: Bool { decision.truthBandVisibleAtTop }
-
-    private var bottomAttributionOverlayVisible: Bool { decision.bottomAttributionOverlayVisible }
 
     private var bottomOverlayControlInset: Double { decision.bottomOverlayControlInset }
 
     private var decisionVisible: Bool { decision.decisionVisible }
 
-    /// Whether the phone's ticket sheet is drawn. Its foot carries the credit,
-    /// so the floating one would be the same mark twice.
+    /// Whether the phone's ticket sheet is drawn.
     private var phoneCartSheetVisible: Bool {
         style.options.chrome.cartSheet && chromeVisibility.cart && !usesWideLayout
     }
