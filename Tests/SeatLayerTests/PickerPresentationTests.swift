@@ -832,7 +832,7 @@ final class PickerPresentationTests: XCTestCase {
         let controller = SeatLayerPickerController(
             transport: transport,
             bundleInfo: BundleInfo([
-                "bundle": "1.7.12",
+                "bundle": "1.7.14",
                 "protocol": ["min": 2, "max": 2],
                 "capabilities": .array(capabilities.map(JSONValue.string)),
                 "commands": .array(commands.map(JSONValue.string)),
