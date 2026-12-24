@@ -112,6 +112,9 @@ public struct SeatLayerPickerMap: UIViewRepresentable {
         )
         context.coordinator.mapView = view
         view.showVenue(venueSketch(in: context.environment))
+        // Known before the page is ready, so a page loaded again after a first
+        // one that failed has its colours too.
+        controller.themeRequest = (themeMode, mapTheme)
         Task { @MainActor in
             do {
                 _ = try await view.load()
@@ -127,6 +130,7 @@ public struct SeatLayerPickerMap: UIViewRepresentable {
 
     public func updateUIView(_ uiView: SeatLayerPickerMapView, context: Context) {
         uiView.speak(asOneElement: spokenAsOne)
+        uiView.use(configuration, options: options)
         uiView.showVenue(venueSketch(in: context.environment))
         // New prices reach the open map without a reload.
         let pricing = options.pricing?.bridgeValue

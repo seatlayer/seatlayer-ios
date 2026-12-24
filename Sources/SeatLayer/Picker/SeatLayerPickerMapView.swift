@@ -15,8 +15,11 @@ import SwiftUI
 public final class SeatLayerPickerMapView: UIView {
     public let controller: SeatLayerPickerController
 
-    private let chartView: SeatLayerView
-    private let loader: SeatLayerSurfaceLoader
+    private var chartView: SeatLayerView
+    private var loader: SeatLayerSurfaceLoader
+    /// What the next page is loaded with. The open one keeps what it began with.
+    private var configuration: SeatLayerConfiguration
+    private var options: SeatLayerPickerOptions
     private let reader: SeatLayerPickerMapReader
     private var spokenAsOne: SeatLayerPickerMapWords?
     /// What the page is asked to show before its map.
@@ -33,25 +36,16 @@ public final class SeatLayerPickerMapView: UIView {
         controller: SeatLayerPickerController? = nil
     ) {
         let resolvedController = controller ?? SeatLayerPickerController()
-        resolvedController.touchNavigation3D = options.touchNavigation3D
-        resolvedController.initialHoldId = options.initialHoldId?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .nilIfEmpty
-        resolvedController.takesSuiteAsks = !options.readOnly
         self.controller = resolvedController
-        let pageURL = configuration.resolvedPageURL
-        let prewarmedHost = SeatLayerPickerPrewarmPool.shared.consume(pageURL: pageURL)
-        self.chartView = SeatLayerView(
-            frame: .zero,
-            bridgeProfile: .picker(
-                enable3D: options.enable3D,
-                enableSeatView: options.enableSeatView,
-                config: options.bridgeConfig
-            ),
-            session: resolvedController,
-            prewarmedHost: prewarmedHost
+        self.configuration = configuration
+        self.options = options
+        let page = SeatLayerPickerMapView.makePage(
+            configuration: configuration,
+            options: options,
+            controller: resolvedController
         )
-        self.loader = SeatLayerSurfaceLoader(view: chartView, surface: configuration)
+        self.chartView = page
+        self.loader = SeatLayerSurfaceLoader(view: page, surface: configuration)
         self.reader = SeatLayerPickerMapReader(
             controller: resolvedController,
             changes: NotificationCenter.default
@@ -61,17 +55,42 @@ public final class SeatLayerPickerMapView: UIView {
             isOn: { UIAccessibility.isVoiceOverRunning }
         )
         super.init(frame: .zero)
-        loader.onPageLost = { [weak resolvedController] in resolvedController?.pageLost() }
-        loader.onGiveUp = { [weak resolvedController] in resolvedController?.fail($0) }
-        setUp()
+        backgroundColor = .clear
+        resolvedController.open(on: self)
+        showPage()
     }
 
     public required init?(coder: NSCoder) {
         return nil
     }
 
-    private func setUp() {
-        backgroundColor = .clear
+    /// The view of one page, and what the controller is told of its options.
+    private static func makePage(
+        configuration: SeatLayerConfiguration,
+        options: SeatLayerPickerOptions,
+        controller: SeatLayerPickerController
+    ) -> SeatLayerView {
+        controller.touchNavigation3D = options.touchNavigation3D
+        controller.initialHoldId = options.initialHoldId?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .nilIfEmpty
+        controller.takesSuiteAsks = !options.readOnly
+        let pageURL = configuration.resolvedPageURL
+        return SeatLayerView(
+            frame: .zero,
+            bridgeProfile: .picker(
+                enable3D: options.enable3D,
+                enableSeatView: options.enableSeatView,
+                config: options.bridgeConfig
+            ),
+            session: controller,
+            prewarmedHost: SeatLayerPickerPrewarmPool.shared.consume(pageURL: pageURL)
+        )
+    }
+
+    private func showPage() {
+        loader.onPageLost = { [weak controller] in controller?.pageLost() }
+        loader.onGiveUp = { [weak controller] in controller?.fail($0) }
         chartView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(chartView)
         NSLayoutConstraint.activate([
@@ -94,6 +113,12 @@ public final class SeatLayerPickerMapView: UIView {
         UIAccessibility.post(notification: .layoutChanged, argument: nil)
     }
 
+    /// What a page loaded from now on is loaded with.
+    func use(_ configuration: SeatLayerConfiguration, options: SeatLayerPickerOptions) {
+        self.configuration = configuration
+        self.options = options
+    }
+
     /// Asks for the venue on the page while the map is built. An open page has
     /// read what it was asked and is never loaded again for a new colour: this
     /// is then for the page that takes its place.
@@ -114,12 +139,47 @@ public final class SeatLayerPickerMapView: UIView {
     /// Start the hosted renderer once and await its protocol-2 handshake.
     @discardableResult
     public func load() async throws -> ReadyInfo {
-        try await loader.load()
+        let asked = loader
+        do {
+            return try await asked.load()
+        } catch {
+            // `retry()` put another page in its place: the answer is that one's.
+            guard asked !== loader else { throw error }
+            return try await load()
+        }
     }
 
     /// Tear down the chart and reject subsequent controller actions.
     public func destroy() async {
+        controller.close(on: self)
         await loader.destroy()
+    }
+}
+
+extension SeatLayerPickerMapView: SeatLayerPickerPageHost {
+    /// A new web view, not a reload of the open one: a page that answers no more
+    /// cannot hold the new one up, and nothing it still says is taken for the
+    /// new one's.
+    func replacePage() {
+        let left = loader
+        left.view.leaveSession()
+        left.view.removeFromSuperview()
+
+        chartView = SeatLayerPickerMapView.makePage(
+            configuration: configuration,
+            options: options,
+            controller: controller
+        )
+        if controller.initialHoldSpent { chartView.dropInitialHoldFromPageStart() }
+        chartView.setVenueSketch(venueSketch)
+        loader = SeatLayerSurfaceLoader(view: chartView, surface: configuration)
+        loader.applicationIsActive = left.applicationIsActive
+        showPage()
+
+        let next = loader
+        Task { @MainActor in _ = try? await next.load() }
+        // The page that is left gives back a hold it kept for itself.
+        Task { @MainActor in await left.destroy() }
     }
 }
 

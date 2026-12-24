@@ -29,7 +29,7 @@ final class PickerLayoutDecisionTests: XCTestCase {
         XCTAssertEqual(decision.inventoryStatus, .availableOrUnknown)
     }
 
-    func testWideLayoutAddsRailWidthAndDropsPhoneSheet() throws {
+    func testWideLayoutDropsPhoneSheet() throws {
         let phone = SeatLayerPickerLayoutDecision(
             makeContext(snapshot: try makeSnapshot())
         )
@@ -39,11 +39,35 @@ final class PickerLayoutDecisionTests: XCTestCase {
 
         XCTAssertTrue(wide.usesWideLayout)
         XCTAssertEqual(wide.bottomChromeHeight, 0)
-        XCTAssertEqual(
-            wide.viewportInsets.right,
-            wide.wideRailWidth + SeatLayerPickerReadyMetrics.mapControlColumnInset
-        )
+        XCTAssertEqual(wide.viewportInsets.right, phone.viewportInsets.right)
         XCTAssertNotEqual(wide.viewportInsetKey, phone.viewportInsetKey)
+    }
+
+    /// The map ends where the side panel starts, and the page measures from the
+    /// map's own edges. With the panel in the inset it was counted twice, and
+    /// the venue stood small on the left.
+    func testTheSidePanelIsNoPartOfWhatCoversTheMap() throws {
+        for accessibilityType in [false, true] {
+            let wide = SeatLayerPickerLayoutDecision(makeContext(
+                snapshot: try makeSnapshot(),
+                isRegularWidth: true,
+                isAccessibilityTypeSize: accessibilityType
+            ))
+            XCTAssertTrue(wide.usesWideLayout)
+            XCTAssertGreaterThan(wide.wideRailWidth, 0)
+            XCTAssertEqual(
+                wide.viewportInsets.right, SeatLayerPickerReadyMetrics.mapControlColumnInset
+            )
+            XCTAssertEqual(wide.venueInsets.onMap.right, wide.viewportInsets.right)
+            XCTAssertEqual(wide.venueInsets.with3D?.right, wide.viewportInsets.right)
+        }
+
+        var options = SeatLayerPickerOptions()
+        options.chrome.mapControls = false
+        let bare = SeatLayerPickerLayoutDecision(makeContext(
+            snapshot: try makeSnapshot(), isRegularWidth: true, options: options
+        ))
+        XCTAssertEqual(bare.viewportInsets.right, 0)
     }
 
     func testCardUpBlocksInteractionWithoutImmersiveInspection() throws {
@@ -351,10 +375,10 @@ final class PickerLayoutDecisionTests: XCTestCase {
             ))
             XCTAssertFalse(decision.usesWideLayout, name)
             XCTAssertGreaterThan(decision.bottomChromeHeight, 0, "\(name) keeps the one-row cart")
-            XCTAssertLessThan(
+            XCTAssertEqual(
                 decision.viewportInsets.right,
-                SeatLayerPickerReadyMetrics.wideRailWidth,
-                "\(name) has no rail"
+                SeatLayerPickerReadyMetrics.mapControlColumnInset,
+                "\(name) has the map's buttons at its side and no more"
             )
         }
     }

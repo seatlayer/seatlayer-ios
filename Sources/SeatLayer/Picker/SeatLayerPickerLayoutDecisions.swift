@@ -125,6 +125,49 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
     }
 }
 
+/// What stands over the map in the place of the venue.
+enum SeatLayerPickerStatusPart: Equatable, Sendable {
+    case loading
+    case error
+    case empty
+
+    /// Nil while the venue itself is to be seen.
+    ///
+    /// - Parameters:
+    ///   - chartFailed: Ready over a venue that never drew. The blank map it
+    ///     would otherwise leave is the one state a buyer cannot act on and
+    ///     cannot get out of.
+    ///   - awaitingFraming: Ready, but the renderer has not been told what the
+    ///     chrome covers yet: revealing now shows the venue at one framing and
+    ///     re-fits it in front of the buyer, which reads as the screen loading
+    ///     twice.
+    init?(
+        phase: SeatLayerPickerPhase,
+        chartFailed: Bool,
+        awaitingFraming: Bool,
+        inventory: SeatLayerPickerInventoryStatus
+    ) {
+        switch phase {
+        case .idle, .loading:
+            self = .loading
+        case .failed:
+            self = .error
+        case .ready:
+            if chartFailed {
+                self = .error
+            } else if awaitingFraming {
+                self = .loading
+            } else if inventory != .availableOrUnknown {
+                self = .empty
+            } else {
+                return nil
+            }
+        case .destroyed:
+            return nil
+        }
+    }
+}
+
 /// Read-only layout facts derived once per body pass. Views read these; no
 /// view recomputes them, so a component can be moved between files without
 /// carrying layout arithmetic with it.
@@ -320,12 +363,13 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         }
         bottomChromeHeight = bottom
 
+        // What covers the map, from the map's own edges. The side panel does
+        // not: the map ends where the panel starts.
         let insets = SeatLayerPickerViewportInsets(
             top: top,
-            right: (usesWideLayout ? wideRailWidth : 0)
-                + ((chrome.mapControls && visibility.mapControls) || columnInScene
-                    ? SeatLayerPickerReadyMetrics.mapControlColumnInset
-                    : 0),
+            right: (chrome.mapControls && visibility.mapControls) || columnInScene
+                ? SeatLayerPickerReadyMetrics.mapControlColumnInset
+                : 0,
             bottom: bottom,
             left: chrome.accessibility && (visibility.accessibility || columnInScene) && access.any
                 ? SeatLayerPickerReadyMetrics.accessibilityColumnInset

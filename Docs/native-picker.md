@@ -360,39 +360,89 @@ the single renderer instance. Builder execution is fail-safe: an absent or
 throwing builder renders `defaultContent` rather than a blank or partially
 owned buyer surface.
 
+A builder is called while its part stands on the screen. `loading`, `error`,
+`empty`, `accessPanel`, `bookedOverlay`, `holdLapse` and `actionError` are called
+only while they have something to show, so a view of your own does not have to
+hide itself.
+
 The canonical 29 parts are:
 
-| Part | Default component |
-| --- | --- |
-| `header` | `SeatLayerPickerHeader` |
-| `legend` | `SeatLayerPickerPriceLegend`, in the wide layout's side panel `SeatLayerPickerPriceList` |
-| `floorSelector` | `SeatLayerPickerFloorSelector` |
-| `floorStrip` | `SeatLayerPickerFloorStrip` |
-| `sectionNavigator` | `SeatLayerPickerSectionNavigator` |
-| `dockBar` | `SeatLayerPickerDockBar` |
-| `accessibilityFilters` | `SeatLayerPickerAccessibilityFilters` |
-| `map` | `SeatLayerPickerMap` |
-| `mapControls` | `SeatLayerPickerMapControls` |
-| `bestAvailable` | `SeatLayerBestSeatsForm` |
-| `seatConfirmation` | `SeatLayerPickerSeatConfirmation` |
-| `confirmCard` | `SeatLayerConfirmCard` |
-| `generalAdmissionPrompt` | `SeatLayerPickerGeneralAdmissionPrompt` |
-| `tablePrompt` | `SeatLayerPickerTablePrompt` |
-| `suiteRequest` | `SeatLayerSuiteRequestCard` |
-| `cartList` | `SeatLayerPickerCartList` |
-| `cartSheet` | `SeatLayerPickerCartSheet` |
-| `venue3D` | `SeatLayerVenue3D` |
-| `seatViewChrome` | `SeatLayerSeatViewChrome` |
-| `holdCountdown` | `SeatLayerPickerHoldCountdown` |
-| `holdLapse` | `SeatLayerHoldLapseNotice` |
-| `actionError` | `SeatLayerPickerActionError` |
-| `checkoutBar` | `SeatLayerPickerCheckoutBar` |
-| `loading` | `SeatLayerPickerLoadingView` |
-| `error` | `SeatLayerPickerErrorView` |
-| `empty` | `SeatLayerPickerEmptyView` |
-| `accessPanel` | `SeatLayerPickerAccessPanel` |
-| `bookedOverlay` | `SeatLayerPickerBookedOverlay` |
-| `toast` | `SeatLayerPickerToastBand` |
+| Part | Default component | Layout | When it stands |
+| --- | --- | --- | --- |
+| `header` | `SeatLayerPickerHeader` | Both | Always |
+| `legend` | `SeatLayerPickerPriceLegend`, in the wide layout's side panel `SeatLayerPickerPriceList` | Both | There are prices to list |
+| `floorSelector` | `SeatLayerPickerFloorSelector` | Both | The chart has two levels or more. In the wide layout with `floorStrip: false`, and in 3D |
+| `floorStrip` | `SeatLayerPickerFloorStrip` | Both | The chart has two levels or more. In the phone layout with `floorStrip: true` or a builder of your own |
+| `sectionNavigator` | `SeatLayerPickerSectionNavigator` | Wide only | With `sectionNavigator: true`, a builder of your own, or VoiceOver on |
+| `dockBar` | `SeatLayerPickerDockBar` | Both | With `dock: true`, while a section is open |
+| `accessibilityFilters` | `SeatLayerPickerAccessibilityFilters` | Both | In the sheet of the accessibility button |
+| `map` | `SeatLayerPickerMap` | Both | Always |
+| `mapControls` | `SeatLayerPickerMapControls` | Both | On the map. A builder of your own is not called in 3D |
+| `bestAvailable` | `SeatLayerBestSeatsForm` | Both | The cart is empty and the event is on sale. In the phone layout inside the open cart |
+| `seatConfirmation` | `SeatLayerPickerSeatConfirmation` | Wide only | The buyer is asked about a seat |
+| `confirmCard` | `SeatLayerConfirmCard` | Phone only | The buyer is asked about a seat |
+| `generalAdmissionPrompt` | `SeatLayerPickerGeneralAdmissionPrompt` | Both | The buyer pressed a standing area |
+| `tablePrompt` | `SeatLayerPickerTablePrompt` | Both | The buyer pressed a table that takes a number of guests |
+| `suiteRequest` | `SeatLayerSuiteRequestCard` | Both | The buyer pressed a suite sold on request |
+| `cartList` | `SeatLayerPickerCartList` | Both | There are tickets in the cart |
+| `cartSheet` | `SeatLayerPickerCartSheet` | Phone only | On the map. The wide layout has the side panel, whose parts have builders of their own |
+| `venue3D` | `SeatLayerVenue3D` | Both | The 3D venue is open |
+| `seatViewChrome` | `SeatLayerSeatViewChrome` | Both | The view from a seat is open |
+| `holdCountdown` | `SeatLayerPickerHoldCountdown` | Both | A hold runs. It stands inside the ready-made header, so a `header` of your own draws it itself |
+| `holdLapse` | `SeatLayerHoldLapseNotice` | Both | A hold ran out while the buyer was away |
+| `actionError` | `SeatLayerPickerActionError` | Both | The buyer's last action failed |
+| `checkoutBar` | `SeatLayerPickerCheckoutBar` | Both | Always, with an empty cart too |
+| `loading` | `SeatLayerPickerLoadingView` | Both | From the start until the map has its place. It stands over the map; the wide layout's side panel has grey bars of its own |
+| `error` | `SeatLayerPickerErrorView` | Both | The page or the venue did not load |
+| `empty` | `SeatLayerPickerEmptyView` | Both | There is nothing to choose, or the event is closed or sold out |
+| `accessPanel` | `SeatLayerPickerAccessPanel` | Both | The buyer's access ended or is not to be had |
+| `bookedOverlay` | `SeatLayerPickerBookedOverlay` | Both | The order is booked, unless `showBookedOverlay` is false |
+| `toast` | `SeatLayerPickerToastBand` | Both | Always. Wrap it or take it away: its words are not handed over |
+
+"Wide" is the layout with the side panel, as on an iPad, and "phone" the one with
+the cart at the foot of the map. `SeatLayerPickerOptions(layout:)` sets one. The
+flags in the table belong to `SeatLayerPickerChromeOptions`.
+
+### Load the map again from a view of your own
+
+An error view, an access panel or a panel for a paused event needs a button that
+does something. `SeatLayerPickerController` has the calls:
+
+- `retry()` loads the map again. It works in the ready-made picker and in your
+  own layout around `SeatLayerPickerMap` or `SeatLayerPickerMapView`. Two quick
+  presses load it once. The new page asks again for the hold the buyer had.
+- `refreshAccess()` asks your `buyerAccessTokenProvider` for a new token and
+  keeps the page. It returns false when the page cannot do that: call `retry()`
+  then.
+- `accessPanelReason` says why the access panel stands, and is nil once access is
+  back.
+
+```swift
+builders.error = { context in
+    AnyView(
+        VStack {
+            Text("The map did not load.")
+            Button("Try again") { context.controller.retry() }
+        }
+    )
+}
+builders.accessPanel = { context in
+    AnyView(
+        VStack {
+            Text("Your access has ended.")
+            Button("Go on") {
+                Task {
+                    let refreshed = (try? await context.controller.refreshAccess()) ?? false
+                    if !refreshed { context.controller.retry() }
+                }
+            }
+        }
+    )
+}
+```
+
+In a layout of your own, `SeatLayerPickerErrorView()` and
+`SeatLayerPickerAccessPanel()` make these calls by themselves.
 
 `SeatLayerPickerTestModeIndicator` is a truth component and intentionally is not
 a builder point. The ready picker always owns its placement. A custom

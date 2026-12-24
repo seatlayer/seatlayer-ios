@@ -186,7 +186,6 @@ private struct SeatLayerPickerReadyLayout: View {
     let onCheckout: SeatLayerPickerCheckoutHandler
     let onClose: SeatLayerPickerCloseHandler?
     let observesScenePhase: Bool
-    @State private var reloadGeneration = 0
     @State private var reportedTheme: SeatLayerPickerThemeMode?
     @State private var reportedReady: ReadyInfo?
     @State private var reportedHold: SeatLayerPickerHold?
@@ -233,7 +232,6 @@ private struct SeatLayerPickerReadyLayout: View {
             }
             ZStack {
                 SeatLayerPickerPartHost(.map) { map(palette: palette) }
-                .id(reloadGeneration)
                 .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
                 .background(palette.mapBackground)
                 .accessibilityIdentifier("seatlayer-map")
@@ -380,7 +378,7 @@ private struct SeatLayerPickerReadyLayout: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
-                    .allowsHitTesting(statusOverlayVisible || awaitingFraming)
+                    .allowsHitTesting(statusOverlayVisible || statusPart != nil)
                     .animation(
                         seatLayerPickerAnimation(.enter, reduceMotion: reduceMotion),
                         value: awaitingFraming
@@ -391,12 +389,12 @@ private struct SeatLayerPickerReadyLayout: View {
                 // as well unless the runtime is standing guard first.
                 SeatLayerPickerMapCover(key: "decision", active: decisionVisible)
 
-                SeatLayerPickerPartHost(.accessPanel) {
-                    SeatLayerPickerAccessPanel(
-                        hostIsListening: callbacks.onAccessUnavailable != nil,
-                        refresh: { try await controller.refreshAccess() },
-                        remount: { reloadGeneration += 1 }
-                    )
+                if controller.accessPanelReason != nil {
+                    SeatLayerPickerPartHost(.accessPanel) {
+                        SeatLayerPickerAccessPanel(
+                            hostIsListening: callbacks.onAccessUnavailable != nil
+                        )
+                    }
                 }
 
                 if style.options.showBookedOverlay, let booked = bookedTracker.booked {
@@ -548,7 +546,7 @@ private struct SeatLayerPickerReadyLayout: View {
                 )
             }
         }
-        .task(id: reloadGeneration) {
+        .task(id: controller.retries) {
             framingGraceLapsed = false
             try? await Task.sleep(
                 nanoseconds: UInt64(seatLayerPickerMapFramingGraceMs) * 1_000_000
@@ -758,30 +756,28 @@ private struct SeatLayerPickerReadyLayout: View {
 
     @ViewBuilder
     private var statusOverlay: some View {
-        switch controller.phase {
-        case .idle, .loading:
-            loadingView
-        case .failed:
-            SeatLayerPickerErrorView { reloadGeneration += 1 }
-        case .ready:
-            if controller.chartLoadFailure != nil {
-                // Ready over a venue that never drew. The blank map it would
-                // otherwise leave is the one state a buyer cannot act on and
-                // cannot get out of.
-                SeatLayerPickerErrorView { reloadGeneration += 1 }
-            } else if awaitingFraming {
-                // Ready, but the renderer has not been told what the chrome
-                // covers yet: revealing now shows the venue at one framing and
-                // re-fits it in front of the buyer, which reads as the screen
-                // loading twice.
-                SeatLayerPickerPartHost(.loading) { loadingView }
-                    .transition(.opacity)
-            } else if inventoryStatus != .availableOrUnknown {
-                SeatLayerPickerPartHost(.empty) { SeatLayerPickerEmptyView() }
-            }
-        case .destroyed:
+        switch statusPart {
+        case .loading:
+            // One branch from the first moment to the first framing, so the
+            // view keeps its state and its motion never starts again.
+            SeatLayerPickerPartHost(.loading) { loadingView }
+                .transition(.opacity)
+        case .error:
+            SeatLayerPickerPartHost(.error) { SeatLayerPickerErrorView() }
+        case .empty:
+            SeatLayerPickerPartHost(.empty) { SeatLayerPickerEmptyView() }
+        case .none:
             EmptyView()
         }
+    }
+
+    private var statusPart: SeatLayerPickerStatusPart? {
+        SeatLayerPickerStatusPart(
+            phase: controller.phase,
+            chartFailed: controller.chartLoadFailure != nil,
+            awaitingFraming: awaitingFraming,
+            inventory: inventoryStatus
+        )
     }
 
     /// The cart row stands at the foot of the map here, under the loading view.

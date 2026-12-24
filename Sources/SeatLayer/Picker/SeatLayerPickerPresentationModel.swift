@@ -705,6 +705,19 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         }
     }
 
+    /// What a press on the checkout button does: over an empty cart it opens the
+    /// best-seats form, otherwise the checkout starts.
+    func press(
+        _ button: SeatLayerPickerCheckoutCta,
+        using handler: @escaping SeatLayerPickerCheckoutHandler
+    ) {
+        if button.findsBestSeats {
+            sheetDetent = .open
+        } else {
+            Task { @MainActor in _ = try? await checkout(using: handler) }
+        }
+    }
+
     /// Close the picker without touching a hold already handed to the host.
     /// The runtime's `picker.abort` releases picker-owned inventory only.
     public func close(

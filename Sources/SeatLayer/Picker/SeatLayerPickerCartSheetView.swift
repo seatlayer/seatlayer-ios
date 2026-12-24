@@ -310,8 +310,12 @@ public struct SeatLayerPickerCartSheetFoot: View {
                     .padding(.top, Bar.padY)
             }
             VStack(spacing: 0) {
-                SeatLayerPickerPartHost(.holdLapse) { SeatLayerHoldLapseNotice() }
-                SeatLayerPickerPartHost(.actionError) { SeatLayerPickerActionError() }
+                if controller.holdLapse != nil {
+                    SeatLayerPickerPartHost(.holdLapse) { SeatLayerHoldLapseNotice() }
+                }
+                if presentation.lastActionError != nil {
+                    SeatLayerPickerPartHost(.actionError) { SeatLayerPickerActionError() }
+                }
             }
             .padding(.horizontal, Bar.padX)
             Group {

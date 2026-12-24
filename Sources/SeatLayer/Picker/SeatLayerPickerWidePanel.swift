@@ -42,7 +42,13 @@ struct SeatLayerPickerWidePanel: View {
                     tickets
                     if presentation.confirmedCartLines.isEmpty { Spacer(minLength: 0) }
                 }
-                SeatLayerPickerPartHost(.actionError) { SeatLayerPickerActionError() }
+                if controller.holdLapse != nil {
+                    SeatLayerPickerPartHost(.holdLapse) { SeatLayerHoldLapseNotice() }
+                        .padding(.horizontal, SeatLayerPickerSizeTokens.widePanelPadX)
+                }
+                if presentation.lastActionError != nil {
+                    SeatLayerPickerPartHost(.actionError) { SeatLayerPickerActionError() }
+                }
                 foot
             }
         }

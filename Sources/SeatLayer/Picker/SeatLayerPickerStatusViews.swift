@@ -242,13 +242,17 @@ struct SeatLayerPickerVenueSilhouette: Shape {
     private let stageHeight = 0.07
 }
 
+/// What stands over the map when the page or its venue did not load, with
+/// "Try again" where that can help.
+///
+/// Without a `retry` of its own the button calls `controller.retry()`.
 public struct SeatLayerPickerErrorView: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
-    private let retry: () -> Void
+    private let retry: (() -> Void)?
 
-    public init(retry: @escaping () -> Void) {
+    public init(retry: (() -> Void)? = nil) {
         self.retry = retry
     }
 
@@ -262,7 +266,7 @@ public struct SeatLayerPickerErrorView: View {
                 snapshot: controller.snapshot
             ),
             owner: controller,
-            retry: retry
+            retry: retry ?? { [controller] in controller.retry() }
         )
     }
 

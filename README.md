@@ -329,6 +329,28 @@ builders.header = { context in
 }
 ```
 
+A builder is called while its part stands on the screen. The parts for loading,
+an error, an empty venue, ended access, a booked order, a lapsed hold and a failed
+action are called only while they have something to show. [The guide](Docs/native-picker.md#whole-part-builders)
+lists all 29 parts with their layout.
+
+**Your own "Try again".** `context.controller.retry()` loads the map again, in the
+ready-made picker and in a layout of your own. One press loads it once:
+
+```swift
+builders.error = { context in
+    AnyView(
+        VStack {
+            Text("The map did not load.")
+            Button("Try again") { context.controller.retry() }
+        }
+    )
+}
+```
+
+For a panel about ended access, `controller.accessPanelReason` says why it stands,
+and `controller.refreshAccess()` asks for a new token without a new page.
+
 Missing or throwing builders fall back to the canonical component. Test Mode
 intentionally has no builder slot and follows runtime event truth. The picker
 draws no "Powered by SeatLayer" line. `SeatLayerPickerAttribution` and
@@ -442,26 +464,26 @@ is composed from the same public surface.
 | `floorSelector` | `SeatLayerPickerFloorSelector` | The level button on a phone's map, and the levels and zones in 3D |
 | `floorStrip` | `SeatLayerPickerFloorStrip` | The strip of levels in a tablet's side panel |
 | `sectionNavigator` | `SeatLayerPickerSectionNavigator` | Section context and stepping, where a tablet's side panel lists the sections |
-| `dockBar` | `SeatLayerPickerDockBar` | Focused section and cart entry |
+| `dockBar` | `SeatLayerPickerDockBar` | Focused section and cart entry, with `SeatLayerPickerChromeOptions(dock: true)` |
 | `accessibilityFilters` | `SeatLayerPickerAccessibilityFilters` | Runtime-authored access needs |
 | `map` | `SeatLayerPickerMap` | The single renderer-owned venue surface |
 | `mapControls` | `SeatLayerPickerMapControls` | Fit, overview, zoom, access, Map/3D |
 | `bestAvailable` | `SeatLayerBestSeatsForm` | Quantity/category/zone request |
-| `seatConfirmation` | `SeatLayerPickerSeatConfirmation` | Wide seat/tier decision |
-| `confirmCard` | `SeatLayerConfirmCard` | Compact seat/tier decision |
+| `seatConfirmation` | `SeatLayerPickerSeatConfirmation` | Seat/tier decision on a tablet |
+| `confirmCard` | `SeatLayerConfirmCard` | Seat/tier decision on a phone |
 | `generalAdmissionPrompt` | `SeatLayerPickerGeneralAdmissionPrompt` | GA quantity decision |
 | `tablePrompt` | `SeatLayerPickerTablePrompt` | Variable-table quantity decision |
 | `suiteRequest` | `SeatLayerSuiteRequestCard` | A suite sold on request, and the form that asks for it |
 | `cartList` | `SeatLayerPickerCartList` | Confirmed lines, a whole suite as one, and removal |
-| `cartSheet` | `SeatLayerPickerCartSheet` | Expandable compact cart, under the waiting line's note |
+| `cartSheet` | `SeatLayerPickerCartSheet` | A phone's expandable cart, under the waiting line's note |
 | `venue3D` | `SeatLayerVenue3D` | Runtime-authored 3D navigation chrome |
 | `seatViewChrome` | `SeatLayerSeatViewChrome` | Panorama caption and inspection chrome |
 | `holdCountdown` | `SeatLayerPickerHoldCountdown` | Snapshot-derived expiry |
 | `holdLapse` | `SeatLayerHoldLapseNotice` | Recoverable foreground lapse |
 | `actionError` | `SeatLayerPickerActionError` | In-context retryable action error |
 | `checkoutBar` | `SeatLayerPickerCheckoutBar` | Quantity, total, Continue, or the waiting line's words |
-| `loading` | `SeatLayerPickerLoadingView` | Pre-ready progress |
-| `error` | `SeatLayerPickerErrorView` | Retryable and fatal failures |
+| `loading` | `SeatLayerPickerLoadingView` | From the start until the map has its place |
+| `error` | `SeatLayerPickerErrorView` | A page or a venue that did not load, with "Try again" |
 | `empty` | `SeatLayerPickerEmptyView` | Empty, sold-out, sales-closed truth |
 | `accessPanel` | `SeatLayerPickerAccessPanel` | Expired or unavailable access, with its one action |
 | `bookedOverlay` | `SeatLayerPickerBookedOverlay` | "You're all set" once a hand-off is booked |

@@ -43,10 +43,8 @@ private struct SeatLayerPickerCheckoutButtonFace: View {
         Button {
             if cta.joinsLine {
                 runPickerAction(controller) { _ = try await controller.joinLine() }
-            } else if cta.findsBestSeats {
-                presentation.sheetDetent = .open
             } else {
-                Task { @MainActor in _ = try? await presentation.checkout(using: onCheckout) }
+                presentation.press(cta, using: onCheckout)
             }
         } label: {
             let radius = inRow == nil

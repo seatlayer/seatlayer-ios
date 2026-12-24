@@ -62,12 +62,15 @@ extension SeatLayerPickerController {
     ///
     /// Silent where the runtime does not advertise it: an access panel that
     /// cannot refresh falls back to its remount, and a withheld command is
-    /// never an error the buyer is shown.
+    /// never an error the buyer is shown. Once access is renewed,
+    /// `accessPanelReason` is nil and the access panel leaves.
     @discardableResult
     public func refreshAccess() async throws -> Bool {
         guard supportsAccessRefresh else { return false }
         let result = try await send("refreshAccess")
-        return result["refreshed"]?.boolValue ?? false
+        let refreshed = result["refreshed"]?.boolValue ?? false
+        if refreshed { accessPanelReason = nil }
+        return refreshed
     }
 
     func mutation(
