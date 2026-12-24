@@ -102,6 +102,14 @@ public func decodeSeatLayerChartLoadTrace(
               number <= Double(Int.max) else { return nil }
         return Int(number)
     }
+    // The page measures some spans in fractions of a millisecond.
+    func milliseconds(_ key: String) -> Int? {
+        guard let number = raw[key]?.doubleValue,
+              number.isFinite,
+              number >= 0,
+              number <= Double(Int32.max) else { return nil }
+        return Int(number.rounded())
+    }
     return SeatLayerChartLoadTrace(
         raw: raw,
         event: string("event"),
@@ -109,14 +117,14 @@ public func decodeSeatLayerChartLoadTrace(
         surface: string("surface"),
         outcome: string("outcome"),
         stage: string("stage"),
-        ms: integer("ms"),
-        api: integer("api"),
-        scene: integer("scene"),
-        panel: integer("panel"),
-        paint: integer("paint"),
-        normalize: integer("normalize"),
-        renderer: integer("renderer"),
-        availabilityMs: integer("availabilityMs"),
+        ms: milliseconds("ms"),
+        api: milliseconds("api"),
+        scene: milliseconds("scene"),
+        panel: milliseconds("panel"),
+        paint: milliseconds("paint"),
+        normalize: milliseconds("normalize"),
+        renderer: milliseconds("renderer"),
+        availabilityMs: milliseconds("availabilityMs"),
         seats: integer("seats"),
         floors: integer("floors"),
         view: string("view"),
@@ -124,18 +132,18 @@ public func decodeSeatLayerChartLoadTrace(
         transport: string("transport"),
         chartBytes: integer("chartBytes"),
         chartCache: string("chartCache"),
-        server: integer("server"),
-        r2Head: integer("r2Head"),
-        cacheLookup: integer("cacheLookup"),
-        r2Get: integer("r2Get"),
-        transform: integer("transform"),
+        server: milliseconds("server"),
+        r2Head: milliseconds("r2Head"),
+        cacheLookup: milliseconds("cacheLookup"),
+        r2Get: milliseconds("r2Get"),
+        transform: milliseconds("transform"),
         host: string("host"),
         platform: string("platform"),
         bundle: string("bundle"),
         protocolRevision: integer("protocol"),
         chromeOwner: string("chromeOwner"),
-        bootMs: integer("bootMs"),
-        documentMs: integer("documentMs"),
-        handshakeMs: integer("handshakeMs")
+        bootMs: milliseconds("bootMs"),
+        documentMs: milliseconds("documentMs"),
+        handshakeMs: milliseconds("handshakeMs")
     )
 }

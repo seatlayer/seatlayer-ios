@@ -93,6 +93,19 @@ final class PickerChartLoadTests: XCTestCase {
         XCTAssertNil(decodeSeatLayerChartLoadEvent(["trace": .array([])]))
     }
 
+    func testSpansMeasuredInFractionsAreRounded() throws {
+        let trace = try XCTUnwrap(decodeSeatLayerChartLoadTrace([
+            "bootMs": .double(804.9),
+            "documentMs": .double(607.4),
+            "handshakeMs": .double(-0.6),
+        ]))
+
+        XCTAssertEqual(trace.bootMs, 805)
+        XCTAssertEqual(trace.documentMs, 607)
+        XCTAssertNil(trace.handshakeMs)
+        XCTAssertEqual(trace.raw["bootMs"], .double(804.9))
+    }
+
     func testAdvertisedTraceMergesNativeTimingAndDoesNotReplay() throws {
         let controller = chartController(capability: true, event: true)
         controller.markReady(
