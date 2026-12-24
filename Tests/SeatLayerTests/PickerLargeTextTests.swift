@@ -24,6 +24,18 @@ final class PickerLargeTextTests: XCTestCase {
         )
     }
 
+    /// A line takes its order from its first letter, and that is the section's.
+    func testAPlaceIsReadInTheOrderOfThePickersLanguage() {
+        let arabic = "Stalls D · الصف D · مقعد 6"
+        XCTAssertEqual(seatLayerPickerLineInOrder(arabic, rightToLeft: true), "\u{200F}" + arabic)
+        // A section named in Arabic letters in an English picker.
+        let english = "القاعة · Row D · Seat 6"
+        XCTAssertEqual(seatLayerPickerLineInOrder(english, rightToLeft: false), "\u{200E}" + english)
+        let latin = "Stalls D · Row D · Seat 6"
+        XCTAssertEqual(seatLayerPickerLineInOrder(latin, rightToLeft: false), latin)
+        XCTAssertEqual(seatLayerPickerLineInOrder(latin, rightToLeft: true), latin)
+    }
+
     func testTwoAnswersStackWhereAWordDoesNotFitItsHalf() {
         func stack(_ width: Double) -> Bool {
             seatLayerPickerAnswersStack(

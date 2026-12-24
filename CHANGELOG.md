@@ -112,6 +112,9 @@
   where the words said that the tickets cost nothing. In Italian they read "Posti
   non numerati".
 - Hungarian speaks to the buyer formally, in the picker as on the map.
+- In Arabic, Hebrew and Persian the seat card names the section first, then the
+  row and the seat, also where the section's name is in Latin letters. The line
+  ran the other way.
 
 **A waiting line for a big on-sale**
 

@@ -79,6 +79,7 @@ private struct SeatLayerPickerNameWidthKey: PreferenceKey {
 struct SeatLayerPickerSeatCardHead: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.legibilityWeight) private var legibilityWeight
+    @Environment(\.layoutDirection) private var layoutDirection
 
     let place: SeatLayerPickerSeatPlace
     /// The category's own colour, or nil where the page named no category.
@@ -164,7 +165,10 @@ struct SeatLayerPickerSeatCardHead: View {
     @ViewBuilder
     private var name: some View {
         if place.facts.isEmpty || fits(place.sentence) {
-            Text(place.sentence)
+            Text(seatLayerPickerLineInOrder(
+                place.sentence,
+                rightToLeft: layoutDirection == .rightToLeft
+            ))
         } else {
             VStack(alignment: .leading, spacing: 1) {
                 if !place.section.isEmpty { Text(place.section) }

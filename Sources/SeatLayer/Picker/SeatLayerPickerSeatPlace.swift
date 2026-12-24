@@ -24,6 +24,23 @@ struct SeatLayerPickerSeatPlace: Equatable {
     var sentence: String { parts.joined(separator: seatLayerPickerFactSeparator) }
 }
 
+/// `line` in the reading order of the picker's language.
+///
+/// A line takes its order from its first letter, and in a place that letter is
+/// the section's own. The mark in front keeps a section named in Latin letters
+/// from turning an Arabic line around, and the other way round. A line whose
+/// letters all read one way needs none.
+func seatLayerPickerLineInOrder(_ line: String, rightToLeft: Bool) -> String {
+    let turns = line.unicodeScalars.contains { letter in
+        switch letter.value {
+        case 0x0590...0x08FF, 0xFB1D...0xFDFF, 0xFE70...0xFEFC: return true
+        default: return false
+        }
+    }
+    guard turns else { return line }
+    return (rightToLeft ? "\u{200F}" : "\u{200E}") + line
+}
+
 /// The place the seat card names.
 ///
 /// A fact the page did not send is left out. A table booked as one says its

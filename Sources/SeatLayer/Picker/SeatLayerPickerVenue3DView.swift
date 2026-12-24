@@ -21,6 +21,7 @@ public struct SeatLayerVenue3D: View {
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var busy = false
     /// The room between the scene's two edges, once laid out.
     @State private var width: Double?
@@ -180,7 +181,10 @@ public struct SeatLayerVenue3D: View {
             if let seat = position.targetSeat {
                 let named = facts(of: seat)
                 let view = style.strings.text(.viewFromYourSeat)
-                Text(seatLayerPickerVenueCaption(named, view: view, fits: { captionFits($0) }))
+                Text(seatLayerPickerLineInOrder(
+                    seatLayerPickerVenueCaption(named, view: view, fits: { captionFits($0) }),
+                    rightToLeft: layoutDirection == .rightToLeft
+                ))
                     .seatLayerPickerFont(
                         size: SeatLayerPickerSizeTokens.immersiveCaptionFontSize,
                         weight: .bold
