@@ -426,7 +426,11 @@ struct SeatLayerPickerConfirmationCard: View {
             style: slots.primaryButton,
             destructive: question == .remove,
             added: added,
-            invite: !touched && !reduceMotion && !SeatLayerPickerMotion.capturing,
+            invite: seatLayerPickerCardInvites(
+                removing: question == .remove,
+                touched: touched,
+                still: reduceMotion || SeatLayerPickerMotion.capturing
+            ),
             onInviteEnd: { touched = true },
             action: busy ? nil : { answer() }
         )
