@@ -24,6 +24,7 @@
 		AA0000000000000000000123 /* VenueWhileLoadingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000023 /* VenueWhileLoadingTests.swift */; };
 		AA0000000000000000000124 /* ReplaceEveryPartTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000024 /* ReplaceEveryPartTests.swift */; };
 		AA0000000000000000000125 /* SeatCardViewOn3DTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000025 /* SeatCardViewOn3DTests.swift */; };
+		AA0000000000000000000127 /* SeatCardInviteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000027 /* SeatCardInviteTests.swift */; };
 		AA0000000000000000000111 /* DemoSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000013 /* DemoSetupTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -47,6 +48,7 @@
 		AA0000000000000000000023 /* VenueWhileLoadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VenueWhileLoadingTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000024 /* ReplaceEveryPartTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplaceEveryPartTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000025 /* SeatCardViewOn3DTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeatCardViewOn3DTests.swift; sourceTree = "<group>"; };
+		AA0000000000000000000027 /* SeatCardInviteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeatCardInviteTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000013 /* DemoSetupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSetupTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -115,6 +117,7 @@
 				AA0000000000000000000023 /* VenueWhileLoadingTests.swift */,
 				AA0000000000000000000024 /* ReplaceEveryPartTests.swift */,
 				AA0000000000000000000025 /* SeatCardViewOn3DTests.swift */,
+				AA0000000000000000000027 /* SeatCardInviteTests.swift */,
 				AA0000000000000000000013 /* DemoSetupTests.swift */,
 			);
 			path = SeatLayerDemoTests;
@@ -255,6 +258,7 @@
 				AA0000000000000000000123 /* VenueWhileLoadingTests.swift in Sources */,
 				AA0000000000000000000124 /* ReplaceEveryPartTests.swift in Sources */,
 				AA0000000000000000000125 /* SeatCardViewOn3DTests.swift in Sources */,
+				AA0000000000000000000127 /* SeatCardInviteTests.swift in Sources */,
 				AA0000000000000000000111 /* DemoSetupTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
