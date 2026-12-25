@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
-**The map: 1.7.14 to 1.7.15**
+**The map: 1.7.14 to 1.7.16**
 
 **Added**
 
@@ -52,6 +52,12 @@
 
 **Fixed**
 
+- **The ticket types on the seat card cost what the cart says.** While an offer ran,
+  the card listed each type at its price before the offer, and the cart had the
+  price to pay. With map 1.7.16 both say the price to pay, and so does a standing
+  area.
+- **Colour-blind-safe colours in 3D.** The venue in 3D takes the ticket colours of
+  the map when the setting is on.
 - **The whole venue is as large as the map lets it be.** The picker kept 56 points
   free at each side of the map for the buttons in its corner, so a hall was drawn
   at two thirds of its size, a stadium at half, and many section names had no
