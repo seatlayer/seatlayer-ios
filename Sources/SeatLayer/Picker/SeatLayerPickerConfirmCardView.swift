@@ -53,6 +53,7 @@ public struct SeatLayerPickerSeatConfirmation: View {
                 seat: question.seat,
                 question: question.question,
                 maxHeight: maxHeight,
+                picture: presentation.seatViewPicture,
                 onAction: onAction
             )
             // A card asking about a second seat is a second card: it points at
@@ -135,11 +136,14 @@ struct SeatLayerPickerConfirmationCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.seatLayerPickerWideLayout) private var pickerWide
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.seatLayerBuyerAssetLoader) private var loader
 
     let seat: SelectedSeat
     let question: SeatLayerPickerCardQuestion
     /// The room the layout gives the card; 72% of the screen without one.
     let maxHeight: Double?
+    /// What the seat sees, for its card in 3D.
+    @ObservedObject var picture: SeatLayerPickerSeatViewPicture
     let onAction: ((SeatLayerPickerConfirmationAction, SelectedSeat) -> Void)?
 
     /// Whether the buyer has found this card yet.
@@ -175,6 +179,20 @@ struct SeatLayerPickerConfirmationCard: View {
         )
         SeatLayerPickerCardSurface(palette: palette, style: slots.confirmCard) {
             VStack(spacing: 0) {
+                if let viewSource {
+                    SeatLayerPickerSeatViewLead(
+                        source: viewSource,
+                        picture: picture,
+                        maxHeight: seatLayerPickerSeatViewMaxHeight(
+                            screenHeight: UIScreen.main.bounds.height,
+                            cardRoom: room,
+                            ticketTypes: tiers.count
+                        ),
+                        palette: palette,
+                        strings: style.strings,
+                        onPress: busy ? nil : { inspect(viewSource) }
+                    )
+                }
                 SeatLayerPickerSeatCardHead(
                     place: place,
                     color: category.flatMap { UIColor(slHex: $0.color) }.map(Color.init(uiColor:)),
@@ -199,7 +217,11 @@ struct SeatLayerPickerConfirmationCard: View {
                         palette: palette,
                         strings: style.strings,
                         sightlineMetres: sightlineMetres,
-                        onMissed: { photoMissed = true },
+                        onMissed: {
+                            photoMissed = true
+                            // In 3D the card need not ask for it again.
+                            picture.miss(.photograph(reference: reference))
+                        },
                         onViewFromSeat: busy ? nil : { inspect(.seatView) },
                         onShow3D: venue3DAvailable && !busy ? { inspect(.venue3D) } : nil
                     )
@@ -258,7 +280,9 @@ struct SeatLayerPickerConfirmationCard: View {
                         palette: palette,
                         strings: style.strings,
                         onPassport: passportAction,
-                        onViewFromSeat: seatViewInScene ? { inspect(.seatView) } : nil
+                        onViewFromSeat: seatViewInScene && viewSource == nil
+                            ? { inspect(.seatView) }
+                            : nil
                     )
                     .padding(.horizontal, 10)
                     .padding(.top, hasBody ? SeatLayerPickerSizeTokens.confirmImmersiveInspectGap : 0)
@@ -362,10 +386,11 @@ struct SeatLayerPickerConfirmationCard: View {
 
     /// The middle of the row. On the map it is the way into the 3D venue, where
     /// no photograph carries that already. In the venue it is the view from the
-    /// seat, unless that stands beside the passport in the row above.
+    /// seat, unless the picture on the card goes there or it stands beside the
+    /// passport in the row above.
     private var look: SeatLayerPickerCardLook? {
         if immersive {
-            guard seatViewInScene, passportAction == nil else { return nil }
+            guard seatViewInScene, viewSource == nil, passportAction == nil else { return nil }
             return SeatLayerPickerCardLook(
                 symbol: "eye",
                 label: style.strings.text(.viewFromHere),
@@ -564,21 +589,24 @@ struct SeatLayerPickerConfirmationCard: View {
         return disclosure
     }
 
-    private var seatViewAvailable: Bool {
-        style.options.enableSeatView
-            && controller.supportsSeatView
-            && controller.snapshot?.capabilities.contains("seatView") == true
-    }
+    private var seatViewAvailable: Bool { controller.cardOffersSeatView(style.options) }
 
-    private var venue3DAvailable: Bool {
-        style.options.enable3D
-            && controller.supportsVenue3D
-            && controller.snapshot?.capabilities.contains("venue3d") == true
-    }
+    private var venue3DAvailable: Bool { controller.cardOffersVenue3D(style.options) }
 
     /// In the scene the venue is already the picture, so the one place the
     /// buyer has not looked from is the seat itself.
     private var seatViewInScene: Bool { immersive && seatViewAvailable }
+
+    /// The picture the card opens with in 3D, or nil where it has none. The
+    /// card's own way to the seat steps back while it is there.
+    private var viewSource: SeatLayerPickerSeatViewSource? {
+        controller.seatViewSource(
+            for: seat,
+            options: style.options,
+            loader: loader,
+            missed: picture.missed
+        )
+    }
 
     private var passportAction: (() -> Void)? {
         guard immersive, let confidence, let onSeatConfidence else { return nil }
@@ -624,6 +652,10 @@ struct SeatLayerPickerConfirmationCard: View {
         return bodyHeight > bodyCeiling + 0.5
     }
 
+    private var room: Double {
+        maxHeight ?? UIScreen.main.bounds.height * seatLayerConfirmCardMaxHeightShare
+    }
+
     /// How tall the body may be: the card's room less the parts that never
     /// scroll, and at least one note row.
     ///
@@ -632,7 +664,6 @@ struct SeatLayerPickerConfirmationCard: View {
     /// room takes at most 72% of the screen. Until the card has been laid out
     /// once, the parts that never scroll are estimated from their tokens.
     private var bodyCeiling: Double {
-        let room = maxHeight ?? UIScreen.main.bounds.height * seatLayerConfirmCardMaxHeightShare
         let fixed = measure.card > 0 && measure.body > 0
             ? measure.card - measure.body
             : SeatLayerPickerSizeTokens.confirmIdentityHeight
@@ -763,6 +794,15 @@ struct SeatLayerPickerConfirmationCard: View {
             }
             presentation.dismissCandidate()
             onAction?(.cancel, seat)
+        }
+    }
+
+    /// A photograph opens as it does from `View from here`; for a picture the
+    /// scene drew, the scene itself flies to the seat.
+    private func inspect(_ source: SeatLayerPickerSeatViewSource) {
+        switch source {
+        case .photograph: inspect(.seatView)
+        case .still: inspect(.venue3D)
         }
     }
 

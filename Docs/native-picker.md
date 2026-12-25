@@ -117,6 +117,10 @@ SeatLayerPickerScope(
 }
 ```
 
+Add `.seatLayerBuyerAssets(for: configuration)` to the scope where the venue has
+photographs of the view from its seats: the seat card then fetches them, with the
+buyer's access token on a private event. `SeatLayerPicker` does that itself.
+
 UIKit custom hosts create exactly one `SeatLayerPickerMapView` (or
 `SeatLayerPickerMapViewController`), observe `pickerController.snapshot`, and
 compose native UIKit controls around it. UI events call semantic controller
@@ -139,6 +143,14 @@ previous/next, and focused-section fields when available; the bounded fallback
 for an older runtime never claims authored row boundaries. At a target, native
 chrome exposes Back to venue, previous, panorama, next, and recenter. At the
 overview, it exposes Seat map, rotate/move, and supported camera controls.
+
+In 3D the card of a seat opens with the view from it: the venue's own photograph,
+or else the picture the scene draws, on a page with `seat-still-3d-v1`. A press
+opens the photograph, or flies to the seat, and the card's own `View from here`
+steps back while the picture is there. Once the buyer looks from that seat the
+card goes without. For a card of your own `seatStill(_:width:)` answers the drawn
+picture as a JPEG, or nil where there is none, and `supportsSeatStill` says
+whether the page draws one.
 
 The renderer owns 3D/panorama pixels and gestures. Native owns only the
 capability-gated wording and controls. Ordinary floors, dock, access, and map

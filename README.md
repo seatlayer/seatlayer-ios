@@ -392,12 +392,18 @@ SeatLayerPickerScope(options: options) { controller in
 }
 ```
 
+Where the venue has photographs of the view from its seats, add
+`.seatLayerBuyerAssets(for: configuration)` to the scope, and the seat card shows
+them. `SeatLayerPicker` does that itself.
+
 Callbacks observe rather than own the flow. `SeatLayerPickerCallbacks` covers
 ready/load, selection and validity, holds and expiry, access failures,
 unavailable selected objects, theme, section, seat, seat-view, close/error,
 and Continue. The controller exposes typed semantic actions such as
 `focusSection`, `overview`, `setFloor`, `setCategoryFilter`,
 `refreshAvailability`, and `checkout`; custom UI never talks to the map directly.
+Over the 3D venue `await controller.seatStill(seat.id)` answers the view from a
+seat as a JPEG for a card of your own, and `openSeatView(seat.id)` opens it.
 
 **A waiting line.** For a big on-sale an event can let buyers in by turn. The
 page runs the line, and the picker shows it: in the checkout button, in a note

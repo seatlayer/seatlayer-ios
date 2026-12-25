@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+**Added**
+
+- **What the seat sees, on its card in 3D.** A press on a seat in the 3D venue
+  opens a card that now starts with the view from that seat: the venue's own
+  photograph, or else the picture the 3D view draws, with a page that names
+  `seat-still-3d-v1`. A press on it goes there. Before, a buyer had to fly to a
+  seat to know what it sees, and fly back for the next one. Beside ticket types
+  and on a short map the picture is lower. A seat without a view keeps the card it
+  had.
+- **For your own card in 3D:** `SeatLayerPickerController.seatStill(_:width:)`
+  answers that picture as a JPEG, and `supportsSeatStill` says whether the page
+  draws one.
+
+**Fixed**
+
+- **The venue's own photographs show on the seat card.** `SeatLayerPicker` never
+  asked for them: only an app that added `.seatLayerBuyerAssets(for:)` itself saw
+  them. The picker binds them now, with the buyer's access token on a private
+  event. A transport the app has bound above the picker stays. A layout of your own
+  in `SeatLayerPickerScope` still adds `.seatLayerBuyerAssets(for: configuration)`,
+  and the README says so.
+
 ## 0.8.0
 
 **The map: 1.7.9 to 1.7.14**

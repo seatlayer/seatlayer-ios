@@ -91,7 +91,9 @@ public struct SeatLayerPickerRemovalUndo: Sendable, Equatable {
 /// unanswered confirmation card and whether the cart sheet is expanded.
 @MainActor
 public final class SeatLayerPickerPresentationModel: ObservableObject {
-    @Published public private(set) var pendingSeat: SelectedSeat?
+    @Published public private(set) var pendingSeat: SelectedSeat? {
+        didSet { startViewOfAskedSeat() }
+    }
     /// Buyer-authored tier choice for the current pending seat. It deliberately
     /// lives with the presentation owner so renderer-owned inspection surfaces
     /// can come and go without resetting the unanswered decision.
@@ -107,7 +109,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// Deliberately not the same thing as `pendingSeat`: a candidate is never
     /// counted in the cart, and it can be a seat that is already in the cart
     /// and is being asked about again.
-    @Published public private(set) var candidateSeat: SelectedSeat?
+    @Published public private(set) var candidateSeat: SelectedSeat? {
+        didSet { startViewOfAskedSeat() }
+    }
     /// What the card over `candidateSeat` is offering to do.
     @Published public private(set) var cardIntent: SeatLayerPickerCardIntent = .add
     /// How far the ticket sheet is open.
@@ -297,6 +301,11 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         if let pendingTable { return .table(pendingTable) }
         return nil
     }
+
+    /// What the seat a card asks about sees, kept until a card asks again: a
+    /// buyer back from the seat finds the picture on the card.
+    private(set) var seatViewPicture = SeatLayerPickerSeatViewPicture()
+    private var askedSeatId: String?
 
     private var cancellables: Set<AnyCancellable> = []
     private var answered = Set<String>()
@@ -611,6 +620,15 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         candidateSeat = nil
         cardIntent = .add
         if sheetDetent == .mini { sheetDetent = .peek }
+    }
+
+    /// A new question gets a picture of its own. The card that is on its way
+    /// out keeps the one it has.
+    private func startViewOfAskedSeat() {
+        let seatId = (pendingSeat ?? candidateSeat)?.id
+        guard seatId != askedSeatId else { return }
+        askedSeatId = seatId
+        if seatId != nil { seatViewPicture = SeatLayerPickerSeatViewPicture() }
     }
 
     // MARK: - The add choreography

@@ -44,7 +44,8 @@
     "venue-3d-places-v1",
     "suite-ask-v1",
     "category-prices-v1",
-    "venue-sketch-v1"
+    "venue-sketch-v1",
+    "seat-still-3d-v1"
   ],
   "requiredCommands": [],
   "usedCommands": [
@@ -91,6 +92,7 @@
     "picker.setPricing",
     "picker.joinLine",
     "picker.requestSuite",
+    "picker.seatStill",
     "picker.abort",
     "picker.lifecycle",
     "picker.destroy"
