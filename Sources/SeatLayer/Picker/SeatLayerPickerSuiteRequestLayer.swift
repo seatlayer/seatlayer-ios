@@ -2,8 +2,10 @@
 import SwiftUI
 import UIKit
 
-/// The card of a suite sold on request in the ready-made layout, at the foot
-/// of the map at every width, with the map moved out from beneath it.
+/// The card of a suite sold on request in the ready-made layout, with the map
+/// moved out from beneath it: a sheet on the foot of the screen on a phone, and
+/// at the foot of the map beside a panel, where the page names no point for it
+/// to stand beside.
 ///
 /// Unlike a seat's card it covers nothing: there is no glass and no wash, and a
 /// press beside it takes it down and still reaches the page, so another seat
@@ -20,6 +22,9 @@ struct SeatLayerPickerSuiteRequestLayer: View {
     let topInset: Double
     /// The band it stands on below the map.
     let bottomInset: Double
+    /// How far the foot of the screen is under the foot of the map, for a card
+    /// that stands on it. Nil for one that floats over the map.
+    var screenFoot: Double?
 
     /// Where the card was last laid out in this layer.
     @State private var cardFrame: CGRect = .zero
@@ -28,7 +33,12 @@ struct SeatLayerPickerSuiteRequestLayer: View {
     var body: some View {
         GeometryReader { geometry in
             let asked = seatLayerPickerAskedSuite(controller, options: style.options)
-            let area = geometry.size
+            let home = SeatLayerPickerCardHome(
+                area: geometry.size,
+                topInset: topInset,
+                bottomInset: bottomInset,
+                screenFoot: screenFoot
+            )
             ZStack(alignment: .topLeading) {
                 SeatLayerPickerMapPress(
                     listens: asked != nil && !controller.suiteFormOpen,
@@ -38,16 +48,15 @@ struct SeatLayerPickerSuiteRequestLayer: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
                 if let asked {
-                    let cardTop = top(in: area)
-                    card(cardTop: cardTop, area: area)
-                        .task(id: liftKey(asked, area: area, cardTop: cardTop)) {
-                            syncLift(asked, area: area, cardTop: cardTop)
+                    card(asked, home: home)
+                        .task(id: liftKey(asked, home: home)) {
+                            syncLift(asked, home: home)
                             // The lift waits until it has seen the map at one
                             // height twice, and the page sends no snapshot for
                             // a suite that is asked for.
                             try? await Task.sleep(nanoseconds: 60_000_000)
                             guard !Task.isCancelled else { return }
-                            syncLift(asked, area: area, cardTop: cardTop)
+                            syncLift(asked, home: home)
                         }
                 }
             }
@@ -55,6 +64,10 @@ struct SeatLayerPickerSuiteRequestLayer: View {
             .onPreferenceChange(SeatLayerPickerSuiteCardFrameKey.self) { frame in
                 cardFrame = frame
             }
+            .preference(
+                key: SeatLayerPickerCardCoverKey.self,
+                value: asked == nil ? 0 : home.cover(cardHeight: cardHeight)
+            )
             .onChange(of: asked?.id) { suiteId in
                 // The map goes back to where the buyer had it.
                 if suiteId == nil { lift.release() }
@@ -64,7 +77,7 @@ struct SeatLayerPickerSuiteRequestLayer: View {
             }
         }
         .animation(
-            seatLayerPickerAnimation(.cardEnter, reduceMotion: reduceMotion, curve: .spring),
+            seatLayerPickerAnimation(.cardEnter, reduceMotion: reduceMotion),
             value: controller.suiteRequest?.id
         )
         .onDisappear {
@@ -80,28 +93,15 @@ struct SeatLayerPickerSuiteRequestLayer: View {
 
     private var cardHeight: Double { Double(cardFrame.height) }
 
-    private func top(in area: CGSize) -> Double {
-        seatLayerConfirmCardTop(
-            card: CGSize(width: 0, height: cardHeight),
-            area: area,
-            topInset: topInset,
-            bottomInset: bottomInset,
-            restInset: inVenue
-                ? SeatLayerPickerSizeTokens.confirmCardImmersiveRestInset
-                : seatLayerConfirmCardRestInset
-        )
-    }
-
-    private func card(cardTop: Double, area: CGSize) -> some View {
+    private func card(
+        _ asked: SeatLayerPickerSuiteRequest,
+        home: SeatLayerPickerCardHome
+    ) -> some View {
         SeatLayerPickerPartHost(.suiteRequest) {
-            SeatLayerSuiteRequestCard(
-                maxHeight: seatLayerConfirmCardRoom(
-                    mapHeight: Double(area.height),
-                    topInset: topInset,
-                    bottomInset: bottomInset
-                )
-            )
+            // Named, so that a card on its way out says what it said.
+            SeatLayerSuiteRequestCard(request: asked)
         }
+        .environment(\.seatLayerPickerCardPlace, home.place)
         .background {
             GeometryReader { card in
                 Color.clear.preference(
@@ -111,12 +111,8 @@ struct SeatLayerPickerSuiteRequestLayer: View {
             }
         }
         .seatLayerPickerMapChromeRegion("suiteCard")
-        .frame(maxWidth: .infinity)
-        // The height is zero on the first pass, which would put the card at the
-        // foot of the map for one frame; it is drawn once it has been measured.
-        .offset(y: cardHeight > 0 ? cardTop : area.height)
-        .opacity(cardHeight > 0 ? 1 : 0)
-        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottom)))
+        .seatLayerPickerStandsAtFoot(home)
+        .transition(seatLayerPickerCardTransition(reduceMotion: reduceMotion))
     }
 
     private func dismissByPress() {
@@ -131,35 +127,26 @@ struct SeatLayerPickerSuiteRequestLayer: View {
     /// any of them moves and never asked twice for the same question.
     private func liftKey(
         _ asked: SeatLayerPickerSuiteRequest,
-        area: CGSize,
-        cardTop: Double
+        home: SeatLayerPickerCardHome
     ) -> String {
         [
             asked.seatId,
-            String(format: "%.0f", area.height),
-            String(format: "%.0f", cardTop),
+            String(format: "%.0f", home.area.height),
+            String(format: "%.0f", cardHeight),
             String(controller.snapshot?.revision ?? -1),
             presentation.mapMayMove ? "1" : "0",
             inVenue ? "3d" : "map",
         ].joined(separator: "|")
     }
 
-    private func syncLift(
-        _ asked: SeatLayerPickerSuiteRequest,
-        area: CGSize,
-        cardTop: Double
-    ) {
+    private func syncLift(_ asked: SeatLayerPickerSuiteRequest, home: SeatLayerPickerCardHome) {
         guard cardHeight > 0, !inVenue, presentation.mapMayMove else { return }
         lift.sync(
             seatId: asked.seatId,
-            mapHeight: Double(area.height),
+            mapHeight: Double(home.area.height),
             top: topInset,
             bottom: bottomInset,
-            sheet: seatLayerConfirmSheetBand(
-                cardTop: cardTop,
-                area: area,
-                topInset: topInset
-            ),
+            sheet: home.band(cardHeight: cardHeight),
             revision: controller.snapshot?.revision ?? -1,
             controller: controller
         )

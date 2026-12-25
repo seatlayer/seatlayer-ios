@@ -47,6 +47,52 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     case rowWord
     /// Seat
     case seatWord
+    /// Row {row}, seat {seat}
+    case rowSeat
+    /// Row {row}, seats {seats}
+    case rowSeats
+    /// {place}, seat {seat}
+    case placeSeat
+    /// {place}, seats {seats}
+    case placeSeats
+    /// Seat {seat}
+    case seatAlone
+    /// Seats {seats}
+    case seatsAlone
+    /// {from} to {to}
+    case seatRange
+    /// {first} and {second}
+    case listPair
+    /// {first}, {second}
+    case listMiddle
+    /// {first}, and {second}
+    case listLast
+    /// Seats together
+    case seatsTogether
+    /// More seats
+    case moreSeats
+    /// Fewer seats
+    case fewerSeats
+    /// {price} each
+    case priceEach
+    /// Add {count} seat
+    case addSeatsOne
+    /// Add {count} seats
+    case addSeatsOther
+    /// Look around
+    case lookAround
+    /// Aisle seat
+    case aisleSeat
+    /// Entrance
+    case entrance
+    /// Inline booth · 1 open side
+    case boothTypeInline
+    /// Corner booth · 2 open sides
+    case boothTypeCorner
+    /// Peninsula booth · 3 open sides
+    case boothTypePeninsula
+    /// Island booth · 4 open sides
+    case boothTypeIsland
     /// Place
     case placeWord
     /// Guests
@@ -549,6 +595,8 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     /// The key this string carries in the translated dictionaries.
     public var localeKey: String {
         switch self {
+        case .addSeatsOne: return "addSeats.one"
+        case .addSeatsOther: return "addSeats.other"
         case .activeFiltersOne: return "activeFilters.one"
         case .activeFiltersOther: return "activeFilters.other"
         case .accessibilityFiltersActiveOne: return "accessibilityFiltersActive.one"
@@ -611,6 +659,11 @@ public struct SeatLayerPickerPluralKey: Sendable, Equatable {
 
 /// Every string that has singular and plural wordings.
 public enum SeatLayerPickerPluralKeys {
+    /// `addSeats`
+    public static let addSeats = SeatLayerPickerPluralKey(
+        one: .addSeatsOne,
+        other: .addSeatsOther
+    )
     /// `activeFilters`
     public static let activeFilters = SeatLayerPickerPluralKey(
         one: .activeFiltersOne,
@@ -729,6 +782,29 @@ public enum SeatLayerPickerStringTokens {
         .sectionWord: "Section",
         .rowWord: "Row",
         .seatWord: "Seat",
+        .rowSeat: "Row {row}, seat {seat}",
+        .rowSeats: "Row {row}, seats {seats}",
+        .placeSeat: "{place}, seat {seat}",
+        .placeSeats: "{place}, seats {seats}",
+        .seatAlone: "Seat {seat}",
+        .seatsAlone: "Seats {seats}",
+        .seatRange: "{from} to {to}",
+        .listPair: "{first} and {second}",
+        .listMiddle: "{first}, {second}",
+        .listLast: "{first}, and {second}",
+        .seatsTogether: "Seats together",
+        .moreSeats: "More seats",
+        .fewerSeats: "Fewer seats",
+        .priceEach: "{price} each",
+        .addSeatsOne: "Add {count} seat",
+        .addSeatsOther: "Add {count} seats",
+        .lookAround: "Look around",
+        .aisleSeat: "Aisle seat",
+        .entrance: "Entrance",
+        .boothTypeInline: "Inline booth · 1 open side",
+        .boothTypeCorner: "Corner booth · 2 open sides",
+        .boothTypePeninsula: "Peninsula booth · 3 open sides",
+        .boothTypeIsland: "Island booth · 4 open sides",
         .placeWord: "Place",
         .guestsWord: "Guests",
         .tableWord: "Table",

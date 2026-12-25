@@ -1,16 +1,15 @@
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
 
-/// What one tone paints: the band's ground, its title ink, its body ink.
+/// What one tone paints: its ground, its title's ink, its second line's ink.
 struct SeatLayerSeatNoteToneColors {
-    /// The band's own ground, tinted out of the surface it sits on.
+    /// What the row stands on.
     let ground: Color
-    /// The title's ink, measured against `ground` rather than against the
-    /// surface the ground is mixed from.
+    /// The title's ink, measured against `ground`.
     let ink: Color
     /// The organizer's second line, one step quieter than `ink`.
     let bodyInk: Color
-    /// The glyph's ink.
+    /// The drawing's ink.
     let iconInk: Color
 }
 
@@ -43,34 +42,22 @@ func seatLayerSeatNoteToneColors(
     )
 }
 
-/// A seat's notes, as full-bleed bands under the category band.
+/// What there is to know about a seat, one fact a row.
 ///
-/// No radius, no border and no inset: a band is the card's full width or it is
-/// a plate again. The hairline lives on the JOIN, so the first band sits flush
-/// against the category band above it and the block reads as a continuation of
-/// that band rather than as a new object.
-///
-/// `compact` is the wide layout's tap-card form — a narrower popup floating
-/// over the map, so the type comes down a rung and the text inset moves to the
-/// tap card's own leading inset. The bands stay bands.
-/// The first note band's height: the seat card's body never shows less.
-struct SeatLayerPickerFirstNoteRowKey: PreferenceKey {
-    static var defaultValue: Double = 0
-    static func reduce(value: inout Double, nextValue: () -> Double) {
-        value = max(value, nextValue())
-    }
-}
-
+/// Something to weigh stands in a quiet box: a view that is restricted, a
+/// wheelchair space, the organizer's own sentence. Where the seat is needs
+/// none: it is a line with its drawing before it.
 public struct SeatLayerPickerSeatNotes: View {
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var controller: SeatLayerPickerController
     private let rows: [SeatLayerSeatNote]
-    private let compact: Bool
 
+    /// - Parameters:
+    ///   - rows: the notes, in the order they are read in.
+    ///   - compact: Retained for source compatibility; nothing reads it.
     public init(rows: [SeatLayerSeatNote], compact: Bool = false) {
         self.rows = rows
-        self.compact = compact
     }
 
     public var body: some View {
@@ -80,95 +67,47 @@ public struct SeatLayerPickerSeatNotes: View {
                 colorScheme: colorScheme,
                 snapshot: controller.snapshot
             )
-            VStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.element.key) { index, row in
-                    SeatLayerPickerSeatNoteBand(
-                        row: row,
-                        compact: compact,
-                        palette: palette,
-                        // Only BETWEEN bands: a line above the first one would
-                        // fight the category band's own edge.
-                        joined: index > 0
-                    )
-                    .background {
-                        if index == 0 {
-                            GeometryReader { band in
-                                Color.clear.preference(
-                                    key: SeatLayerPickerFirstNoteRowKey.self,
-                                    value: band.size.height
-                                )
-                            }
-                        }
-                    }
+            VStack(alignment: .leading, spacing: SeatLayerPickerSizeTokens.confirmBodyGap) {
+                ForEach(rows, id: \.key) { row in
+                    SeatLayerPickerSeatNoteRow(row: row, palette: palette)
                 }
             }
         }
     }
 }
 
-struct SeatLayerPickerSeatNoteBand: View {
+struct SeatLayerPickerSeatNoteRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let row: SeatLayerSeatNote
-    let compact: Bool
     let palette: SeatLayerPickerPalette
-    let joined: Bool
 
     var body: some View {
-        let tone = seatLayerSeatNoteToneColors(palette, row.tone)
-        HStack(alignment: .top, spacing: SeatLayerPickerSizeTokens.noteIconGap) {
-            // A line about a whole suite wears no glyph.
-            if !row.iconKey.isEmpty {
-                SeatLayerPickerSeatIcon(
-                    iconKey: row.iconKey,
-                    color: tone.iconInk,
-                    size: compact
-                        ? SeatLayerPickerSizeTokens.noteCompactIconSize
-                        : SeatLayerPickerSizeTokens.noteIconSize
-                )
-                // The drawing's optical centre sits a point below the cap
-                // height of the title beside it.
-                .padding(.top, 1)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(row.title)
-                    .seatLayerPickerFont(
-                        size: compact ? 11.5 : 12.5,
-                        weight: compact ? .bold : .heavy
-                    )
-                    .foregroundColor(tone.ink)
+        if row.tone == .place {
+            HStack(alignment: .firstTextBaseline, spacing: SeatLayerPickerSizeTokens.confirmNoteGap) {
+                icon
+                Text(row.note.map { "\(row.title): \($0)" } ?? row.title)
+                    .seatLayerPickerCardText(.noteDetail)
+                    .foregroundColor(palette.text)
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                if let note = row.note {
-                    Text(note)
-                        .seatLayerPickerFont(size: compact ? 10.5 : 11)
-                        .foregroundColor(tone.bodyInk)
-                        .lineSpacing(compact ? 3 : 4)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Spacer(minLength: 0)
+            .accessibilityElement(children: .combine)
+        } else {
+            SeatLayerPickerCardBox(title: row.title, detail: row.note, palette: palette) { icon }
         }
-        .padding(.leading, compact
-            ? SeatLayerPickerSizeTokens.noteCompactPadLeading
-            : SeatLayerPickerSizeTokens.notePadX)
-        .padding(.trailing, compact
-            ? SeatLayerPickerSizeTokens.noteCompactPadX
-            : SeatLayerPickerSizeTokens.notePadX)
-        .padding(.vertical, compact
-            ? SeatLayerPickerSizeTokens.noteCompactPadY
-            : SeatLayerPickerSizeTokens.notePadY)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tone.ground)
-        .overlay(alignment: .top) {
-            if joined {
-                Rectangle()
-                    .fill(palette.divider.opacity(
-                        SeatLayerPickerOpacityTokens.noteHairline
-                    ))
-                    .frame(height: 1)
-            }
+    }
+
+    /// A line about a whole suite has no drawing.
+    @ViewBuilder
+    private var icon: some View {
+        if !row.iconKey.isEmpty {
+            SeatLayerPickerSeatIcon(
+                iconKey: row.iconKey,
+                color: seatLayerSeatNoteToneColors(palette, row.tone).iconInk
+            )
+            .seatLayerPickerCentred(onFirstLineOf: .noteTitle, dynamicTypeSize: dynamicTypeSize)
         }
-        // The row is one fact, and it is read as one sentence: the drawing is
-        // silent and the organizer's line belongs to the title above it.
-        .accessibilityElement(children: .combine)
     }
 }
 #endif

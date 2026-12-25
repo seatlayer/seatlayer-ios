@@ -136,26 +136,6 @@ public enum SeatLayerPickerTypeTokens {
         size: 11,
         weight: 800
     )
-    /// `size 12.5, weight 800`
-    public static let noteTitle = SeatLayerPickerTypeToken(
-        size: 12.5,
-        weight: 800
-    )
-    /// `size 11, weight 400`
-    public static let noteBody = SeatLayerPickerTypeToken(
-        size: 11,
-        weight: 400
-    )
-    /// `size 11.5, weight 750`
-    public static let noteTitleCompact = SeatLayerPickerTypeToken(
-        size: 11.5,
-        weight: 750
-    )
-    /// `size 10.5, weight 400`
-    public static let noteBodyCompact = SeatLayerPickerTypeToken(
-        size: 10.5,
-        weight: 400
-    )
     /// `size 12, weight 800`
     public static let pill = SeatLayerPickerTypeToken(
         size: 12,
@@ -192,10 +172,6 @@ public enum SeatLayerPickerTypeTokens {
         "attribution": attribution,
         "bookButton": bookButton,
         "legendChip": legendChip,
-        "noteTitle": noteTitle,
-        "noteBody": noteBody,
-        "noteTitleCompact": noteTitleCompact,
-        "noteBodyCompact": noteBodyCompact,
         "pill": pill,
         "accessStep": accessStep,
     ]

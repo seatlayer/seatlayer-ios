@@ -15,11 +15,15 @@ final class PickerSeatIconTests: XCTestCase {
         "sensory-friendly", "plus-size", "lift-armrest",
     ]
 
-    func testTheTwelveAccommodationsAndFiveChromeMarksAreAllDrawn() {
-        for key in accommodations + ["restrictedView", "obstructedView", "premium", "note", "contrast"] {
+    func testTheTwelveAccommodationsAndTheOtherMarksAreAllDrawn() {
+        let marks = [
+            "restrictedView", "obstructedView", "premium", "note", "contrast",
+            "aisle", "entrance", "booth",
+        ]
+        for key in accommodations + marks {
             XCTAssertNotNil(seatLayerSeatIconPath(key), key)
         }
-        XCTAssertEqual(seatLayerSeatGlyphs.count, 17)
+        XCTAssertEqual(seatLayerSeatGlyphs.count, 20)
     }
 
     /// A row whose drawing this build has no name for prints its words alone.

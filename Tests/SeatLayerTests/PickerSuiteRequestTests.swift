@@ -114,10 +114,20 @@ final class PickerSuiteRequestTests: XCTestCase {
         XCTAssertEqual(suite.categoryKey, "suites")
         XCTAssertEqual(suite.seatId, "id-A-3")
         XCTAssertEqual(suite.seatIds, ["id-A-1", "id-A-2", "id-A-3"])
-        XCTAssertEqual(suite.place.sentence, "Suite 4 · 12 guests")
         XCTAssertEqual(
-            suite.spokenParts,
-            ["Suite 4", "12 guests", "Whole suite", "Price on request"]
+            suite.cardNames(),
+            SeatLayerPickerSeatCardNames(place: "Whole suite · 12 guests", title: "Suite 4")
+        )
+        // An app that leaves a seat's category out leaves this out too.
+        XCTAssertEqual(suite.cardNames(showsKind: false).place, "12 guests")
+        // What a screen reader calls the card.
+        XCTAssertEqual(
+            seatLayerPickerCardSentence(
+                suite.cardNames(),
+                price: suite.priceText,
+                strings: SeatLayerPickerStrings()
+            ),
+            "Suite 4, Whole suite · 12 guests, Price on request"
         )
 
         XCTAssertEqual(suite.form.title, "Ask for Suite 4")

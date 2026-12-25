@@ -94,6 +94,16 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     @Published public private(set) var pendingSeat: SelectedSeat? {
         didSet { startViewOfAskedSeat() }
     }
+    /// What a card has just put in the cart, while its button still says so. It
+    /// is answered for, and counted.
+    @Published var receipt: SeatLayerPickerCardReceipt? {
+        didSet { startViewOfAskedSeat() }
+    }
+    /// How many seats the buyer has asked for on the open card, until the page
+    /// has said which they are.
+    @Published var askedSeats: Int?
+    /// The last of those requests.
+    var askingForSeats: Task<Void, Never>?
     /// Buyer-authored tier choice for the current pending seat. It deliberately
     /// lives with the presentation owner so renderer-owned inspection surfaces
     /// can come and go without resetting the unanswered decision.
@@ -188,12 +198,12 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// Every seat the buyer has been asked about and has not answered.
     var unansweredSeats: [SelectedSeat] {
         var seats: [SelectedSeat] = []
-        if let pendingSeat { seats.append(pendingSeat) }
+        if let pendingSeat { seats += seatsAskedAbout(with: pendingSeat) }
         // A table whose guests are still being chosen is not in the cart yet.
         if let pendingTable { seats.append(pendingTable) }
         if let candidateSeat, cardIntent == .add,
            identity(of: candidateSeat) != pendingSeat.flatMap(identity) {
-            seats.append(candidateSeat)
+            seats += seatsAskedAbout(with: candidateSeat)
         }
         return seats
     }
@@ -368,9 +378,10 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         candidateSeat = nil
         cardIntent = .add
         if sheetDetent == .mini { sheetDetent = .peek }
+        let taken = seatsAskedAbout(with: pendingSeat)
         markAnswered(pendingSeat)
         setPendingSeat(nextPending(in: controller.snapshot))
-        seatSelectionSubject.send(pendingSeat)
+        taken.forEach { seatSelectionSubject.send($0) }
     }
 
     /// Update the local tier decision without mutating inventory. The runtime
@@ -388,19 +399,34 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         )
     }
 
-    /// Apply a pending ticket tier before locally acknowledging the seat.
+    /// Apply a pending ticket tier before locally acknowledging the seat, and
+    /// with it every seat its card asks about.
     /// A failed runtime mutation deliberately leaves the card open.
     @discardableResult
     public func confirmPending(tierId: String?) async -> Bool {
-        guard !actionInFlight,
-              let pending = pendingSeat,
-              identity(of: pending) != nil else { return false }
+        await addPending(tierId: tierId) != nil
+    }
+
+    /// `confirmPending(tierId:)`, with the seats it took: the pressed one
+    /// first, each with the ticket type just chosen and its price. Nil where it
+    /// took none.
+    ///
+    /// - Parameter keepsReceipt: whether the card stays with its button saying
+    ///   that they are added, until `endReceipt(label:)`. Only then does the
+    ///   ticket leave for the cart.
+    func addPending(tierId: String?, keepsReceipt: Bool = false) async -> [SelectedSeat]? {
+        guard !actionInFlight, let asked = pendingSeat else { return nil }
+        actionInFlight = true
+        defer { actionInFlight = false }
+        // A press on "+" and one on the button right after it: these are the
+        // seats the page answers with, not the ones from before.
+        await askingForSeats?.value
+        guard let pending = pendingSeat, let wanted = identity(of: pending),
+              wanted == identity(of: asked) else { return nil }
         let selectedTierId = pending.suite != nil ? pending.tierId : SeatLayerPickerTiering.resolvedTierId(
             for: pending,
             preferred: tierId ?? pendingTierId
         )
-        actionInFlight = true
-        defer { actionInFlight = false }
         do {
             if selectedTierId != pending.tierId {
                 _ = try await controller.setSeatTier(
@@ -408,20 +434,30 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
                     tierId: selectedTierId
                 )
             }
-            publishSelectionFlight(for: pending)
+            let taken = seatsAskedAbout(with: pending).map {
+                confirmedSeat($0, preferredTierId: selectedTierId)
+            }
+            if keepsReceipt {
+                receipt = SeatLayerPickerCardReceipt(
+                    seats: taken,
+                    most: together(on: pending)?.most ?? 1
+                )
+            } else {
+                publishSelectionFlight(for: pending)
+            }
             markAnswered(pending)
             setPendingSeat(nextPending(in: controller.snapshot))
-            seatSelectionSubject.send(confirmedSeat(pending, preferredTierId: selectedTierId))
-            return true
+            taken.forEach { seatSelectionSubject.send($0) }
+            return taken
         } catch let error as SeatLayerError {
             lastActionError = error
             controller.record(error)
-            return false
+            return nil
         } catch {
             let wrapped = SeatLayerError.transport(error.localizedDescription)
             lastActionError = wrapped
             controller.record(wrapped)
-            return false
+            return nil
         }
     }
 
@@ -625,7 +661,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// A new question gets a picture of its own. The card that is on its way
     /// out keeps the one it has.
     private func startViewOfAskedSeat() {
-        let seatId = (pendingSeat ?? candidateSeat)?.id
+        // A card that says "Added" is still the card of its seat.
+        let seatId = (receipt?.seats.first ?? pendingSeat ?? candidateSeat)?.id
         guard seatId != askedSeatId else { return }
         askedSeatId = seatId
         if seatId != nil { seatViewPicture = SeatLayerPickerSeatViewPicture() }
@@ -847,6 +884,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             selectionFlight = nil
             candidateSeat = nil
             cardIntent = .add
+            receipt = nil
             cartLanding = nil
             adoptedHoldSeats = false
             heldTickets = nil
@@ -866,6 +904,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             selectionFlight = nil
             candidateSeat = nil
             cardIntent = .add
+            receipt = nil
             cartLanding = nil
             adoptedHoldSeats = false
             heldTickets = nil
@@ -929,7 +968,11 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
               options.confirmSelection,
               !options.readOnly,
               !snapshot.hold.active || snapshot.hold.owner != "host" else { return nil }
-        return seatLayerPickerNextQuestion(in: snapshot.selection, answered: answered)
+        return seatLayerPickerNextQuestion(
+            in: snapshot.selection,
+            answered: answered,
+            together: snapshot.together
+        )
     }
 
     private func nextTable(in snapshot: SeatLayerPickerSnapshot?) -> SelectedSeat? {
@@ -948,9 +991,11 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         SeatLayerPickerProjections.seatIdentity(seat)
     }
 
-    /// The buyer said yes to `seat`, and with it to the suite it stands for.
+    /// The buyer said yes to `seat`, and with it to the suite it stands for, or
+    /// to every seat its card asks about.
     private func markAnswered(_ seat: SelectedSeat) {
         let seats = seatLayerPickerSeats(with: seat, in: controller.snapshot?.selection ?? [])
+            + seatsAskedAbout(with: seat)
         answered.formUnion(seats.compactMap(identity))
     }
 
@@ -981,6 +1026,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     private func setPendingSeat(_ next: SelectedSeat?) {
         let previousIdentity = pendingSeat.flatMap(identity)
         let nextIdentity = next.flatMap(identity)
+        if previousIdentity != nextIdentity { forgetAskedSeats() }
         pendingSeat = next
         guard let next else {
             pendingTierId = nil
@@ -992,10 +1038,12 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         )
     }
 
-    private func publishSelectionFlight(for seat: SelectedSeat) {
+    /// Sends the ticket from the card to the cart. `label` is what it says
+    /// where it stands for more than `seat`.
+    func publishSelectionFlight(for seat: SelectedSeat, label: String? = nil) {
         selectionFlight = .init(
             seatId: seat.id,
-            label: seat.suite?.name ?? seat.label,
+            label: label ?? seat.suite?.name ?? seat.label,
             categoryKey: seat.categoryKey
         )
     }

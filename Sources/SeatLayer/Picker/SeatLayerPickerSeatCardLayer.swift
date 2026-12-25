@@ -3,8 +3,9 @@ import SwiftUI
 
 /// The seat card, the glass under it, and the map moving out from beneath both.
 ///
-/// One place so the three cannot drift apart. The card has ONE home — a fixed
-/// bottom sheet resting a constant inset above the foot of the map — the veil's
+/// One place so the three cannot drift apart. The card has ONE home, at the foot
+/// — in the ready-made layout it is a sheet on the foot of the screen, in one of
+/// your own it rests a constant inset above the foot of the map — the veil's
 /// hole follows the seat wherever the runtime has panned it to, and the lift is
 /// asked for and given back in step with the card arriving and leaving.
 ///
@@ -26,6 +27,9 @@ public struct SeatLayerPickerSeatCardLayer: View {
     /// The band it stands on below the map.
     private let bottomInset: Double
     private let onAction: ((SeatLayerPickerConfirmationAction, SelectedSeat) -> Void)?
+    /// How far the foot of the screen is under the foot of the map, for a card
+    /// that stands on it. Nil for one that floats over the map.
+    private var screenFoot: Double?
 
     @State private var cardHeight: Double = 0
     @StateObject private var lift = SeatLayerPickerSeatLiftBox()
@@ -40,83 +44,64 @@ public struct SeatLayerPickerSeatCardLayer: View {
         self.onAction = onAction
     }
 
+    /// The same layer with its card as a sheet on the foot of the screen, which
+    /// is `foot` points under the foot of the map; nil lets it float.
+    func onScreenFoot(_ foot: Double?) -> Self {
+        var copy = self
+        copy.screenFoot = foot
+        return copy
+    }
+
     public var body: some View {
+        let subject = seatLayerPickerCardQuestion(
+            presentation: presentation,
+            controller: controller,
+            options: style.options
+        )
         GeometryReader { geometry in
-            let subject = seatLayerPickerCardQuestion(
-                presentation: presentation,
-                controller: controller,
-                options: style.options
+            let home = SeatLayerPickerCardHome(
+                area: geometry.size,
+                topInset: topInset,
+                bottomInset: bottomInset,
+                screenFoot: screenFoot
             )
             ZStack(alignment: .topLeading) {
                 if let subject {
-                    let cardTop = seatLayerConfirmCardTop(
-                        card: CGSize(width: 0, height: cardHeight),
-                        area: geometry.size,
-                        topInset: topInset,
-                        bottomInset: bottomInset,
-                        restInset: inVenue
-                            ? SeatLayerPickerSizeTokens.confirmCardImmersiveRestInset
-                            : seatLayerConfirmCardRestInset
-                    )
-                    if inVenue {
-                        // Nothing is drawn over the scene, and a tap on it
-                        // still gives the seat back, as on the map.
-                        Color.clear
-                            .contentShape(Rectangle())
-                            .onTapGesture { dismissByPress(subject) }
-                            .ignoresSafeArea()
-                            .accessibilityHidden(true)
-                    } else {
-                        SeatLayerPickerSpotlight(
-                            seatPoint: seatLayerPickerSeatPoint(of: subject.seat, controller: controller),
-                            anchorDy: lift.anchorDy,
-                            focus: controller.focusPoint,
-                            seatId: subject.seat.id,
-                            tint: slots.scrim,
-                            sheetTop: ownSheetHeight > 0
-                                ? Double(geometry.size.height) - ownSheetHeight
-                                : nil,
-                            // Tapping the glass gives the seat back. On this
-                            // platform the map behind a decision is inert, so
-                            // the press cannot also reach it — letting it
-                            // through would select a second seat under the
-                            // buyer's own finger while they were still
-                            // answering about the first.
-                            onPress: { dismissByPress(subject) }
-                        )
-                    }
-                    card(subject: subject, cardTop: cardTop, area: geometry.size)
-                        .task(id: liftKey(
-                            subject: subject,
-                            area: geometry.size,
-                            cardTop: cardTop
-                        )) {
-                            syncLift(subject: subject, area: geometry.size, cardTop: cardTop)
+                    glass(subject, area: geometry.size)
+                        .transition(.opacity)
+                    card(subject, home: home)
+                        .task(id: liftKey(subject: subject, home: home)) {
+                            syncLift(subject: subject, home: home)
                         }
                 }
+                // A tap beside the card reaches the page as well on this
+                // platform, unless the page is told first that the map is
+                // covered.
+                SeatLayerPickerMapCover(key: "seat-card", active: subject != nil)
             }
             .coordinateSpace(name: seatLayerPickerCardSpace)
             .onPreferenceChange(SeatLayerPickerCardHeightKey.self) { height in
                 cardHeight = height
             }
-            .onChange(of: subject?.seat.id) { seatId in
-                focus(seatId)
-                // The question is over: the map goes back where the buyer had
-                // it, at a fixed resting place and only if they have not moved
-                // it themselves since.
-                if seatId == nil { lift.release() }
-            }
-            .onChange(of: inVenue) { inVenue in
-                // The buyer went to the scene with the card up: the flat map is
-                // not under it any more, and goes back to where it was.
-                if inVenue { lift.release() }
-            }
-            .onAppear { if let seatId = subject?.seat.id { focus(seatId) } }
+            .preference(
+                key: SeatLayerPickerCardCoverKey.self,
+                value: subject == nil ? 0 : home.cover(cardHeight: cardHeight)
+            )
         }
         .animation(
-            seatLayerPickerAnimation(.cardEnter, reduceMotion: reduceMotion, curve: .spring),
-            value: presentation.candidateSeat?.id ?? presentation.pendingSeat?.id
+            seatLayerPickerAnimation(.cardEnter, reduceMotion: reduceMotion),
+            value: subject?.id
         )
+        .seatLayerPickerNamesSeat(of: subject)
+        .onChange(of: inVenue) { inVenue in
+            // The buyer went to the scene with the card up: the flat map is not
+            // under it any more, and goes back to where it was.
+            if inVenue { lift.release() }
+        }
+        .task(id: subject?.seat.id) {
+            guard subject == nil else { return }
+            await releaseLift()
+        }
         .onDisappear {
             // The picker is going away: there is nothing left to pan on.
             lift.forget()
@@ -128,21 +113,46 @@ public struct SeatLayerPickerSeatCardLayer: View {
         controller.snapshot?.map.isVenue3D == true
     }
 
+    @ViewBuilder
+    private func glass(_ subject: SeatLayerPickerCardSubject, area: CGSize) -> some View {
+        if inVenue {
+            // Nothing is drawn over the scene, and a tap on it still gives the
+            // seat back, as on the map.
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture { dismissByPress(subject) }
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+        } else {
+            SeatLayerPickerSpotlight(
+                seatPoint: seatLayerPickerSeatPoint(of: subject.seat, controller: controller),
+                anchorDy: lift.anchorDy,
+                focus: controller.focusPoint,
+                seatId: subject.seat.id,
+                tint: slots.scrim,
+                sheetTop: ownSheetHeight > 0 ? Double(area.height) - ownSheetHeight : nil,
+                // Tapping the glass gives the seat back. On this platform the
+                // map behind a decision is inert, so the press cannot also
+                // reach it — letting it through would select a second seat
+                // under the buyer's own finger while they were still answering
+                // about the first.
+                onPress: { dismissByPress(subject) }
+            )
+            .frame(width: area.width, height: area.height)
+            // The prices over the map stay clear of it.
+            .clipped()
+        }
+    }
+
     private func card(
-        subject: SeatLayerPickerCardSubject,
-        cardTop: Double,
-        area: CGSize
+        _ subject: SeatLayerPickerCardSubject,
+        home: SeatLayerPickerCardHome
     ) -> some View {
         SeatLayerPickerPartHost(.confirmCard) {
-            SeatLayerPickerSeatConfirmation(
-                maxHeight: seatLayerConfirmCardRoom(
-                    mapHeight: Double(area.height),
-                    topInset: topInset,
-                    bottomInset: bottomInset
-                ),
-                onAction: onAction
-            )
+            SeatLayerPickerSeatConfirmation(onAction: onAction)
         }
+        .environment(\.seatLayerPickerCardPlace, home.place)
+        .environment(\.seatLayerPickerCardSubject, subject)
         .background {
             GeometryReader { card in
                 Color.clear.preference(
@@ -152,17 +162,8 @@ public struct SeatLayerPickerSeatCardLayer: View {
             }
         }
         .seatLayerPickerFlightOrigin(in: .named(seatLayerPickerCardSpace))
-        .frame(maxWidth: .infinity)
-        // The height is zero on the first pass, which would put the card at the
-        // foot of the map for one frame; it is drawn once it has been measured.
-        .offset(y: cardHeight > 0 ? cardTop : area.height)
-        .opacity(cardHeight > 0 ? 1 : 0)
-        .transition(
-            // Opacity in, a small rise and a touch of scale, growing from the
-            // direction the map is: the card arrives out of the venue rather
-            // than being stamped on top of it.
-            .opacity.combined(with: .scale(scale: 0.96, anchor: .bottom))
-        )
+        .seatLayerPickerStandsAtFoot(home)
+        .transition(seatLayerPickerCardTransition(reduceMotion: reduceMotion))
     }
 
     // MARK: - The lift
@@ -171,24 +172,19 @@ public struct SeatLayerPickerSeatCardLayer: View {
     /// any of them moves and never asked twice for the same question.
     private func liftKey(
         subject: SeatLayerPickerCardSubject,
-        area: CGSize,
-        cardTop: Double
+        home: SeatLayerPickerCardHome
     ) -> String {
         [
             subject.seat.id,
-            String(format: "%.0f", area.height),
-            String(format: "%.0f", cardTop),
+            String(format: "%.0f", home.area.height),
+            String(format: "%.0f", cardHeight),
             String(controller.snapshot?.revision ?? -1),
             presentation.mapMayMove ? "1" : "0",
             inVenue ? "3d" : "map",
         ].joined(separator: "|")
     }
 
-    private func syncLift(
-        subject: SeatLayerPickerCardSubject,
-        area: CGSize,
-        cardTop: Double
-    ) {
+    private func syncLift(subject: SeatLayerPickerCardSubject, home: SeatLayerPickerCardHome) {
         guard cardHeight > 0, !inVenue else { return }
         // The pull-back after an answer runs once the chip has landed, not
         // under it: a map that re-frames while a ticket is still in the air
@@ -196,30 +192,36 @@ public struct SeatLayerPickerSeatCardLayer: View {
         guard presentation.mapMayMove else { return }
         lift.sync(
             seatId: subject.seat.id,
-            mapHeight: Double(area.height),
+            mapHeight: Double(home.area.height),
             top: topInset,
             bottom: bottomInset,
-            sheet: seatLayerConfirmSheetBand(
-                cardTop: cardTop,
-                area: area,
-                topInset: topInset
-            ),
+            sheet: home.band(cardHeight: cardHeight),
             revision: controller.snapshot?.revision ?? -1,
             controller: controller
         )
     }
 
-    /// Name the card's seat to the runtime, or clear it when the card goes.
+    /// The question is over: the map goes back where the buyer had it, at a
+    /// fixed resting place and only if they have not moved it themselves since.
     ///
-    /// The runtime rings that seat and pales its neighbours, and on a runtime
-    /// with `seat-focus-point-v1` reports where it is on every camera frame
-    /// for the glass to follow.
-    private func focus(_ seatId: String?) {
-        if let seatId { controller.focusPoint.focus(seatId) }
-        Task { await controller.setSelectionFocus(seatId) }
+    /// A ticket on its way to the cart lands first. A layout that draws no
+    /// ticket never says that it has, so the wait has an end of its own.
+    private func releaseLift() async {
+        var waited = 0
+        let longest = SeatLayerPickerMotionDurationTokens.confirmFlight
+            + SeatLayerPickerMotionDurationTokens.bump + 100
+        while !presentation.mapMayMove, waited < longest {
+            try? await Task.sleep(nanoseconds: 50 * 1_000_000)
+            // Another card is up: its seat keeps the lift, and adds to it.
+            guard !Task.isCancelled else { return }
+            waited += 50
+        }
+        lift.release()
     }
 
     private func dismissByPress(_ subject: SeatLayerPickerCardSubject) {
+        // A card that says "Added" is on its way out already.
+        guard !subject.added else { return }
         controller.emitHaptic(.cardCancelled)
         Task { @MainActor in
             if subject.question == .remove {
@@ -232,6 +234,153 @@ public struct SeatLayerPickerSeatCardLayer: View {
             presentation.dismissCandidate()
             onAction?(.cancel, subject.seat)
         }
+    }
+}
+
+/// Where a card at the foot stands, and what that leaves of the map.
+struct SeatLayerPickerCardHome: Equatable {
+    /// The map.
+    let area: CGSize
+    /// The bands the picker's own chrome stands on, above and below.
+    let topInset: Double
+    let bottomInset: Double
+    /// How far the foot of the screen is under the foot of the map, for a card
+    /// that stands on it; nil for one that floats.
+    let screenFoot: Double?
+
+    /// What the card is told of its place.
+    var place: SeatLayerPickerCardPlace {
+        guard let screenFoot else {
+            return SeatLayerPickerCardPlace(room: seatLayerPickerCardRoom(
+                height: Double(area.height),
+                topInset: topInset,
+                bottomInset: bottomInset
+            ))
+        }
+        return SeatLayerPickerCardPlace(
+            // It has the room of the map and of the cart it covers.
+            room: seatLayerPickerCardRoom(
+                height: Double(area.height) + screenFoot,
+                topInset: topInset,
+                restInset: 0
+            ),
+            docked: true,
+            foot: screenFoot
+        )
+    }
+
+    /// The daylight under the card, from the foot of the map.
+    var footInset: Double {
+        screenFoot.map { -$0 } ?? bottomInset + seatLayerConfirmCardRestInset
+    }
+
+    /// How much of the map a card `cardHeight` tall covers, from its foot.
+    func cover(cardHeight: Double) -> Double {
+        cardHeight > 0 ? max(0, cardHeight + footInset) : 0
+    }
+
+    /// The band the map is framed over: what the card covers, and a little
+    /// daylight. A card no taller than the cart it stands on covers no more
+    /// than that did. 0 where it would leave no band at all.
+    func band(cardHeight: Double) -> Double {
+        let band = seatLayerConfirmSheetBand(
+            cardTop: Double(area.height) - cover(cardHeight: cardHeight),
+            area: area,
+            topInset: topInset
+        )
+        return band == 0 ? 0 : max(bottomInset, band)
+    }
+}
+
+extension View {
+    /// Puts a card at its home. Its foot is what stands still: one that gets
+    /// taller or lower does so at its top.
+    func seatLayerPickerStandsAtFoot(_ home: SeatLayerPickerCardHome) -> some View {
+        frame(
+            width: home.area.width,
+            height: max(0, home.area.height - CGFloat(home.footInset)),
+            alignment: .bottom
+        )
+    }
+}
+
+/// How a card comes and goes: in from a little under its place, and back there.
+/// The same distance however tall the card is.
+func seatLayerPickerCardTransition(reduceMotion: Bool) -> AnyTransition {
+    let shift = AnyTransition.opacity.combined(with: .offset(y: 14))
+    return .asymmetric(
+        insertion: shift.animation(
+            seatLayerPickerAnimation(.cardEnter, reduceMotion: reduceMotion)
+        ),
+        removal: shift.animation(
+            seatLayerPickerAnimation(.exit, reduceMotion: reduceMotion, curve: .easeExit)
+        )
+    )
+}
+
+extension View {
+    /// Names the card's seat to the page while the card asks, and clears it when
+    /// the question is over.
+    ///
+    /// The page rings that seat and pales its neighbours, and with
+    /// `seat-focus-point-v1` reports where it is on every camera frame. With
+    /// `seats-together-v1` it also says which free seats beside it could come
+    /// along.
+    func seatLayerPickerNamesSeat(of subject: SeatLayerPickerCardSubject?) -> some View {
+        modifier(SeatLayerPickerSeatNaming(subject: subject))
+    }
+}
+
+private struct SeatLayerPickerSeatNaming: ViewModifier {
+    @EnvironmentObject private var controller: SeatLayerPickerController
+    @Environment(\.seatLayerPickerStyle) private var style
+    let subject: SeatLayerPickerCardSubject?
+
+    /// What the page is told: the seat, and how many are asked for.
+    private struct Question: Equatable {
+        let id: String
+        let seatId: String
+        let count: Int?
+
+        /// Another number is the same question: the row that counts tells the
+        /// page of it.
+        static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+    }
+
+    func body(content: Content) -> some View {
+        content
+            // The question comes with the change: `subject` is still the one
+            // from before it here.
+            .onChange(of: question) { ask($0) }
+            .onAppear { if let question { ask(question) } }
+    }
+
+    /// A card that says "Added" asks nothing.
+    private var question: Question? {
+        guard let subject, !subject.added else { return nil }
+        return Question(
+            id: subject.id,
+            seatId: subject.seat.id,
+            // One seat for a card that opens. A card that is back after the
+            // view from its seat asks for those it had.
+            count: subject.question == .add && style.options.seatCard.showSeatsTogether
+                ? subject.seats.count
+                : nil
+        )
+    }
+
+    private func ask(_ question: Question?) {
+        if let question { controller.focusPoint.focus(question.seatId) }
+        Task { await controller.setSelectionFocus(question?.seatId, count: question?.count) }
+    }
+}
+
+/// How much of the map a card at its foot covers, for what has to stand above
+/// it.
+struct SeatLayerPickerCardCoverKey: PreferenceKey {
+    static let defaultValue: Double = 0
+    static func reduce(value: inout Double, nextValue: () -> Double) {
+        value = max(value, nextValue())
     }
 }
 

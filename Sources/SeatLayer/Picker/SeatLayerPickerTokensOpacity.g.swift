@@ -15,14 +15,10 @@ public enum SeatLayerPickerOpacityTokens {
     public static let removing: Double = 0.45
     /// `0.42`
     public static let mapControlDisabled: Double = 0.42
-    /// `0.1`
-    public static let noteToneWash: Double = 0.1
-    /// `0.06`
-    public static let noteNeutralWash: Double = 0.06
-    /// `0.6`
-    public static let noteHairline: Double = 0.6
-    /// `0.75`
-    public static let noteBodyInk: Double = 0.75
+    /// `0.08`
+    public static let confirmQuiet: Double = 0.08
+    /// `0.72`
+    public static let confirmPlate: Double = 0.72
     /// `0.18`
     public static let warnPillWash: Double = 0.18
     /// `0.55`
@@ -36,10 +32,8 @@ public enum SeatLayerPickerOpacityTokens {
     public static let all: [String: Double] = [
         "removing": removing,
         "mapControlDisabled": mapControlDisabled,
-        "noteToneWash": noteToneWash,
-        "noteNeutralWash": noteNeutralWash,
-        "noteHairline": noteHairline,
-        "noteBodyInk": noteBodyInk,
+        "confirmQuiet": confirmQuiet,
+        "confirmPlate": confirmPlate,
         "warnPillWash": warnPillWash,
         "legendSoldOut": legendSoldOut,
         "confirmScrim": confirmScrim,

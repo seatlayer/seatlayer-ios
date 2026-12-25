@@ -9,13 +9,19 @@ final class PickerSeatNoteTests: XCTestCase {
     private func rows(
         accessibility: [String]? = nil,
         wheelchairSpaceType: String? = nil,
-        commercial: SeatCommercialAttributes? = nil
+        commercial: SeatCommercialAttributes? = nil,
+        aisle: Bool = false,
+        boothType: String? = nil,
+        entrance: String? = nil
     ) -> [SeatLayerSeatNote] {
         seatLayerSeatNoteRows(
             strings: strings,
             accessibility: accessibility,
             wheelchairSpaceType: wheelchairSpaceType,
-            commercial: commercial
+            commercial: commercial,
+            aisle: aisle,
+            boothType: boothType,
+            entrance: entrance
         )
     }
 
@@ -28,16 +34,49 @@ final class PickerSeatNoteTests: XCTestCase {
                 obstructedView: true,
                 premium: true,
                 note: nil
-            )
+            ),
+            aisle: true,
+            boothType: "corner",
+            entrance: "Gate B"
         )
         XCTAssertEqual(list.map(\.key), [
+            "booth:corner",
             "access:hearing",
             "access:companion",
             "wheelchair:no-seat",
+            "place:aisle",
             "mark:restrictedView",
             "mark:obstructedView",
             "mark:premium",
+            "place:entrance",
         ])
+        XCTAssertEqual(rows(), [], "a seat with nothing to say says nothing")
+    }
+
+    /// Where a seat is, in the page's own fields: at an aisle, in which kind of
+    /// booth, and by which way in.
+    func testWhereASeatIsIsReadFromThePage() throws {
+        let seat = try JSONDecoder().decode(SelectedSeat.self, from: Data(
+            #"{"id":"s1","label":"A-1","aisle":true,"boothType":"island","entrance":" Gate B "}"#.utf8
+        ))
+        let list = seatLayerSeatNotes(for: seat, strings: strings)
+        XCTAssertEqual(list.map(\.title), ["Island booth · 4 open sides", "Aisle seat", "Entrance"])
+        XCTAssertEqual(list.last?.note, "Gate B")
+        XCTAssertTrue(list.allSatisfy { $0.tone == .place })
+        // An app can leave the way in out, and nothing else with it.
+        XCTAssertEqual(
+            seatLayerSeatNotes(for: seat, strings: strings, showEntrance: false).map(\.key),
+            ["booth:island", "place:aisle"]
+        )
+    }
+
+    /// A kind of booth this build has no words for is not spelled out in the
+    /// page's own code, and an entrance without a name is none.
+    func testAKindWithoutWordsAndAnEmptyEntranceSayNothing() {
+        XCTAssertEqual(rows(boothType: "hexagonal", entrance: "  "), [])
+        for type in ["inline", "corner", "peninsula", "island"] {
+            XCTAssertEqual(rows(boothType: type).count, 1, type)
+        }
     }
 
     /// A seat behind both a rail and a pillar used to be told about the rail
@@ -108,19 +147,21 @@ final class PickerSeatNoteTests: XCTestCase {
                 obstructedView: true,
                 premium: true,
                 note: nil
-            )
+            ),
+            aisle: true,
+            boothType: "island",
+            entrance: "Gate B"
         )
-        XCTAssertEqual(list.count, 15)
+        XCTAssertEqual(list.count, 18)
         for row in list {
             XCTAssertNotNil(seatLayerSeatIconPath(row.iconKey), row.key)
         }
         XCTAssertNotNil(seatLayerSeatIconPath("note"))
     }
 
-    /// The contrast gate. Measured against the ground the band ACTUALLY paints
-    /// on — the wash composited over the surface — rather than against the
-    /// surface the tint is mixed from, which is how a 1.8:1 amber shipped.
-    func testEveryTitleClears45To1OnItsOwnBandInBothThemes() {
+    /// The contrast gate. Measured against the box the words ACTUALLY stand on,
+    /// not against the surface under it.
+    func testEveryNoteClears45To1OnItsOwnBoxInBothThemes() {
         for dark in [false, true] {
             let palette = SeatLayerSeatNoteInkPalette.tokens(dark: dark)
             for tone in SeatLayerSeatNoteTone.allCases {
@@ -134,6 +175,11 @@ final class PickerSeatNoteTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(
                     body, 4.5,
                     "body \(tone.rawValue) \(dark ? "dark" : "light")"
+                )
+                // A drawing needs less than a word does.
+                XCTAssertGreaterThanOrEqual(
+                    SeatLayerPickerInk.contrastRatio(resolved.iconInk, resolved.ground), 3,
+                    "icon \(tone.rawValue) \(dark ? "dark" : "light")"
                 )
             }
         }
@@ -182,18 +228,15 @@ final class PickerSeatNoteTests: XCTestCase {
         XCTAssertGreaterThan(SeatLayerPickerInkColor.bandDarkInk.blue, 0)
     }
 
-    func testAWashIsMeasuredAfterItIsComposited() {
-        let ground = SeatLayerPickerInk.blend(
-            SeatLayerPickerInkColor(hex: "#F4B740")!,
-            SeatLayerPickerOpacityTokens.noteToneWash,
-            over: SeatLayerPickerInkColor(hex: "#F6F7FB")!
-        )
-        // A 10 % amber over the light surface is still very nearly the
-        // surface — the figure the ink has to clear.
-        XCTAssertGreaterThan(SeatLayerPickerInk.relativeLuminance(ground), 0.8)
-        XCTAssertLessThan(
-            SeatLayerPickerInk.relativeLuminance(ground),
-            SeatLayerPickerInk.relativeLuminance(SeatLayerPickerInkColor(hex: "#F6F7FB")!)
-        )
+    /// The box is the text's own colour, barely there, and it is the box that
+    /// ink is measured against.
+    func testTheQuietBoxIsMeasuredAfterItIsComposited() {
+        for dark in [false, true] {
+            let palette = SeatLayerSeatNoteInkPalette.tokens(dark: dark)
+            let ground = SeatLayerPickerInk.quietGround(text: palette.text, surface: palette.surface)
+            XCTAssertNotEqual(ground, palette.surface)
+            XCTAssertLessThan(SeatLayerPickerInk.contrastRatio(ground, palette.surface), 1.3)
+            XCTAssertEqual(seatLayerSeatNoteInk(palette, .warn).ground, ground)
+        }
     }
 }

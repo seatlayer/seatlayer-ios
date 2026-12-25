@@ -4,16 +4,29 @@
 
 **Added**
 
-- **What the seat sees, on its card in 3D.** A press on a seat in the 3D venue
-  opens a card that now starts with the view from that seat: the venue's own
-  photograph, or else the picture the 3D view draws, with a page that names
-  `seat-still-3d-v1`. A press on it goes there. Before, a buyer had to fly to a
-  seat to know what it sees, and fly back for the next one. Beside ticket types
-  and on a short map the picture is lower. A seat without a view keeps the card it
-  had.
-- **For your own card in 3D:** `SeatLayerPickerController.seatStill(_:width:)`
-  answers that picture as a JPEG, and `supportsSeatStill` says whether the page
-  draws one.
+- **A new seat card.** It opens with the view from the seat, edge to edge, and
+  then says "Row D, seat 3" with its section, its category and its price. A
+  photograph of the venue comes first; without one the page draws the view, on the
+  map too with a page that names `seat-still-map-v1`. Before, a buyer saw a small
+  picture at best, and had to fly to a seat in 3D and back to know what it sees.
+  The card closes by its cross, by a press beside it or by a push down. A seat
+  without a view has the same card without the picture.
+- **Seats together.** With a page that names `seats-together-v1` the card has a
+  count: a buyer who wants three seats presses plus twice, sees the free seats
+  beside theirs light up on the map, and adds all three with one press. The card
+  says which seats they are and what they cost, and one ticket type counts for all
+  of them. Nothing is in the cart until the press on "Add".
+- **Where the seat is:** the card says that a seat is on the aisle, which entrance
+  leads to it, and how many sides of a booth are open, where the page knows it.
+- **`SeatLayerPickerOptions(seatCard: SeatLayerSeatCardOptions(...))`** says what
+  the card shows (the view, the price, the category, seats together, the entrance)
+  and adds one or two lines of your own about a seat.
+- **For your own card:** `SeatLayerPickerController.seatStill(_:width:)` answers
+  the view from a seat as a JPEG, with `supportsSeatStill` for 3D and
+  `supportsSeatStillOnMap` for the map. `setSelectionFocus(_:count:)` asks for
+  seats beside each other, and `snapshot.together` (`SeatLayerSeatsTogether`)
+  names them. `SeatLayerSeatNoteTone` has a new case, `place`, so a `switch` over
+  it needs one more branch.
 
 **Improved**
 
@@ -23,10 +36,10 @@
 - **The whole venue stands clear of the map's buttons** where there is room above
   them, as on the web, and is as large as before. Your own layout can say what its
   buttons cover with `SeatLayerPickerViewportInsets.corner`.
-- **An open seat card works less.** The light that crosses "Add seat" and the
-  breath after it run in the system's renderer. Before, the button was built again
-  for every frame, for as long as the card was open. As on the web, a ring now
-  fades in and out around the button, and the button stands still.
+- **An open seat card stands still.** The light that crossed "Add seat" and the
+  breath after it are gone, so a card that waits for an answer costs no drawing.
+  `SeatLayerPickerMotionDurationTokens.invite…` went with them, and so did the
+  size, type and opacity tokens that only the old card used.
 
 **Fixed**
 
@@ -40,8 +53,6 @@
   event. A transport the app has bound above the picker stays. A layout of your own
   in `SeatLayerPickerScope` still adds `.seatLayerBuyerAssets(for: configuration)`,
   and the README says so.
-- **Nothing points at "Remove seat" any more.** The card that takes a seat out of
-  the cart asked for the press the same way.
 
 ## 0.8.0
 

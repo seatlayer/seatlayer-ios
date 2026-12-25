@@ -46,14 +46,6 @@ public enum SeatLayerPickerMotionDurationTokens {
     public static let connectionWords = 160
     /// `4000` ms — deliberately outside the budget.
     public static let undoWindow = 4000
-    /// `300` ms — deliberately outside the budget.
-    public static let inviteDelay = 300
-    /// `700` ms — deliberately outside the budget.
-    public static let inviteSweep = 700
-    /// `1000` ms — deliberately outside the budget.
-    public static let inviteBreatheDelay = 1000
-    /// `2400` ms — deliberately outside the budget.
-    public static let inviteBreathe = 2400
     /// `500` ms — deliberately outside the budget.
     public static let confirmFlight = 500
     /// `4200` ms — deliberately outside the budget.
@@ -91,10 +83,6 @@ public enum SeatLayerPickerMotionDurationTokens {
     /// The durations deliberately outside the budget, keyed by token name.
     public static let outsideBudget: [String: Int] = [
         "undoWindow": undoWindow,
-        "inviteDelay": inviteDelay,
-        "inviteSweep": inviteSweep,
-        "inviteBreatheDelay": inviteBreatheDelay,
-        "inviteBreathe": inviteBreathe,
         "confirmFlight": confirmFlight,
         "toastDwell": toastDwell,
         "revealDelay": revealDelay,

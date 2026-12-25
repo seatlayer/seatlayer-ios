@@ -358,7 +358,30 @@ private struct SeatLayerPickerBottomInsetKey: PreferenceKey {
     }
 }
 
+private struct SeatLayerPickerScreenFootKey: PreferenceKey {
+    static let defaultValue: Double = 0
+    static func reduce(value: inout Double, nextValue: () -> Double) {
+        value = max(value, nextValue())
+    }
+}
+
 extension View {
+    /// Measures how far the foot of the screen is under this view: the band the
+    /// safe area keeps free there, or 0 where something else stands below.
+    func seatLayerPickerScreenFoot(_ foot: Binding<Double>) -> some View {
+        background {
+            GeometryReader { box in
+                Color.clear.preference(
+                    key: SeatLayerPickerScreenFootKey.self,
+                    value: Double(box.safeAreaInsets.bottom)
+                )
+            }
+        }
+        .onPreferenceChange(SeatLayerPickerScreenFootKey.self) { measured in
+            foot.wrappedValue = max(0, measured)
+        }
+    }
+
     /// Measure the picker's OWN box, which is what the composition is keyed
     /// off — never the device and never the window.
     ///

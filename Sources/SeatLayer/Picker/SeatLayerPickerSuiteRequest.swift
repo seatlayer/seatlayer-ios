@@ -94,14 +94,17 @@ public struct SeatLayerPickerSuiteRequest: Sendable, Equatable, Identifiable {
         )
     }
 
-    /// The card's first line: "Suite 4 · 12 guests".
-    var place: SeatLayerPickerSeatPlace {
-        SeatLayerPickerSeatPlace(section: name, facts: guestsText.isEmpty ? [] : [guestsText])
-    }
-
-    /// What the card is about, for a screen reader.
-    var spokenParts: [String] {
-        [name, guestsText, kindText, priceText].filter { !$0.isEmpty }
+    /// The card's two lines: "Whole suite · 12 guests", then "Suite 4".
+    ///
+    /// - Parameter showsKind: whether the card says what it is, in the place of
+    ///   a seat's category.
+    func cardNames(showsKind: Bool = true) -> SeatLayerPickerSeatCardNames {
+        SeatLayerPickerSeatCardNames(
+            place: [showsKind ? kindText : "", guestsText]
+                .filter { !$0.isEmpty }
+                .joined(separator: seatLayerPickerFactSeparator),
+            title: name
+        )
     }
 }
 

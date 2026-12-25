@@ -3,9 +3,10 @@ import UIKit
 import XCTest
 @testable import SeatLayer
 
-/// Rendered coverage of the seat card's five shapes: the plain question, the
-/// one that offers a seat back, the one carrying a seat's own notes, the one
-/// with a photograph of the view, and the one drawn inside the 3D venue.
+/// Rendered coverage of the seat card's shapes: the plain question, the one that
+/// offers a seat back, the one carrying a seat's own notes, the one with a
+/// photograph of the view, the one drawn inside the 3D venue, several seats on
+/// one card, an app's own words, and a suite that has no price.
 ///
 /// The package unit suite runs on macOS, where the view files are not even
 /// compiled, so these run in a simulator and compare a fixed phone canvas
@@ -33,9 +34,10 @@ final class SeatCardGoldenTests: XCTestCase {
         }
     }
 
-    /// Full-bleed bands under the line that names the seat: an accommodation, restricted
-    /// and obstructed each with a row of their own, premium, and the
-    /// organizer's sentence hanging on the mark it explains.
+    /// A quiet box for each note under the seat's name: an accommodation,
+    /// restricted and obstructed each with a row of their own, premium, and the
+    /// organizer's sentence hanging on the mark it explains. Where the seat is
+    /// stands in a line of its own.
     func testCardWithNotesGolden() throws {
         let fixture = makeFixture(notes: true)
         try renderBothSchemes(named: "seat-card-notes", fixture: fixture) {
@@ -43,31 +45,33 @@ final class SeatCardGoldenTests: XCTestCase {
         }
     }
 
-    /// The photograph, the two pills that open it, and the sight line in the
-    /// trailing top corner. With a strip there is no 3D square in the decision
-    /// row.
+    /// The photograph from edge to edge, with the sight line, the way out and
+    /// the way to look standing on it.
     func testCardWithPhotographGolden() async throws {
         let fixture = makeFixture(photograph: true)
         // Drawn once, here on the main actor, so the fetch itself is a plain
         // handover of bytes rather than a second rendering pass.
-        let bytes = seatCardGoldenPhotograph()
+        let bytes = SeatCardStage.photograph()
         let loader = SeatLayerBuyerAssetLoader(
             eventKey: "golden-event",
             token: BuyerAccessToken(token: "golden"),
             fetch: { _, _ in bytes }
         )
-        // Warmed before the render, so the strip is drawn from the loader's
-        // cache in the first layout pass. Without this the picture arrives
-        // some renders later than others and the golden is a coin toss.
-        _ = await loader.load("/pub/events/golden-event/assets/seat-a11.png")
+        // The card has its picture before the first layout pass. Without this
+        // it arrives some renders later than others and the golden is a coin
+        // toss.
+        await fixture.presentation.seatViewPicture.load(
+            .photograph(reference: "/pub/events/golden-event/assets/seat-a11.png"),
+            controller: fixture.controller,
+            loader: loader
+        )
         try renderBothSchemes(named: "seat-card-photo", fixture: fixture) {
             SeatLayerPickerSeatConfirmation()
                 .environment(\.seatLayerBuyerAssetLoader, loader)
         }
     }
 
-    /// Inside the scene the venue is already the picture, so the strip gives
-    /// way to one compact inspection row and the card takes its own dimensions.
+    /// Inside the scene the card also says how the venue was modelled.
     func testCardInside3DGolden() throws {
         let fixture = makeFixture(photograph: true, immersive: true)
         try renderBothSchemes(named: "seat-card-3d", fixture: fixture) {
@@ -75,48 +79,83 @@ final class SeatCardGoldenTests: XCTestCase {
         }
     }
 
-    /// The answers as the card draws them: side by side while the primary one
-    /// can be read there, and one under the other where it can not.
-    func testTheAnswersStackOnlyWhereTheyDoNotFit() throws {
-        let height = SeatLayerPickerSizeTokens.confirmActionHeight
-        let short = try renderedAnswersHeight(primary: "Add seat")
-        let long = try renderedAnswersHeight(primary: String(repeating: "Add seat ", count: 5))
-        XCTAssertEqual(short, height, accuracy: 2)
-        XCTAssertEqual(long, 2 * height + seatLayerPickerAnswerGap, accuracy: 2)
+    /// Three seats beside each other: their numbers, what one of them costs and
+    /// what they cost together.
+    func testCardWithSeatsTogetherGolden() async throws {
+        let stage = SeatCardStage(SeatCardEvent(most: 5))
+        await stage.controller.setSelectionFocus("s3", count: 3)
+        XCTAssertEqual(stage.presentation.pendingSeat.map(stage.presentation.seatsAskedAbout)?.count, 3)
+        try render(named: "seat-card-together", stage)
     }
 
-    /// The answers' height on the canvas, read from the rendered pixels down
-    /// a column that crosses the primary answer.
-    private func renderedAnswersHeight(primary: String) throws -> Double {
+    /// An app's own words in a box of their own, and no price and no category.
+    func testCardWithAnAppsOwnWordsGolden() throws {
+        let stage = SeatCardStage { options in
+            options.seatCard.showPrice = false
+            options.seatCard.showCategory = false
+            options.seatCard.text = { _, _ in ["A free drink with this seat", "Show your ticket at the bar."] }
+        }
+        try render(named: "seat-card-own-words", stage)
+    }
+
+    /// A suite sold on request: what the page says in the place of a price, and
+    /// a press that asks for it.
+    func testCardOfASuiteOnRequestGolden() throws {
+        let stage = SeatCardStage()
+        stage.controller.suiteRequest = SeatLayerPickerSuiteRequest(
+            id: "suite-4",
+            name: "Suite 4",
+            guests: 12,
+            guestsText: "12 guests",
+            kindText: "Whole suite",
+            placeText: "Rows A–B, seats 1–6",
+            includedText: "Private bar and parking",
+            priceText: "Price on request",
+            askText: "Ask for this suite",
+            categoryKey: "standard",
+            seatId: "s3",
+            seatIds: ["s3"],
+            form: SeatLayerSuiteRequestForm(title: "Ask for Suite 4", send: "Send request")
+        )
+        let view = SeatLayerPickerSuiteRequestLayer(topInset: 0, bottomInset: 0)
+            .environmentObject(stage.controller)
+            .environmentObject(stage.presentation)
+            .transaction { $0.disablesAnimations = true }
+        try assertGolden(name: "suite-request-card", colorScheme: .light, view, settle: 0.4)
+        try assertGolden(name: "suite-request-card", colorScheme: .dark, view, settle: 0.4)
+    }
+
+    /// The card's buttons as they are drawn: side by side while the words of
+    /// both can be read there, and one under the other where they can not.
+    func testTheButtonsStackOnlyWhereTheyDoNotFit() throws {
+        let height = SeatLayerPickerSizeTokens.confirmActionHeight
+        let short = try renderedButtonsHeight(answer: "Add seat")
+        let long = try renderedButtonsHeight(answer: "Add every seat of this row")
+        XCTAssertEqual(short, height, accuracy: 2)
+        XCTAssertEqual(long, 2 * height + SeatLayerPickerSizeTokens.confirmActionGap, accuracy: 2)
+    }
+
+    /// The buttons' height on the canvas, read from the rendered pixels down
+    /// a column that crosses the answer.
+    private func renderedButtonsHeight(answer: String) throws -> Double {
         let palette = resolveSeatLayerPickerPalette(
             style: SeatLayerPickerStyleEnvironment(),
             colorScheme: .dark,
             snapshot: nil
         )
-        let view = SeatLayerPickerCardAnswers(
-            closeName: "Cancel",
-            onClose: {},
+        let view = SeatLayerPickerCardGo(
+            answerLabels: [answer],
             look: SeatLayerPickerCardLook(
-                symbol: "cube", label: "See it in 3D", name: "See it in 3D", action: {}
+                symbol: "cube", label: "Look around", name: "Look around", action: {}
             ),
-            extra: nil,
-            primaryLabels: [primary],
-            height: SeatLayerPickerSizeTokens.confirmActionHeight,
+            width: 330,
+            foot: 0,
             palette: palette,
-            closeStyle: nil
+            lookStyle: nil
         ) {
-            SeatLayerPickerAddSeatButton(
-                label: primary,
-                palette: palette,
-                style: nil,
-                destructive: false,
-                added: false,
-                invite: false,
-                onInviteEnd: {},
-                action: {}
-            )
+            SeatLayerPickerCardPrimary(label: answer, palette: palette, style: nil, action: {})
         }
-        .frame(width: 310)
+        .frame(width: 330)
         let image = try XCTUnwrap(GoldenRenderer.image(of: view, colorScheme: .dark))
         let cgImage = try XCTUnwrap(image.cgImage)
         let width = cgImage.width
@@ -143,6 +182,12 @@ final class SeatCardGoldenTests: XCTestCase {
     }
 
     // MARK: - Harness
+
+    private func render(named name: String, _ stage: SeatCardStage) throws {
+        let view = stage.view().transaction { $0.disablesAnimations = true }
+        try assertGolden(name: name, colorScheme: .light, view)
+        try assertGolden(name: name, colorScheme: .dark, view)
+    }
 
     struct Fixture {
         let controller: SeatLayerPickerController
@@ -241,6 +286,8 @@ final class SeatCardGoldenTests: XCTestCase {
         ]
         if notes {
             seat["accessibility"] = .array(["step-free"])
+            seat["aisle"] = true
+            seat["entrance"] = "Gate B"
             seat["commercial"] = [
                 "restrictedView": true,
                 "obstructedView": true,
@@ -323,35 +370,6 @@ final class SeatCardGoldenTests: XCTestCase {
             "hold": ["active": false],
         ]
     }
-}
-
-/// A deterministic stand-in for an authored seat photograph: a gradient with a
-/// horizon, so a golden shows the strip's crop and its pills rather than a flat
-/// colour that could equally be the loading gradient.
-@MainActor
-private func seatCardGoldenPhotograph() -> Data {
-    let size = CGSize(width: 640, height: 200)
-    let image = UIGraphicsImageRenderer(size: size).image { context in
-        let colors = [
-            UIColor(red: 0.16, green: 0.20, blue: 0.34, alpha: 1).cgColor,
-            UIColor(red: 0.62, green: 0.48, blue: 0.38, alpha: 1).cgColor,
-        ] as CFArray
-        if let gradient = CGGradient(
-            colorsSpace: CGColorSpaceCreateDeviceRGB(),
-            colors: colors,
-            locations: [0, 1]
-        ) {
-            context.cgContext.drawLinearGradient(
-                gradient,
-                start: .zero,
-                end: CGPoint(x: 0, y: size.height),
-                options: []
-            )
-        }
-        UIColor(white: 0.92, alpha: 0.9).setFill()
-        context.fill(CGRect(x: 0, y: size.height * 0.55, width: size.width, height: 3))
-    }
-    return image.pngData() ?? Data()
 }
 
 /// The goldens never mutate inventory; every command resolves to an empty

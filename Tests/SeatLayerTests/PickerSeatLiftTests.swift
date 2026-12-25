@@ -17,7 +17,7 @@ final class PickerSeatLiftTests: XCTestCase {
         XCTAssertEqual(844 - (short + 220), 844 - (tall + 320))
     }
 
-    func testTheCardNeverSlidesUnderTheChromeAboveOrBelowIt() {
+    func testTheCardStandsOverTheChromeAtTheFootOfTheMap() {
         let top = seatLayerConfirmCardTop(
             card: CGSize(width: 310, height: 220),
             area: area,
@@ -26,15 +26,24 @@ final class PickerSeatLiftTests: XCTestCase {
         )
         XCTAssertEqual(top, 844 - 140 - seatLayerConfirmCardRestInset - 220)
 
-        // A card taller than the band it lives in stops at the headroom rather
-        // than climbing into the header.
-        let crowded = seatLayerConfirmCardTop(
+        // A taller one keeps its foot there and rises over the chrome at the
+        // top, which is idle while the card asks.
+        let tall = seatLayerConfirmCardTop(
+            card: CGSize(width: 310, height: 600),
+            area: area,
+            topInset: 96,
+            bottomInset: 140
+        )
+        XCTAssertEqual(tall, 844 - 140 - seatLayerConfirmCardRestInset - 600)
+        XCTAssertLessThan(tall, 96)
+        // It never leaves the map.
+        let tallest = seatLayerConfirmCardTop(
             card: CGSize(width: 310, height: 800),
             area: area,
             topInset: 96,
             bottomInset: 140
         )
-        XCTAssertEqual(crowded, 96 + seatLayerConfirmCardTopInset)
+        XCTAssertEqual(tallest, seatLayerConfirmCardTopInset)
     }
 
     /// The card's room is the map less its chrome, a seat strip and the rest
@@ -49,17 +58,65 @@ final class PickerSeatLiftTests: XCTestCase {
         XCTAssertNil(seatLayerConfirmCardRoom(mapHeight: 0, topInset: 90, bottomInset: 56))
     }
 
-    /// The notes scroll in what the room leaves after the parts that never
-    /// scroll, and a tiny map still shows one note row.
-    func testTheCardsBodyTakesTheRestOfTheRoomAndAtLeastOneNoteRow() {
-        XCTAssertEqual(seatLayerConfirmCardBodyMax(room: 400, fixed: 220, firstNoteRow: 50, hasNotes: true), 180)
-        XCTAssertEqual(seatLayerConfirmCardBodyMax(room: 150, fixed: 220, firstNoteRow: 50, hasNotes: true), 50)
-        // Price choices alone keep one hit target in view.
-        XCTAssertEqual(
-            seatLayerConfirmCardBodyMax(room: 150, fixed: 220, firstNoteRow: nil, hasNotes: false),
-            SeatLayerPickerSizeTokens.minimumHitTarget
+    // MARK: - How tall a card is
+
+    /// Words may stand over the idle chrome at the top. A view may not: a
+    /// picture is no reason to hide the seat.
+    func testACardWithAViewLeavesTheSeatInSight() throws {
+        let room = try XCTUnwrap(seatLayerPickerCardRoom(height: 700, topInset: 90, restInset: 0))
+        XCTAssertEqual(room.words, 700 - 72)
+        XCTAssertEqual(room.withView, 700 - 90 - 88)
+        XCTAssertNil(seatLayerPickerCardRoom(height: 0))
+        // A map no taller than its chrome is no room, and not less than none.
+        let none = try XCTUnwrap(seatLayerPickerCardRoom(height: 60, topInset: 90))
+        XCTAssertEqual(none, SeatLayerPickerCardRoom(words: 0, withView: 0))
+    }
+
+    private func plan(
+        room: Double = 600,
+        viewRoom: Double? = nil,
+        words: Double,
+        view: Double? = 148
+    ) -> SeatLayerPickerCardPlan {
+        seatLayerPickerCardPlan(
+            room: room,
+            viewRoom: viewRoom ?? room,
+            foot: 80,
+            words: words,
+            view: view,
+            viewMinimum: 72
         )
     }
+
+    /// The view gives way first, and then the words scroll. The buttons never
+    /// do either.
+    func testTheViewGivesWayBeforeAWordDoes() {
+        XCTAssertEqual(plan(words: 200).view, 148)
+        // Lower where there is less room,
+        XCTAssertEqual(plan(words: 420).view, 100)
+        XCTAssertEqual(plan(words: 448).view, 72)
+        // and gone where it would be lower than it can be read.
+        XCTAssertEqual(plan(words: 449), SeatLayerPickerCardPlan(view: 0, words: 520))
+        // Only then do the words scroll.
+        XCTAssertEqual(plan(words: 520).words, 520)
+        XCTAssertEqual(plan(words: 900), SeatLayerPickerCardPlan(view: 0, words: 520))
+        for words in stride(from: 40.0, through: 1000, by: 20) {
+            let plan = plan(words: words)
+            XCTAssertLessThanOrEqual(plan.view + min(words, plan.words) + 80, 600, "\(words)")
+        }
+    }
+
+    /// A card that would cover its seat for a picture goes without one, and
+    /// keeps every word.
+    func testAViewNeverCostsTheSeatItsPlace() {
+        XCTAssertEqual(plan(viewRoom: 380, words: 200).view, 100)
+        XCTAssertEqual(plan(viewRoom: 340, words: 200), SeatLayerPickerCardPlan(view: 0, words: 520))
+        XCTAssertEqual(plan(words: 200, view: nil).view, 0)
+        // A wide card's lower view is not made taller to be readable.
+        XCTAssertEqual(plan(room: 340, words: 200, view: 60).view, 60)
+    }
+
+    // MARK: - What it covers
 
     /// The clear band ends in daylight above the card, not against its shadow.
     func testTheReportedSheetBandStopsAGapAboveTheCard() {

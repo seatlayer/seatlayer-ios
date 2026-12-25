@@ -54,6 +54,11 @@ extension SeatLayerPickerController {
         isReady && supports(command: seatLayerSelectionFocusCommand)
     }
 
+    /// Whether the card of a seat can take the free seats beside it too.
+    public var supportsSeatsTogether: Bool {
+        supportsSelectionFocus && supports(capability: seatLayerSeatsTogetherCapability)
+    }
+
     /// Whether the mounted runtime can pan a seat into place.
     public var supportsSeatFraming: Bool {
         isReady && supports(command: seatLayerFrameSeatCommand)
@@ -62,18 +67,36 @@ extension SeatLayerPickerController {
     /// Paint `seatId` as the seat the buyer is being asked about, or clear the
     /// candidate with nil.
     ///
-    /// Paint only: it selects nothing, holds nothing and moves no camera, so
-    /// it is safe on a read-only picker. Nothing is sent to a runtime that
-    /// does not advertise the command, and a runtime that advertises it and
-    /// still answers `unsupported_command` leaves the seat painted as it was
-    /// rather than raising a failure the buyer can do nothing about.
+    /// This is paint only: it selects nothing, holds nothing and moves no
+    /// camera, so it is safe on a read-only picker.
+    ///
+    /// Nothing is sent to a runtime that does not advertise the command, and a
+    /// runtime that advertises it and still answers `unsupported_command`
+    /// leaves the seat painted as it was rather than raising a failure the
+    /// buyer can do nothing about.
     public func setSelectionFocus(_ seatId: String?) async {
+        await setSelectionFocus(seatId, count: nil)
+    }
+
+    /// Paint `seatId` as `setSelectionFocus(_:)` does, and ask about the free
+    /// seats beside it too.
+    ///
+    /// The page chooses them, `count` in all with `seatId`, and reports them as
+    /// `SeatLayerPickerSnapshot.together`. A card of your own asks with
+    /// `count: 1` when it opens, and hears there how many seats there can be. A
+    /// page without `supportsSeatsTogether` paints the one seat.
+    public func setSelectionFocus(_ seatId: String?, count: Int?) async {
         guard supportsSelectionFocus else { return }
+        var payload: [String: JSONValue] = ["seatId": seatId.map(JSONValue.string) ?? .null]
         do {
-            try await presentation(
-                seatLayerSelectionFocusCommand,
-                .object(["seatId": seatId.map(JSONValue.string) ?? .null])
-            )
+            if let count, seatId != nil, supportsSeatsTogether {
+                payload["count"] = .int(max(1, count))
+                // The answer names a revision: the seats are known once the
+                // snapshot of that revision is here.
+                _ = try await mutation(seatLayerSelectionFocusCommand, .object(payload))
+            } else {
+                try await presentation(seatLayerSelectionFocusCommand, .object(payload))
+            }
         } catch {
             swallowUnsupported(error)
         }

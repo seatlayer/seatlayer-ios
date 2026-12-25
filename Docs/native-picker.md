@@ -137,20 +137,20 @@ after the runtime returns an authoritative snapshot. A failure leaves the
 decision open. The chosen `tierId`, unit price, and currency then come from the
 runtime cart and typed checkout handoff.
 
-`View from here` and `3D` are inspection actions, not confirmation actions.
+`Look around` and `View from here` are inspection actions, not confirmation actions.
 They preserve the pending decision. Venue 3D uses runtime-authored target,
 previous/next, and focused-section fields when available; the bounded fallback
 for an older runtime never claims authored row boundaries. At a target, native
 chrome exposes Back to venue, previous, panorama, next, and recenter. At the
 overview, it exposes Seat map, rotate/move, and supported camera controls.
 
-In 3D the card of a seat opens with the view from it: the venue's own photograph,
-or else the picture the scene draws, on a page with `seat-still-3d-v1`. A press
-opens the photograph, or flies to the seat, and the card's own `View from here`
-steps back while the picture is there. Once the buyer looks from that seat the
-card goes without. For a card of your own `seatStill(_:width:)` answers the drawn
-picture as a JPEG, or nil where there is none, and `supportsSeatStill` says
-whether the page draws one.
+The seat card opens with the view from the seat: the venue's own photograph, or
+else the picture the page draws, in 3D with `seat-still-3d-v1` and on the map with
+`seat-still-map-v1`. A press opens the photograph, or flies to the seat in 3D. Once
+the buyer looks from that seat the card goes without. For a card of your own
+`seatStill(_:width:)` answers the drawn picture as a JPEG, or nil where there is none.
+`supportsSeatStill` says whether the page draws one in 3D, and
+`supportsSeatStillOnMap` whether it does on the map.
 
 The renderer owns 3D/panorama pixels and gestures. Native owns only the
 capability-gated wording and controls. Ordinary floors, dock, access, and map
@@ -158,6 +158,21 @@ controls stand down while an immersive surface owns navigation, except in a 3D
 view that [names its levels and zones](#levels-and-zones-in-3d); the cart and
 required test truth remain. While panorama is open, hardware Escape and
 Command-[ are left to the renderer's close surface.
+
+## Seats together
+
+On a page with `seats-together-v1` the card of a new seat has a count. The picker
+sends `setSelectionFocus(_:count:)` with 1 when the card opens and with the new
+number at each press, and the page chooses the free seats beside the first one and
+lights them. `snapshot.together` (`SeatLayerSeatsTogether`) names them in row order
+in `seatIds`, and `most` is the largest number the card can offer. None of these
+seats is in the cart until the buyer's answer: `setSelectionFocus(nil)` takes them
+all, and giving the pressed seat back with `deselectObjects` gives them all back.
+
+`SeatLayerPickerOptions(seatCard:)` takes `SeatLayerSeatCardOptions`: whether the
+card shows the price, the category, the view, seats together and the entrance, and
+`text`, up to two lines of your own about a seat. A line is cut after 160 letters,
+and the card goes without your words where the function throws.
 
 ## The waiting line
 

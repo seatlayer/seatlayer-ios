@@ -428,6 +428,9 @@ public struct SeatLayerPickerSnapshot: Sendable, Equatable {
     public let bestAvailableZones: [SeatLayerPickerZone]
     public let map: SeatLayerPickerMapState
     public let selection: [SelectedSeat]
+    /// The seats a seat card asks about together, or nil where it asks about
+    /// one, and on a page without `seats-together-v1`.
+    public let together: SeatLayerSeatsTogether?
     public let selectionValidity: SelectionValidity?
     public let maxSelection: Int
     public let ticketCount: Int

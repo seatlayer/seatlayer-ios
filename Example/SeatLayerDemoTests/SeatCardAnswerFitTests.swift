@@ -3,109 +3,95 @@ import UIKit
 import XCTest
 @testable import SeatLayer
 
-/// The seat card's answers in every language the picker speaks, on the
-/// narrowest phones, at the largest text: the primary answer is never cut.
+/// The seat card's buttons in every language the picker speaks, on the
+/// narrowest phones, at every text size: no word is ever cut, and none is drawn
+/// smaller.
 ///
-/// Label widths come from the same measure the card uses to lay the answers
+/// Label widths come from the same measure the card uses to lay the buttons
 /// out, so these run in a simulator, where the system font is the one the card
 /// draws with.
 @available(iOS 16.0, *)
+@MainActor
 final class SeatCardAnswerFitTests: XCTestCase {
     private let phones: [Double] = [320, 375, 390]
+    private let pad = 2 * SeatLayerPickerSizeTokens.confirmBodyPadX
+    private let gap = SeatLayerPickerSizeTokens.confirmActionGap
 
-    func testThePrimaryAnswerIsNotCutInAnyLanguageAtTheLargestText() {
-        let largest = DynamicTypeSize.accessibility5
-        let square = self.square(at: largest)
+    func testNoWordOfAButtonIsCutInAnyLanguage() {
         var cut: [String] = []
         for locale in SeatLayerPickerStrings.supportedLocales {
             let strings = SeatLayerPickerStrings(localeIdentifier: locale)
-            let look = lookWidth(strings.text(.seeItIn3D), at: largest)
-            for key in [SeatLayerPickerStringKey.addSeat, .select, .removeSeat] {
-                let primary = max(
-                    primaryWidth(strings.text(.added), at: largest),
-                    primaryWidth(strings.text(key), at: largest)
-                )
-                for phone in phones {
-                    let available = row(on: phone)
-                    for middle in [nil, look] {
-                        let layout = seatLayerPickerAnswerRow(
-                            available: available,
-                            squares: square + seatLayerPickerAnswerGap,
-                            square: square,
-                            look: middle,
-                            primary: primary
-                        )
-                        var room = available
-                        if !layout.stacked {
-                            room -= square + seatLayerPickerAnswerGap
-                            if let middle {
-                                room -= (layout.words ? middle : square) + seatLayerPickerAnswerGap
+            let answers = [
+                strings.text(.addSeat), strings.text(.select), strings.text(.removeSeat),
+                strings.text(SeatLayerPickerPluralKeys.addSeats, count: 12),
+            ]
+            for size in [DynamicTypeSize.large, .accessibility5] {
+                for look in [strings.text(.lookAround), strings.text(.viewFromHere)] {
+                    for answer in answers {
+                        for phone in phones {
+                            let room = phone - pad
+                            let widths = (
+                                answer: answerWidth([answer, strings.text(.added)], at: size),
+                                look: lookWidth(look, at: size)
+                            )
+                            let fits: Bool
+                            switch seatLayerPickerGoRow(
+                                available: room, answer: widths.answer, look: widths.look
+                            ) {
+                            case .beside(let shown):
+                                fits = shown >= widths.look && room - gap - shown >= widths.answer
+                            case .stacked:
+                                // Alone in its row a button may take a second
+                                // line, and still never breaks a word.
+                                fits = longestWord(answer, .primary, at: size) + pad <= room
+                                    && lookWidth(longest(look), at: size) <= room
                             }
-                        }
-                        if room < primary * seatLayerPickerPrimaryMinimumScale
-                            + seatLayerPickerPrimaryChrome {
-                            cut.append("\(locale) \(key.rawValue) \(Int(phone)) 3D=\(middle != nil)")
+                            if !fits { cut.append("\(locale) \(answer) | \(look) \(Int(phone)) \(size)") }
                         }
                     }
                 }
             }
         }
-        XCTAssertEqual(cut, [], "answers cut at the largest text")
+        XCTAssertEqual(cut, [])
     }
 
-    /// English at the platform's own text size says "See it in 3D" in words
-    /// beside "Add seat" on a 390-point phone.
-    func testEnglishKeepsItsWordsOnA390PointPhone() {
+    /// English at the platform's own text size has both in one row on a
+    /// 390-point phone.
+    func testEnglishHasBothButtonsInOneRowOnA390PointPhone() {
         let strings = SeatLayerPickerStrings(localeIdentifier: "en")
-        let square = self.square(at: .large)
-        XCTAssertEqual(
-            seatLayerPickerAnswerRow(
-                available: row(on: 390),
-                squares: square + seatLayerPickerAnswerGap,
-                square: square,
-                look: lookWidth(strings.text(.seeItIn3D), at: .large),
-                primary: primaryWidth(strings.text(.addSeat), at: .large)
-            ),
-            SeatLayerPickerAnswerRow(stacked: false, words: true)
+        let row = seatLayerPickerGoRow(
+            available: 390 - pad,
+            answer: answerWidth([strings.text(.addSeat), strings.text(.added)], at: .large),
+            look: lookWidth(strings.text(.lookAround), at: .large)
+        )
+        XCTAssertNotEqual(row, .stacked)
+    }
+
+    private func answerWidth(_ labels: [String], at size: DynamicTypeSize) -> Double {
+        labels.map { width($0, .primary, at: size) }.max().map { $0 + pad } ?? 0
+    }
+
+    private func lookWidth(_ label: String, at size: DynamicTypeSize) -> Double {
+        SeatLayerPickerCardLookButton.widthBeside(
+            SeatLayerPickerCardLook(symbol: "cube", label: label, name: label, action: nil),
+            dynamicTypeSize: size,
+            boldText: false
         )
     }
 
-    /// The card is the screen less its gutters, at most its own width, and the
-    /// row is the card less 10 points a side.
-    private func row(on phone: Double) -> Double {
-        min(
-            SeatLayerPickerSizeTokens.confirmCardMaxWidth,
-            phone - 2 * SeatLayerPickerSizeTokens.confirmCardGutter
-        ) - 20
+    private func width(_ text: String, _ type: SeatLayerPickerCardType, at size: DynamicTypeSize) -> Double {
+        type.width(of: text, dynamicTypeSize: size, boldText: false)
     }
 
-    private func square(at size: DynamicTypeSize) -> Double {
-        SeatLayerPickerSizeTokens.confirmActionHeight
-            * min(SeatLayerPickerTypeScaleTokens.card, seatLayerPickerTypeScale(size))
+    private func longest(_ label: String) -> String {
+        label.split(separator: " ").map(String.init).max { $0.count < $1.count } ?? label
     }
 
-    private func primaryWidth(_ text: String, at size: DynamicTypeSize) -> Double {
-        seatLayerPickerCardTextWidth(
-            text,
-            size: SeatLayerPickerSizeTokens.confirmPrimaryFontSize,
-            weight: .bold,
-            dynamicTypeSize: size
-        )
-    }
-
-    private func lookWidth(_ text: String, at size: DynamicTypeSize) -> Double {
-        let glyph = Double(seatLayerPickerCardScaled(
-            SeatLayerPickerSizeTokens.confirmActionIconSize,
-            dynamicTypeSize: size
-        )) * 1.3
-        return 2 * SeatLayerPickerSizeTokens.confirm3dPadX
-            + glyph
-            + SeatLayerPickerSizeTokens.confirm3dGap
-            + seatLayerPickerCardTextWidth(
-                text,
-                size: SeatLayerPickerSizeTokens.confirm3dFontSize,
-                weight: .bold,
-                dynamicTypeSize: size
-            )
+    private func longestWord(
+        _ label: String,
+        _ type: SeatLayerPickerCardType,
+        at size: DynamicTypeSize
+    ) -> Double {
+        label.split(separator: " ").map { width(String($0), type, at: size) }.max() ?? 0
     }
 }

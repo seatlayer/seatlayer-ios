@@ -12,6 +12,7 @@ struct SeatLayerPickerWideSeatCardLayer: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
     @Environment(\.seatLayerPickerStyle) private var style
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The bands the picker's own chrome stands on, above and below.
     let topInset: Double
@@ -31,21 +32,17 @@ struct SeatLayerPickerWideSeatCardLayer: View {
                     topInset: topInset,
                     bottomInset: bottomInset
                 )
-                .transition(.scale(scale: 0.96).combined(with: .opacity))
+                .transition(seatLayerPickerCardTransition(reduceMotion: reduceMotion))
             }
             // A tap beside the card reaches the page as well on this platform,
             // unless the page is told first that the map is covered.
             SeatLayerPickerMapCover(key: "seat-card", active: subject != nil)
         }
-        .onChange(of: subject?.seat.id) { focus($0) }
-        .onAppear { if let seatId = subject?.seat.id { focus(seatId) } }
-    }
-
-    /// Name the card's seat to the page, or clear it when the card goes. The
-    /// page then reports where the seat is on every frame its camera moves.
-    private func focus(_ seatId: String?) {
-        if let seatId { controller.focusPoint.focus(seatId) }
-        Task { await controller.setSelectionFocus(seatId) }
+        .animation(
+            seatLayerPickerAnimation(.cardEnter, reduceMotion: reduceMotion),
+            value: subject?.id
+        )
+        .seatLayerPickerNamesSeat(of: subject)
     }
 }
 
@@ -75,8 +72,13 @@ private struct SeatLayerPickerWideSeatCard: View {
                     .onTapGesture { giveBack() }
                     .accessibilityHidden(true)
                 SeatLayerPickerPartHost(.seatConfirmation) {
-                    SeatLayerPickerSeatConfirmation(maxHeight: room(in: geometry.size, seat: seat))
+                    SeatLayerPickerSeatConfirmation()
                 }
+                .environment(\.seatLayerPickerCardSubject, subject)
+                .environment(
+                    \.seatLayerPickerCardPlace,
+                    SeatLayerPickerCardPlace(room: room(in: geometry.size, seat: seat))
+                )
                 .environment(\.layoutDirection, layoutDirection)
                 .background {
                     GeometryReader { measured in
@@ -124,10 +126,13 @@ private struct SeatLayerPickerWideSeatCard: View {
             ?? seatLayerPickerSeatPoint(of: subject.seat, controller: controller)
     }
 
-    private func room(in map: CGSize, seat: CGPoint?) -> Double {
-        if let seat { return seatLayerPickerCardRoomBesideSeat(map: map, seat: seat) }
-        return max(0, Double(map.height) - topInset - bottomInset
-            - SeatLayerPickerSizeTokens.confirmCardTopInset * 2)
+    /// How tall the card may be. Beside its seat it covers nothing it asks
+    /// about, with a view or without one.
+    private func room(in map: CGSize, seat: CGPoint?) -> SeatLayerPickerCardRoom {
+        let room = seat.map { seatLayerPickerCardRoomBesideSeat(map: map, seat: $0) }
+            ?? max(0, Double(map.height) - topInset - bottomInset
+                - SeatLayerPickerSizeTokens.confirmCardTopInset * 2)
+        return SeatLayerPickerCardRoom(words: room, withView: room)
     }
 
     private func place(in map: CGSize, seat: CGPoint?) -> CGSize {
@@ -141,8 +146,7 @@ private struct SeatLayerPickerWideSeatCard: View {
                     card: card,
                     area: map,
                     topInset: topInset,
-                    bottomInset: bottomInset,
-                    restInset: SeatLayerPickerSizeTokens.confirmCardImmersiveRestInset
+                    bottomInset: bottomInset
                 )
             )
         } else {
@@ -154,6 +158,8 @@ private struct SeatLayerPickerWideSeatCard: View {
     /// A press beside the card gives the seat back. Over a seat already in the
     /// cart it only puts the question away.
     private func giveBack() {
+        // A card that says "Added" is on its way out already.
+        guard !subject.added else { return }
         controller.emitHaptic(.cardCancelled)
         Task { @MainActor in
             if subject.question == .add {
