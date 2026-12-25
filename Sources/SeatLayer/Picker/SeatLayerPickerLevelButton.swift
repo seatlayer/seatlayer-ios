@@ -134,6 +134,12 @@ private struct SeatLayerPickerLevelRowsHeightKey: PreferenceKey {
     }
 }
 
+/// How far the drawn level button reaches over what else stands on the map's
+/// foot.
+let seatLayerPickerLevelButtonReach: Double = SeatLayerPickerSizeTokens.mapAnchorInset
+    + (SeatLayerPickerSizeTokens.minimumHitTarget
+        + SeatLayerPickerSizeTokens.levelButtonHeight) / 2
+
 /// The level button where the ready-made picker puts it, and the list it opens
 /// over itself, away from the cart.
 ///
