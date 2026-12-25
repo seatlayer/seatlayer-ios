@@ -174,14 +174,15 @@ final class SeatCardPressTests: XCTestCase {
         XCTAssertFalse(calls.contains("picker.deselectObjects"))
     }
 
-    /// The type a seat was bought with is no choice any more.
-    func testATicketTypeOfASeatInTheCartIsNotPressed() async throws {
+    /// The type a seat was bought with is no choice any more: the card says it.
+    func testTheTypeOfASeatInTheCartIsSaidAndNotChosen() async throws {
         let event = SeatCardEvent(seat: ["tiers": SeatCardEvent.types, "tierId": "adult"])
         let stage = open(event, asks: false)
         try stage.askToRemove()
         try await stage.show(.layer)
-        let child = try XCTUnwrap(stage.element("seatlayer-tier-child"))
-        XCTAssertFalse(child.isEnabled)
+        XCTAssertNil(stage.element("seatlayer-tier-adult"))
+        XCTAssertNil(stage.element("seatlayer-tier-child"))
+        XCTAssertTrue(name(stage)?.contains("Standard · Adult") == true, name(stage) ?? "no name")
     }
 
     // MARK: - Ticket types
