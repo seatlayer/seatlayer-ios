@@ -278,7 +278,7 @@ final class PickerMapChromeCommandTests: XCTestCase {
         capabilities: [String] = []
     ) -> SeatLayerPickerController {
         let bundle = BundleInfo([
-            "bundle": "1.7.15",
+            "bundle": "1.7.16",
             "protocol": ["min": 2, "max": 2],
             "capabilities": .array(capabilities.map(JSONValue.string)),
             "commands": .array(commands.map(JSONValue.string)),

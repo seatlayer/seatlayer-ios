@@ -109,7 +109,7 @@ final class PickerHapticControllerTests: XCTestCase {
         let controller = SeatLayerPickerController(
             transport: PickerHapticTransport(),
             bundleInfo: BundleInfo([
-                "bundle": "1.7.15",
+                "bundle": "1.7.16",
                 "protocol": ["min": 2, "max": 2],
                 "capabilities": .array([]),
                 "commands": .array([]),
@@ -157,7 +157,7 @@ final class PickerHapticControllerTests: XCTestCase {
         let controller = SeatLayerPickerController(
             transport: PickerHapticTransport(),
             bundleInfo: BundleInfo([
-                "bundle": "1.7.15",
+                "bundle": "1.7.16",
                 "protocol": ["min": 2, "max": 2],
                 "events": .array(["picker.snapshot", "hold.expired"]),
             ])
