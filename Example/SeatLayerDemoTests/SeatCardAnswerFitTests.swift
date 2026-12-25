@@ -24,6 +24,7 @@ final class SeatCardAnswerFitTests: XCTestCase {
             let answers = [
                 strings.text(.addSeat), strings.text(.select), strings.text(.removeSeat),
                 strings.text(SeatLayerPickerPluralKeys.addSeats, count: 12),
+                strings.text(SeatLayerPickerPluralKeys.removeSeats, count: 12),
             ]
             for size in [DynamicTypeSize.large, .accessibility5] {
                 for look in [strings.text(.lookAround), strings.text(.viewFromHere)] {

@@ -23,11 +23,15 @@ public struct SeatLayerSeatsTogether: Sendable, Equatable {
     /// How many there can be: what is free beside the seat at its price, and
     /// what the buyer's limit leaves.
     public let most: Int
+    /// Whether these seats are sold together and in no other number, as the
+    /// seats that one holder sells on are.
+    public let whole: Bool
 
-    public init(seatId: String, seatIds: [String], most: Int) {
+    public init(seatId: String, seatIds: [String], most: Int, whole: Bool = false) {
         self.seatId = seatId
         self.seatIds = seatIds
         self.most = most
+        self.whole = whole
     }
 
     /// The page's own report, or nil where it reports none.
@@ -38,7 +42,8 @@ public struct SeatLayerSeatsTogether: Sendable, Equatable {
         self.init(
             seatId: seatId,
             seatIds: seatIds,
-            most: value?["most"]?.intValue ?? seatIds.count
+            most: value?["most"]?.intValue ?? seatIds.count,
+            whole: value?["whole"]?.boolValue ?? false
         )
     }
 }
@@ -54,6 +59,24 @@ public extension SeatLayerPickerSnapshot {
         }
         return [selection.first { $0.id == seat.id } ?? seat] + others
     }
+
+    /// `seat` as it is in the selection, and after it the others there that are
+    /// sold only with it. Only `seat` where no holder sells it.
+    func seatsSold(with seat: SelectedSeat) -> [SelectedSeat] {
+        guard seat.resale != nil else { return [seat] }
+        let now = selection.first { $0.id == seat.id } ?? seat
+        return [now] + selection.filter { $0.id != seat.id && now.isSold(with: $0) }
+    }
+}
+
+extension SelectedSeat {
+    /// Whether a holder sells this seat only together with `other`.
+    func isSold(with other: SelectedSeat) -> Bool {
+        resale?.seatIds.contains(other.id) == true
+    }
+
+    /// How many seats leave the cart with this one, itself among them.
+    var soldTogetherCount: Int { max(1, resale?.seatIds.count ?? 1) }
 }
 
 /// How the row of a card that takes more than one seat stands.

@@ -174,6 +174,20 @@ card shows the price, the category, the view, seats together and the entrance, a
 `text`, up to two lines of your own about a seat. A line is cut after 160 letters,
 and the card goes without your words where the function throws.
 
+## Seats that their holders sell on
+
+A seat that its holder sells on has `resale` (`SeatResale`) in `snapshot.selection`.
+Its `seatIds` are the seats that go together, itself among them; one id is a seat that
+is sold on its own. The card and the cart say "Resale" for it.
+
+On a page with `resale-together-v1` the page keeps such seats together: one chosen
+chooses the others, and one given back gives back the others, in one snapshot. Where the
+buyer's limit leaves no room for all, none is chosen. The card asks about all of them
+with one button, and `snapshot.together` has `whole` set: there is no other number of
+them. `onSeatSelected` and `onSeatRemoved` are called for each. A seat that comes up for
+sale while the page is open is named alone at first, and with the others in the next
+snapshot; it needs no answer of its own.
+
 ## The waiting line
 
 On a page with `waiting-line-v1` an event can let buyers hold seats only in

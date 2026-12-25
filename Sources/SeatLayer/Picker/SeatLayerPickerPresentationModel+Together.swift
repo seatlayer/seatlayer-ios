@@ -16,17 +16,19 @@ struct SeatLayerPickerCardReceipt: Equatable {
 @MainActor
 extension SeatLayerPickerPresentationModel {
     /// The seats the card of `seat` asks about together, or nil where it asks
-    /// about one, or where the page can not say.
+    /// about one, where the page can not say, and where there is no other number
+    /// of them.
     func together(on seat: SelectedSeat) -> SeatLayerSeatsTogether? {
-        guard let together = controller.snapshot?.together, together.seatId == seat.id else {
-            return nil
-        }
+        guard let together = controller.snapshot?.together, together.seatId == seat.id,
+              !together.whole else { return nil }
         return together
     }
 
     /// `seat` and every seat that its card asks about with it, that one first.
     func seatsAskedAbout(with seat: SelectedSeat) -> [SelectedSeat] {
-        controller.snapshot?.seatsTogether(with: seat) ?? [seat]
+        guard let snapshot = controller.snapshot else { return [seat] }
+        let together = snapshot.seatsTogether(with: seat)
+        return together.count > 1 ? together : snapshot.seatsSold(with: seat)
     }
 
     /// Asks the page for `count` seats together, `seat` among them.

@@ -448,6 +448,25 @@ public struct SeatConfidenceDisclosure: Codable, Sendable, Equatable {
     }
 }
 
+/// What a seat that its holder sells on is sold with.
+///
+/// Seats that a holder put up together are bought together: the page chooses and
+/// gives back all of them at once.
+public struct SeatResale: Codable, Sendable, Equatable {
+    /// The ids of the seats that go together, this one among them, in the order
+    /// of the map. One for a seat that is sold on its own.
+    public var seatIds: [String]
+
+    public init(seatIds: [String]) {
+        self.seatIds = seatIds
+    }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        seatIds = try values.decodeIfPresent([String].self, forKey: .seatIds) ?? []
+    }
+}
+
 /// One selected seat.
 public struct SelectedSeat: Codable, Sendable, Equatable {
     public var id: String
@@ -510,6 +529,8 @@ public struct SelectedSeat: Codable, Sendable, Equatable {
     public var boothType: String?
     /// The way in to the seat ("Gate B"), in the organizer's words.
     public var entrance: String?
+    /// Set on a seat that its holder sells on, with the seats that go with it.
+    public var resale: SeatResale?
 
     /// What to show the buyer. Booking still uses `label`.
     public var buyerFacingLabel: String { displayLabel ?? label }

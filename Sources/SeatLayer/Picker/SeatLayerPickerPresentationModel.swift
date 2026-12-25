@@ -540,10 +540,13 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         defer { actionInFlight = false }
         var removed: [SeatLayerPickerCartLine] = []
         do {
-            for line in seatLayerPickerOneLinePerSuite(lines) {
+            var gone: Set<String> = []
+            for line in seatLayerPickerOneLinePerSuite(lines) where !gone.contains(line.label) {
+                let leaving = labelsLeaving(with: line.label)
                 _ = try await controller.removeCartLine(label: line.label)
                 removed.append(line)
-                seatRemovalSubject.send(line.label)
+                gone.formUnion(leaving)
+                leaving.forEach { seatRemovalSubject.send($0) }
             }
         } catch {
             if !removed.isEmpty { beginRemovalUndo(lines: removed, sessionId: sessionId) }
@@ -554,7 +557,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
 
     /// Take one line back out of the cart, and out of its hold when it has one.
     ///
-    /// One line of a whole suite gives back all of the suite.
+    /// One line of a whole suite gives back all of the suite, and one of the
+    /// seats that a holder sells together gives back all of those.
     public func removeCartLine(_ label: String) async throws {
         guard !label.isEmpty else { return }
         try requireCartMutation()
@@ -564,9 +568,17 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         }
         actionInFlight = true
         defer { actionInFlight = false }
+        let leaving = labelsLeaving(with: label)
         _ = try await controller.removeCartLine(label: label)
-        seatRemovalSubject.send(label)
+        leaving.forEach { seatRemovalSubject.send($0) }
         beginRemovalUndo(lines: [line], sessionId: sessionId)
+    }
+
+    /// `label`, and those of the seats that are sold only with that one.
+    private func labelsLeaving(with label: String) -> [String] {
+        guard let snapshot = controller.snapshot,
+              let seat = snapshot.selection.first(where: { $0.label == label }) else { return [label] }
+        return snapshot.seatsSold(with: seat).map(\.label)
     }
 
     @discardableResult
