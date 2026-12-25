@@ -279,7 +279,11 @@ private struct SeatLayerPickerSuiteCard: View {
                 style: slots.primaryButton,
                 destructive: false,
                 added: false,
-                invite: !touched && !reduceMotion && !SeatLayerPickerMotion.capturing,
+                invite: seatLayerPickerCardInvites(
+                    removing: false,
+                    touched: touched,
+                    still: reduceMotion || SeatLayerPickerMotion.capturing
+                ),
                 onInviteEnd: { touched = true },
                 action: { ask() },
                 tick: false

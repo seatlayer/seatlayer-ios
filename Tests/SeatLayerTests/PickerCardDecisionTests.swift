@@ -460,59 +460,14 @@ final class PickerCardDecisionTests: XCTestCase {
 
     // MARK: - The invitation
 
-    /// The offer stays open for as long as the buyer hesitates, and the button
-    /// leaves the invitation at exactly its resting size.
-    func testTheBreathStartsAtRestAndKeepsCycling() {
-        XCTAssertEqual(seatLayerPickerInviteBreath(elapsedMs: nil), 0)
-        XCTAssertEqual(seatLayerPickerInviteBreath(elapsedMs: 0), 0)
-        let delay = Double(SeatLayerPickerMotionDurationTokens.inviteBreatheDelay)
-        let span = Double(SeatLayerPickerMotionDurationTokens.inviteBreathe)
-        XCTAssertEqual(seatLayerPickerInviteBreath(elapsedMs: delay), 0)
-        // The peak is at the halfway mark of each breath.
-        XCTAssertEqual(
-            seatLayerPickerInviteBreath(elapsedMs: delay + span / 2),
-            1,
-            accuracy: 0.01
-        )
-        // And it comes back down, then goes round again.
-        XCTAssertEqual(
-            seatLayerPickerInviteBreath(elapsedMs: delay + span * 0.999),
-            0,
-            accuracy: 0.02
-        )
-        XCTAssertEqual(
-            seatLayerPickerInviteBreath(elapsedMs: delay + span * 1.5),
-            1,
-            accuracy: 0.01
-        )
+    func testTheCardPointsAtItsAnswerUntilItIsTouched() {
+        XCTAssertTrue(seatLayerPickerCardInvites(removing: false, touched: false, still: false))
+        XCTAssertFalse(seatLayerPickerCardInvites(removing: false, touched: true, still: false))
+        XCTAssertFalse(seatLayerPickerCardInvites(removing: false, touched: false, still: true))
     }
 
-    /// The button swells two per cent at the top of a breath — the figure the
-    /// Flutter widget test pins.
-    func testTheBreathPeaksAtTwoPerCentOfTheButton() {
-        let delay = Double(SeatLayerPickerMotionDurationTokens.inviteBreatheDelay)
-        let span = Double(SeatLayerPickerMotionDurationTokens.inviteBreathe)
-        let peak = 1 + seatLayerPickerInviteSwell
-            * seatLayerPickerInviteBreath(elapsedMs: delay + span / 2)
-        XCTAssertEqual(peak, 1.02, accuracy: 0.001)
-    }
-
-    /// One highlight crosses the button, once, after a short wait.
-    func testTheArrivalHighlightEntersAndLeaves() {
-        XCTAssertEqual(seatLayerPickerInviteSweep(elapsedMs: nil), 0)
-        let delay = Double(SeatLayerPickerMotionDurationTokens.inviteDelay)
-        let span = Double(SeatLayerPickerMotionDurationTokens.inviteSweep)
-        XCTAssertEqual(seatLayerPickerInviteSweep(elapsedMs: delay), 0)
-        XCTAssertEqual(seatLayerPickerInviteSweep(elapsedMs: delay + span / 2), 0.5)
-        XCTAssertEqual(seatLayerPickerInviteSweep(elapsedMs: delay + span * 4), 1)
-    }
-
-    func testTheEasingIsTheWebsOwnTwoKeyframeCurve() {
-        XCTAssertEqual(seatLayerPickerInviteEase(0), 0, accuracy: 0.001)
-        XCTAssertEqual(seatLayerPickerInviteEase(1), 1, accuracy: 0.001)
-        XCTAssertEqual(seatLayerPickerInviteEase(0.5), 0.5, accuracy: 0.02)
-        // Eased in and out rather than linear.
-        XCTAssertLessThan(seatLayerPickerInviteEase(0.25), 0.25)
-        XCTAssertGreaterThan(seatLayerPickerInviteEase(0.75), 0.75)
+    /// Nothing invites a buyer to remove a seat.
+    func testNothingPointsAtRemoveSeat() {
+        XCTAssertFalse(seatLayerPickerCardInvites(removing: true, touched: false, still: false))
     }
 }

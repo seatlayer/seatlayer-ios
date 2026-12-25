@@ -15,6 +15,13 @@
   answers that picture as a JPEG, and `supportsSeatStill` says whether the page
   draws one.
 
+**Improved**
+
+- **An open seat card works less.** The light that crosses "Add seat" and the
+  breath after it run in the system's renderer. Before, the button was built again
+  for every frame, for as long as the card was open. As on the web, a ring now
+  fades in and out around the button, and the button stands still.
+
 **Fixed**
 
 - **The venue's own photographs show on the seat card.** `SeatLayerPicker` never
@@ -23,6 +30,8 @@
   event. A transport the app has bound above the picker stays. A layout of your own
   in `SeatLayerPickerScope` still adds `.seatLayerBuyerAssets(for: configuration)`,
   and the README says so.
+- **Nothing points at "Remove seat" any more.** The card that takes a seat out of
+  the cart asked for the press the same way.
 
 ## 0.8.0
 

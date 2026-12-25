@@ -5,8 +5,9 @@ import SwiftUI
 ///
 /// Three things happen on `Add seat`, and each says something the still button
 /// cannot. On arrival one highlight crosses it: this is the thing to press.
-/// While it waits it breathes, slowly, for as long as it waits: the offer is
-/// still open, and it is the buyer's own hesitation that keeps it open. On the
+/// While it waits a ring around it breathes, slowly, for as long as it waits:
+/// the offer is still open, and it is the buyer's own hesitation that keeps it
+/// open. On the
 /// press its own ink fills from the leading edge under a drawn check and the
 /// word turns to `Added`: the ticket is in the cart. Only the last of the three
 /// is about the buyer's own action, and the ticket was counted before the sweep
@@ -36,56 +37,25 @@ struct SeatLayerPickerAddSeatButton: View {
     /// more has nothing to tick off.
     var tick = true
 
-    @State private var inviteStart = Date()
     @State private var press: Double = 0
 
     var body: some View {
-        Group {
-            if invite {
-                TimelineView(.animation) { context in
-                    surface(elapsedMs: context.date.timeIntervalSince(inviteStart) * 1000)
-                }
-            } else {
-                surface(elapsedMs: nil)
-            }
-        }
-        .onChange(of: added) { isAdded in
-            guard isAdded else { return }
-            withAnimation(.linear(
-                duration: Double(SeatLayerPickerMotionDurationTokens.pressSweep) / 1000
-            )) {
-                press = 1
-            }
-        }
-    }
-
-    private func surface(elapsedMs: Double?) -> some View {
-        let breath = seatLayerPickerInviteBreath(elapsedMs: elapsedMs)
-        let sweep = seatLayerPickerInviteSweep(elapsedMs: elapsedMs)
-        return content(sweep: sweep)
-            .scaleEffect(1 + seatLayerPickerInviteSwell * breath)
+        content
+            // The ring is drawn outside the button's own box, which clips.
             .background {
-                // The halo is drawn outside the button's own box, and its
-                // colour holds while only its reach grows — a halo that fades
-                // as it widens reads as a ripple leaving the button, and this
-                // one is the button itself swelling.
-                if breath > 0 {
-                    let spread = seatLayerPickerInviteHalo * breath
-                    RoundedRectangle(
-                        cornerRadius: SeatLayerPickerRadiusTokens.button + spread / 2,
-                        style: .continuous
-                    )
-                    .strokeBorder(
-                        palette.accent.opacity(seatLayerPickerInviteHaloInk),
-                        lineWidth: spread
-                    )
-                    .padding(-spread / 2)
-                    .allowsHitTesting(false)
+                if invite { SeatLayerPickerInviteRing(color: palette.accent) }
+            }
+            .onChange(of: added) { isAdded in
+                guard isAdded else { return }
+                withAnimation(.linear(
+                    duration: Double(SeatLayerPickerMotionDurationTokens.pressSweep) / 1000
+                )) {
+                    press = 1
                 }
             }
     }
 
-    private func content(sweep: Double) -> some View {
+    private var content: some View {
         Button { action?() } label: {
             HStack(spacing: 7) {
                 if destructive, !added {
@@ -132,21 +102,7 @@ struct SeatLayerPickerAddSeatButton: View {
                                 .frame(width: geometry.size.width * press)
                         }
                     }
-                    // A band two button-widths wide crossing from wholly
-                    // leading to wholly trailing, so the highlight enters and
-                    // leaves rather than fading in place.
-                    if sweep > 0, sweep < 1 {
-                        LinearGradient(
-                            stops: [
-                                .init(color: ink.opacity(0), location: 0),
-                                .init(color: ink.opacity(0.24), location: 0.32),
-                                .init(color: ink.opacity(0.24), location: 0.68),
-                                .init(color: ink.opacity(0), location: 1),
-                            ],
-                            startPoint: UnitPoint(x: sweep * 2 - 1.5, y: 0.5),
-                            endPoint: UnitPoint(x: sweep * 2 + 0.5, y: 0.5)
-                        )
-                    }
+                    if invite { SeatLayerPickerInviteLight(ink: ink) }
                 }
             }
             .clipShape(shape)
