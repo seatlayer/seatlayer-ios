@@ -342,7 +342,7 @@ struct SeatLayerPickerConfirmationCard: View {
                 count: count,
                 palette: palette,
                 strings: style.strings,
-                onChange: busy ? nil : { presentation.askSeatsTogether(seat, count: $0) }
+                onStep: busy ? nil : { presentation.stepSeatsTogether(seat, by: $0) }
             )
         }
     }

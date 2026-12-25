@@ -101,6 +101,52 @@ final class PickerSeatsTogetherTests: XCTestCase {
         XCTAssertFalse(SeatLayerPickerTogetherCount(count: 1, most: 2).canTakeFewer)
     }
 
+    /// Presses that come quicker than the card is drawn again: each is a step
+    /// from the number before it.
+    func testQuickPressesAllCount() async throws {
+        let picker = try await Picker(Row())
+        await picker.row.hold()
+        let seat = try picker.seat
+        for _ in 0..<3 { picker.presentation.stepSeatsTogether(seat, by: 1) }
+        XCTAssertEqual(picker.presentation.askedSeats, 4)
+        await picker.row.release()
+        await picker.presentation.askingForSeats?.value
+        XCTAssertEqual(picker.names.title, "Row D, seats 2 to 5")
+
+        for _ in 0..<2 { picker.presentation.stepSeatsTogether(seat, by: -1) }
+        XCTAssertEqual(picker.presentation.askedSeats, 2)
+        await picker.presentation.askingForSeats?.value
+        XCTAssertEqual(picker.names.title, "Row D, seats 3 and 4")
+    }
+
+    func testAPressPastTheMostOrUnderOneAsksForNothing() async throws {
+        let picker = try await Picker(Row(most: 2))
+        let seat = try picker.seat
+        picker.presentation.stepSeatsTogether(seat, by: -1)
+        XCTAssertNil(picker.presentation.askingForSeats)
+        for _ in 0..<3 { picker.presentation.stepSeatsTogether(seat, by: 1) }
+        XCTAssertEqual(picker.presentation.askedSeats, 2)
+        await picker.presentation.askingForSeats?.value
+        picker.presentation.stepSeatsTogether(seat, by: 1)
+        XCTAssertNil(picker.presentation.askedSeats)
+        let asked = await picker.row.asked
+        XCTAssertEqual(asked, [1, 2])
+    }
+
+    /// Without a request on its way a step counts from what the page has said
+    /// last, also where that is another number than was asked for.
+    func testAStepCountsFromWhatThePageSaidLast() async throws {
+        let picker = try await Picker(Row())
+        await picker.ask(for: 4)
+        picker.controller.accept(snapshot: Row.chosen([3, 4], revision: 40, most: 4))
+        let seat = try picker.seat
+        picker.presentation.stepSeatsTogether(seat, by: 1)
+        XCTAssertEqual(picker.presentation.askedSeats, 3)
+        await picker.presentation.askingForSeats?.value
+        let asked = await picker.row.asked
+        XCTAssertEqual(asked, [1, 4, 3])
+    }
+
     /// A seat that another buyer takes leaves the card: the page says so, and
     /// the card follows it.
     func testTheSeatsCanChangeWhileTheCardAsks() async throws {

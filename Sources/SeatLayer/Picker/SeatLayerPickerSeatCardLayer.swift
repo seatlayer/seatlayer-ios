@@ -6,8 +6,8 @@ import SwiftUI
 /// One place so the three cannot drift apart. The card has ONE home, at the foot
 /// — in the ready-made layout it is a sheet on the foot of the screen, in one of
 /// your own it rests a constant inset above the foot of the map — the veil's
-/// hole follows the seat wherever the runtime has panned it to, and the lift is
-/// asked for and given back in step with the card arriving and leaving.
+/// hole follows its seats wherever the runtime has panned them to, and the lift
+/// is asked for and given back in step with the card arriving and leaving.
 ///
 /// Over the 3D venue only the card is left of the three. The seat is already
 /// the picture, so there is nothing to spotlight, and the flat map's pan has
@@ -124,11 +124,18 @@ public struct SeatLayerPickerSeatCardLayer: View {
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
         } else {
+            let seatPoint = seatLayerPickerSeatPoint(of: subject.seat, controller: controller)
             SeatLayerPickerSpotlight(
-                seatPoint: seatLayerPickerSeatPoint(of: subject.seat, controller: controller),
+                seatPoint: seatPoint,
                 anchorDy: lift.anchorDy,
                 focus: controller.focusPoint,
                 seatId: subject.seat.id,
+                light: seatLayerPickerSeatLight(
+                    pressed: seatPoint,
+                    others: subject.others.compactMap {
+                        seatLayerPickerSeatPoint(of: $0, controller: controller)
+                    }
+                ),
                 tint: slots.scrim,
                 sheetTop: ownSheetHeight > 0 ? Double(area.height) - ownSheetHeight : nil,
                 // Tapping the glass gives the seat back. On this platform the

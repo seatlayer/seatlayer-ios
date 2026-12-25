@@ -47,6 +47,18 @@ extension SeatLayerPickerPresentationModel {
         }
     }
 
+    /// Asks for `step` seats more than now, or fewer where it is below zero.
+    ///
+    /// It counts from the newest number, which the card may not have been drawn
+    /// with yet: presses that come quicker than that are a step each.
+    func stepSeatsTogether(_ seat: SelectedSeat, by step: Int) {
+        guard let together = together(on: seat) else { return }
+        let now = askedSeats ?? seatsAskedAbout(with: seat).count
+        let next = min(max(1, now + step), together.most)
+        guard next != now else { return }
+        askSeatsTogether(seat, count: next)
+    }
+
     /// The number belongs to the card it was pressed on.
     func forgetAskedSeats() {
         askingForSeats?.cancel()
