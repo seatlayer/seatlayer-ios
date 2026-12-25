@@ -332,6 +332,14 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
     public var max3DSeats: Int?
     /// Whether the 3D venue draws its standing crowd.
     public var enable3DCrowd: Bool
+    /// Whether the venue in 3D is made ready while the buyer looks at the map,
+    /// so that a press on 3D shows it at once.
+    ///
+    /// It begins a few seconds after the last touch on the map, never while
+    /// seats are held, and is let go after three minutes. The first time it
+    /// downloads about 330 kB, also for a buyer who never opens 3D; `false`
+    /// waits for the press, as a page without `prepare-3d-v1` always does.
+    public var prepare3D: Bool
     /// How fingers move the 3D venue. `nil` takes the map's default, `.map`.
     /// `.classic` keeps the earlier gestures and draws the Rotate / Move
     /// control they need.
@@ -375,6 +383,7 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
         initialHoldId: String? = nil,
         max3DSeats: Int? = nil,
         enable3DCrowd: Bool = true,
+        prepare3D: Bool = true,
         touchNavigation3D: SeatLayer3DTouchNavigation? = nil,
         hideEventDetails: Bool = false,
         eventName: String? = nil,
@@ -400,6 +409,7 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
         self.initialHoldId = initialHoldId
         self.max3DSeats = max3DSeats
         self.enable3DCrowd = enable3DCrowd
+        self.prepare3D = prepare3D
         self.touchNavigation3D = touchNavigation3D
         self.hideEventDetails = hideEventDetails
         self.eventName = eventName
@@ -435,6 +445,7 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
         if let normalizedInitialHoldId { config["initialHoldId"] = .string(normalizedInitialHoldId) }
         if let normalizedMax3DSeats { config["max3DSeats"] = .int(normalizedMax3DSeats) }
         if !enable3DCrowd { config["enable3DCrowd"] = .bool(false) }
+        if enable3D && prepare3D { config["prepare3D"] = .bool(true) }
         if let touchNavigation3D { config["touchNavigation3D"] = .string(touchNavigation3D.rawValue) }
         if !normalizedLanguages.isEmpty {
             config["languages"] = .array(normalizedLanguages.map(JSONValue.string))

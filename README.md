@@ -294,6 +294,10 @@ zones, each zone with what it starts at.
 3D. Set `initialBuyerView: .map` or `.venue3D` in `SeatLayerPickerOptions` to
 decide it in the app. Where 3D cannot be shown the map stays.
 
+**3D made ready ahead.** While the buyer looks at the map the page makes 3D ready,
+so that it opens at once. `prepare3D: false` waits for the press and saves a
+download of about 330 kB for buyers who never open it.
+
 **Your own prices.** Show the prices your backend charges on the price list, the
 seat card and the cart, by category and by single seat:
 
