@@ -169,8 +169,9 @@ struct SeatLayerPickerSeatsTogetherRow: View {
     let count: SeatLayerPickerTogetherCount
     let palette: SeatLayerPickerPalette
     let strings: SeatLayerPickerStrings
-    /// Asks for another number; nil while the picker is busy.
-    let onChange: ((Int) -> Void)?
+    /// Asks for one seat more or one fewer, 1 or -1; nil while the picker is
+    /// busy.
+    let onStep: ((Int) -> Void)?
 
     var body: some View {
         HStack(spacing: SeatLayerPickerSizeTokens.confirmStepGap) {
@@ -205,8 +206,8 @@ struct SeatLayerPickerSeatsTogetherRow: View {
             cornerRadius: SeatLayerPickerRadiusTokens.confirmTier,
             style: .continuous
         )
-        let action = allowed ? onChange : nil
-        return Button { action?(count.count + step) } label: {
+        let action = allowed ? onStep : nil
+        return Button { action?(step) } label: {
             SeatLayerPickerCardGlyph(
                 symbol: symbol,
                 box: SeatLayerPickerSizeTokens.confirmStepFontSize
