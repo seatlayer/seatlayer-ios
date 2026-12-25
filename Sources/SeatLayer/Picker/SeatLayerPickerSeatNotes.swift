@@ -222,6 +222,44 @@ public func seatLayerSeatNotes(
     )
 }
 
+/// What the card of a seat that its holder sells on says first, with `count`
+/// seats on that card. Nil for any other seat.
+func seatLayerResaleNote(
+    for seat: SelectedSeat,
+    count: Int,
+    strings: SeatLayerPickerStrings
+) -> SeatLayerSeatNote? {
+    guard seat.resale != nil else { return nil }
+    return SeatLayerSeatNote(
+        key: "resale",
+        iconKey: "resale",
+        title: strings.text(.resale),
+        tone: .access,
+        note: count > 1
+            ? strings.text(SeatLayerPickerPluralKeys.soldTogether, count: count)
+            : strings.text(.resaleHolder)
+    )
+}
+
+/// The rows of a seat in the cart. One that is sold on its own says no more there
+/// than that it is on resale.
+func seatLayerCartNotes(
+    for seat: SelectedSeat,
+    strings: SeatLayerPickerStrings
+) -> [SeatLayerSeatNote] {
+    let together = seat.soldTogetherCount
+    let resale = seatLayerResaleNote(for: seat, count: together, strings: strings).map { note in
+        SeatLayerSeatNote(
+            key: note.key,
+            iconKey: note.iconKey,
+            title: note.title,
+            tone: note.tone,
+            note: together > 1 ? note.note : nil
+        )
+    }
+    return [resale].compactMap { $0 } + seatLayerSeatNotes(for: seat, strings: strings)
+}
+
 // MARK: - What a tone paints
 
 /// The roles a note's colours are mixed from.

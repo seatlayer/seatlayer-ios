@@ -2,7 +2,7 @@ import CoreGraphics
 import XCTest
 @testable import SeatLayer
 
-/// The seventeen shared drawings, and the small SVG reader behind them.
+/// The shared drawings, and the small SVG reader behind them.
 ///
 /// The path data is the contract between the ports, so these assert that every
 /// key the note rows can name resolves to a real drawing inside the authored
@@ -18,12 +18,12 @@ final class PickerSeatIconTests: XCTestCase {
     func testTheTwelveAccommodationsAndTheOtherMarksAreAllDrawn() {
         let marks = [
             "restrictedView", "obstructedView", "premium", "note", "contrast",
-            "aisle", "entrance", "booth",
+            "aisle", "entrance", "booth", "resale",
         ]
         for key in accommodations + marks {
             XCTAssertNotNil(seatLayerSeatIconPath(key), key)
         }
-        XCTAssertEqual(seatLayerSeatGlyphs.count, 20)
+        XCTAssertEqual(seatLayerSeatGlyphs.count, 21)
     }
 
     /// A row whose drawing this build has no name for prints its words alone.

@@ -237,7 +237,7 @@ func seatLayerPickerNextQuestion(
     return waiting.first { $0.suite?.id == suite.id }
 }
 
-/// Whether the buyer has answered for `seat`, or for the suite it stands for.
+/// Whether the buyer has answered for `seat`, or for one of those it stands for.
 func seatLayerPickerIsAnswered(
     _ seat: SelectedSeat,
     in selection: [SelectedSeat],
@@ -248,12 +248,15 @@ func seatLayerPickerIsAnswered(
     }
 }
 
-/// `seat` and, when it stands for a suite, every selected seat of that suite.
+/// `seat` and every selected seat that it stands for: those of its suite, and
+/// those that are sold only with it.
 func seatLayerPickerSeats(
     with seat: SelectedSeat,
     in selection: [SelectedSeat]
 ) -> [SelectedSeat] {
-    guard let suite = seat.suite else { return [seat] }
+    guard let suite = seat.suite else {
+        return [seat] + selection.filter { $0.id != seat.id && seat.isSold(with: $0) }
+    }
     return [seat] + selection.filter { $0.suite?.id == suite.id }
 }
 

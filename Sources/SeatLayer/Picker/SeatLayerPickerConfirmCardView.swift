@@ -146,9 +146,11 @@ func seatLayerPickerCardQuestion(
     ) else { return nil }
     guard seatLayerPickerCategoryIsSelectable(seat, in: snapshot) else { return nil }
     guard question == .add else {
+        let leaving = snapshot?.seatsSold(with: seat) ?? [seat]
         return SeatLayerPickerCardSubject(
-            seat: seat,
+            seat: leaving.first ?? seat,
             question: .remove,
+            others: Array(leaving.dropFirst()),
             suite: snapshot?.suite(of: seat)
         )
     }
@@ -424,7 +426,9 @@ struct SeatLayerPickerConfirmationCard: View {
     }
 
     private var notes: [SeatLayerSeatNote] {
-        suite.map(seatLayerPickerSuiteNotes) ?? seatLayerSeatNotes(
+        if let suite { return seatLayerPickerSuiteNotes(suite) }
+        let resale = seatLayerResaleNote(for: seat, count: seats.count, strings: style.strings)
+        return [resale].compactMap { $0 } + seatLayerSeatNotes(
             for: seat,
             strings: style.strings,
             showEntrance: shows.showEntrance
@@ -479,7 +483,10 @@ struct SeatLayerPickerConfirmationCard: View {
 
     private var primaryLabel: String {
         seats.count > 1
-            ? style.strings.text(SeatLayerPickerPluralKeys.addSeats, count: seats.count)
+            ? style.strings.text(
+                removing ? SeatLayerPickerPluralKeys.removeSeats : SeatLayerPickerPluralKeys.addSeats,
+                count: seats.count
+            )
             : seatLayerPickerCardPrimaryWords(
                 seat,
                 suite: suite,
@@ -541,11 +548,12 @@ struct SeatLayerPickerConfirmationCard: View {
     /// SAME path the cart's own ✕ takes — this only puts a card in front of it.
     private func remove() {
         answering = true
+        let leaving = seats
         controller.emitHaptic(.ticketRemoved)
         Task { @MainActor in
             do {
                 try await presentation.removeCartLine(seat.label)
-                onAction?(.remove, seat)
+                leaving.forEach { onAction?(.remove, $0) }
                 presentation.dismissCandidate()
             } catch {
                 answering = false

@@ -139,7 +139,18 @@ public struct SeatLayerPickerCartCard: View {
     /// What VoiceOver offers as the card's own action, so the rotor reaches
     /// the removal without hunting for the ×.
     private var removeActionName: String {
-        suite?.removeText ?? style.strings.text(.removeSeat)
+        if leavesTogether {
+            return style.strings.text(
+                SeatLayerPickerPluralKeys.removeSeats,
+                count: seat?.soldTogetherCount ?? 1
+            )
+        }
+        return suite?.removeText ?? style.strings.text(.removeSeat)
+    }
+
+    /// Whether other seats leave the cart with this one.
+    private var leavesTogether: Bool {
+        suite == nil && (seat?.soldTogetherCount ?? 1) > 1
     }
 
     // MARK: - Words
@@ -284,7 +295,7 @@ public struct SeatLayerPickerCartCard: View {
     /// The words a seat's own attributes earn, said once, on the card.
     @ViewBuilder
     private func notes(palette: SeatLayerPickerPalette) -> some View {
-        let rows = seat.map { seatLayerSeatNotes(for: $0, strings: style.strings) } ?? []
+        let rows = seat.map { seatLayerCartNotes(for: $0, strings: style.strings) } ?? []
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: SeatLayerPickerSizeTokens.cartNoteGap) {
                 Rectangle()
@@ -443,7 +454,10 @@ public struct SeatLayerPickerCartCard: View {
         .foregroundColor(palette.mutedText)
         .disabled(removing)
         .accessibilityLabel(
-            [removeActionName, text.name, suite == nil ? line.seatNumber ?? "" : ""]
+            // Several seats are not named after one of them.
+            (leavesTogether
+                ? [removeActionName]
+                : [removeActionName, text.name, suite == nil ? line.seatNumber ?? "" : ""])
                 .filter { !$0.isEmpty }
                 .joined(separator: " ")
         )

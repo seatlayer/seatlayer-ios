@@ -79,6 +79,18 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     case addSeatsOne
     /// Add {count} seats
     case addSeatsOther
+    /// Remove {count} seat
+    case removeSeatsOne
+    /// Remove {count} seats
+    case removeSeatsOther
+    /// Resale
+    case resale
+    /// The holder of this seat is selling it.
+    case resaleHolder
+    /// This {count} seat is sold together.
+    case soldTogetherOne
+    /// These {count} seats are sold together.
+    case soldTogetherOther
     /// Look around
     case lookAround
     /// Aisle seat
@@ -597,6 +609,10 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
         switch self {
         case .addSeatsOne: return "addSeats.one"
         case .addSeatsOther: return "addSeats.other"
+        case .removeSeatsOne: return "removeSeats.one"
+        case .removeSeatsOther: return "removeSeats.other"
+        case .soldTogetherOne: return "soldTogether.one"
+        case .soldTogetherOther: return "soldTogether.other"
         case .activeFiltersOne: return "activeFilters.one"
         case .activeFiltersOther: return "activeFilters.other"
         case .accessibilityFiltersActiveOne: return "accessibilityFiltersActive.one"
@@ -663,6 +679,16 @@ public enum SeatLayerPickerPluralKeys {
     public static let addSeats = SeatLayerPickerPluralKey(
         one: .addSeatsOne,
         other: .addSeatsOther
+    )
+    /// `removeSeats`
+    public static let removeSeats = SeatLayerPickerPluralKey(
+        one: .removeSeatsOne,
+        other: .removeSeatsOther
+    )
+    /// `soldTogether`
+    public static let soldTogether = SeatLayerPickerPluralKey(
+        one: .soldTogetherOne,
+        other: .soldTogetherOther
     )
     /// `activeFilters`
     public static let activeFilters = SeatLayerPickerPluralKey(
@@ -798,6 +824,12 @@ public enum SeatLayerPickerStringTokens {
         .priceEach: "{price} each",
         .addSeatsOne: "Add {count} seat",
         .addSeatsOther: "Add {count} seats",
+        .removeSeatsOne: "Remove {count} seat",
+        .removeSeatsOther: "Remove {count} seats",
+        .resale: "Resale",
+        .resaleHolder: "The holder of this seat is selling it.",
+        .soldTogetherOne: "This {count} seat is sold together.",
+        .soldTogetherOther: "These {count} seats are sold together.",
         .lookAround: "Look around",
         .aisleSeat: "Aisle seat",
         .entrance: "Entrance",

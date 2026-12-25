@@ -218,7 +218,7 @@ final class PickerRetryTests: XCTestCase {
         holdActive: Bool = false
     ) {
         controller.connect(transport: transport, bundleInfo: BundleInfo([
-            "bundle": "1.7.14",
+            "bundle": "1.7.15",
             "protocol": ["min": 2, "max": 2],
             "capabilities": .array([]),
             "commands": .array(commands.map(JSONValue.string)),

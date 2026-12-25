@@ -119,13 +119,23 @@ public struct SeatLayerPickerCartList: View {
         // The cue is the answer to the press, so it fires on the press rather
         // than on the runtime's reply: the card is already fading by then.
         controller.emitHaptic(.ticketRemoved)
-        removing.insert(row.id)
-        let key = row.id
+        let leaving = rowsLeaving(with: row)
+        removing.formUnion(leaving)
         let label = row.line.label
         runPickerAction(controller) {
-            defer { removing.remove(key) }
+            defer { removing.subtract(leaving) }
             try await presentation.removeCartLine(label)
         }
+    }
+
+    /// The card of `row`, and those of the seats that are sold only with that one.
+    private func rowsLeaving(with row: SeatLayerPickerCartRow) -> Set<String> {
+        guard row.suite == nil, let snapshot = controller.snapshot,
+              let seat = snapshot.selection.first(where: { $0.label == row.line.label }) else {
+            return [row.id]
+        }
+        let labels = Set(snapshot.seatsSold(with: seat).map(\.label))
+        return Set(rows.filter { labels.contains($0.line.label) }.map(\.id)).union([row.id])
     }
 }
 
