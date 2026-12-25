@@ -35,12 +35,11 @@ final class PickerResaleTests: XCTestCase {
     func testSeatsSoldTogetherAreOneQuestionInNoOtherNumber() async throws {
         let picker = Picker()
         picker.show([3, 4], pair: [3, 4], asked: true)
-        let subject = try XCTUnwrap(picker.subject)
-        XCTAssertEqual(subject.question, .add)
-        XCTAssertEqual(subject.seats.map(\.label), ["D-3", "D-4"])
-        XCTAssertNil(subject.together)
+        let seat = try XCTUnwrap(picker.presentation.pendingSeat)
+        XCTAssertEqual(picker.asked, ["D-3", "D-4"])
+        XCTAssertNil(picker.presentation.together(on: seat))
         XCTAssertEqual(picker.presentation.confirmedTicketCount, 0)
-        let note = seatLayerResaleNote(for: subject.seat, count: 2, strings: picker.strings)
+        let note = seatLayerResaleNote(for: seat, count: 2, strings: picker.strings)
         XCTAssertEqual(note?.title, "Resale")
         XCTAssertEqual(note?.note, "These 2 seats are sold together.")
 
@@ -48,13 +47,14 @@ final class PickerResaleTests: XCTestCase {
         XCTAssertEqual(taken?.map(\.label), ["D-3", "D-4"])
         XCTAssertEqual(picker.told, ["D-3", "D-4"])
         XCTAssertEqual(picker.presentation.confirmedTicketCount, 2)
-        XCTAssertNil(picker.subject?.together, "the card keeps its shape while it says Added")
+        // The card keeps its shape while it says that they are added.
+        XCTAssertEqual(picker.presentation.receipt?.most, 1)
     }
 
     func testASeatSoldOnItsOwnSaysWhoSellsIt() throws {
         let picker = Picker()
         picker.show([3], pair: [3])
-        let seat = try XCTUnwrap(picker.subject?.seat)
+        let seat = try XCTUnwrap(picker.presentation.pendingSeat)
         XCTAssertEqual(
             seatLayerResaleNote(for: seat, count: 1, strings: picker.strings)?.note,
             "The holder of this seat is selling it."
@@ -75,12 +75,12 @@ final class PickerResaleTests: XCTestCase {
         picker.show([3], pair: [3])
         picker.presentation.confirmPending()
         picker.show([3, 4], pair: [3, 4])
-        XCTAssertNil(picker.subject)
+        XCTAssertNil(picker.presentation.pendingSeat)
         XCTAssertEqual(picker.presentation.confirmedTicketCount, 2)
 
         // Any other seat is a question of its own.
         picker.show([3, 4, 7], pair: [3, 4])
-        XCTAssertEqual(picker.subject?.seats.map(\.label), ["D-7"])
+        XCTAssertEqual(picker.asked, ["D-7"])
     }
 
     // MARK: - Out of the cart
@@ -90,8 +90,8 @@ final class PickerResaleTests: XCTestCase {
         picker.show([3, 4], pair: [3, 4], asked: true)
         picker.presentation.confirmPending()
         picker.presentation.acceptRetap(try XCTUnwrap(picker.controller.snapshot?.selection.last))
-        XCTAssertEqual(picker.subject?.question, .remove)
-        XCTAssertEqual(picker.subject?.seats.map(\.label), ["D-4", "D-3"])
+        XCTAssertEqual(picker.presentation.cardIntent, .remove)
+        XCTAssertEqual(picker.asked, ["D-4", "D-3"])
     }
 
     func testTheyLeaveTheCartWithOneRequest() async throws {
@@ -126,7 +126,6 @@ final class PickerResaleTests: XCTestCase {
         let page = PickerPageTransport()
         let controller: SeatLayerPickerController
         let presentation: SeatLayerPickerPresentationModel
-        let options: SeatLayerPickerOptions
         let strings = SeatLayerPickerStrings()
         private(set) var told: [String] = []
         private(set) var removed: [String] = []
@@ -136,7 +135,6 @@ final class PickerResaleTests: XCTestCase {
         init() {
             var options = SeatLayerPickerOptions()
             options.confirmSelection = true
-            self.options = options
             controller = PickerPage.controller(
                 transport: page,
                 capabilities: ["seats-together-v1", "resale-together-v1"],
@@ -151,11 +149,10 @@ final class PickerResaleTests: XCTestCase {
             }.store(in: &cancellables)
         }
 
-        /// What the card is about.
-        var subject: SeatLayerPickerCardSubject? {
-            seatLayerPickerCardQuestion(
-                presentation: presentation, controller: controller, options: options
-            )
+        /// The seats the card asks about, the pressed one first.
+        var asked: [String] {
+            (presentation.pendingSeat ?? presentation.candidateSeat)
+                .map { presentation.seatsAskedAbout(with: $0).map(\.label) } ?? []
         }
 
         func show(_ seats: [Int], pair: [Int], asked: Bool = false) {
