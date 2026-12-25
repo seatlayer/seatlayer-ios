@@ -68,7 +68,14 @@ func seatLayerPickerSeatCardNames(
         )
     }
     let section = seat.sectionLabel?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-    let facts = [section, sameName(kind, section) ? "" : kind]
+    // A ticket in the cart has its type already, where there was one to choose.
+    let tiers = inCart ? seat.tiers ?? [] : []
+    let bought = tiers.count > 1 ? tiers.first { $0.id == seat.tierId }?.name : nil
+    let facts = [
+        section,
+        sameName(kind, section) ? "" : kind,
+        bought?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    ]
     if let table = seatLayerPickerTableIdentity(seat, strings: strings, inCart: inCart),
        let name = table.last {
         return SeatLayerPickerSeatCardNames(

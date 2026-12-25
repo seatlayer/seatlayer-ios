@@ -57,6 +57,15 @@ final class PickerSeatCardWordsTests: XCTestCase {
         XCTAssertEqual(names([bare], category: nil).place, "")
     }
 
+    func testATicketInTheCartSaysItsTypeWhereThereWasOneToChoose() throws {
+        let types = #","tierId":"child","tiers":[{"id":"adult","name":"Adult","price":60},{"id":"child","name":"Child","price":30}]"#
+        let ticket = try stalls("3", more: types)
+        XCTAssertEqual(names([ticket], inCart: true).place, "Stalls D · Standard · Child")
+        XCTAssertEqual(names([ticket]).place, "Stalls D · Standard")
+        let alone = try stalls("3", more: #","tierId":"adult","tiers":[{"id":"adult","name":"Adult","price":60}]"#)
+        XCTAssertEqual(names([alone], inCart: true).place, "Stalls D · Standard")
+    }
+
     /// The sentence is the translator's, in the order of their language.
     func testTheNameIsASentenceOfTheBuyersLanguage() throws {
         let one = [try stalls("3")]

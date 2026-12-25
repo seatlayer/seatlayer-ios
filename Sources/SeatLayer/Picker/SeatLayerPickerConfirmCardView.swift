@@ -352,7 +352,7 @@ struct SeatLayerPickerConfirmationCard: View {
             tiers: tiers,
             fallbackCurrency: seat.currency ?? controller.snapshot?.currency ?? "USD",
             selection: tierSelection,
-            enabled: !busy && !removing,
+            enabled: !busy,
             offers: tierOffers,
             showPrice: shows.showPrice
         )
@@ -372,11 +372,10 @@ struct SeatLayerPickerConfirmationCard: View {
         return offers
     }
 
-    /// The type the buyer has chosen on this card. A seat that is in the cart
-    /// already keeps the one it was bought with.
+    /// The type the buyer has chosen on this card.
     private var tierSelection: Binding<String?> {
         let own = seat.tierId ?? tiers.first?.id
-        guard !removing, !added else { return .constant(own) }
+        guard !added else { return .constant(own) }
         return Binding(
             get: { subject.tierId ?? own },
             set: { presentation.choosePendingTier($0) }
@@ -413,7 +412,7 @@ struct SeatLayerPickerConfirmationCard: View {
     private var suite: SeatLayerPickerSuite? { subject.suite }
 
     /// The ticket types to choose from: none for a suite, which has one price.
-    private var tiers: [CategoryTier] { suite == nil ? seat.tiers ?? [] : [] }
+    private var tiers: [CategoryTier] { suite == nil && !removing ? seat.tiers ?? [] : [] }
 
     /// One type alone is no choice: only what it has to say for itself is said.
     private var loneTierGuidance: String? {
