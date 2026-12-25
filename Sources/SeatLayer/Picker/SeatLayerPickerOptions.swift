@@ -369,6 +369,8 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
     /// `SeatLayerPickerController.suiteRequest` yourself. With `false` a press
     /// on such a suite does nothing. A picker with `readOnly` never asks.
     public var suiteRequests: Bool?
+    /// What the seat card shows, and your own words on it.
+    public var seatCard: SeatLayerSeatCardOptions
 
     public init(
         layout: SeatLayerPickerLayoutMode = .adaptive,
@@ -395,7 +397,8 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
         haptics: Bool = true,
         languages: [String] = [],
         pricing: SeatLayerPickerPricing? = nil,
-        suiteRequests: Bool? = nil
+        suiteRequests: Bool? = nil,
+        seatCard: SeatLayerSeatCardOptions = .init()
     ) {
         self.layout = layout
         self.chrome = chrome
@@ -422,6 +425,7 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
         self.languages = languages
         self.pricing = pricing
         self.suiteRequests = suiteRequests
+        self.seatCard = seatCard
     }
 
     /// Whether the page is told that this picker has the card of a suite sold

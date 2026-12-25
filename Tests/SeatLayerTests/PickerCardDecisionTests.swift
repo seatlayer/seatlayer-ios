@@ -242,21 +242,13 @@ final class PickerCardDecisionTests: XCTestCase {
     func testACardTooTallForBothRoomsStandsOnTheSideOfItsSeat() {
         let wide = CGSize(width: 1000, height: 460)
         let least = SeatLayerPickerSizeTokens.confirmCardWideMinHeight
-        let air = SeatLayerPickerSizeTokens.confirmCardGutter
         for x in [200.0, 800.0] {
             let seat = CGPoint(x: x, y: 230)
             let room = seatLayerPickerCardRoomBesideSeat(map: wide, seat: seat)
             XCTAssertEqual(room, 460 - edge * 2, "neither room reaches \(least)")
             let tall = CGSize(width: 396, height: 340)
             let at = seatLayerPickerCardBesideSeat(card: tall, map: wide, seat: seat)
-            // The card itself, without the gutter it is measured with.
-            let left = Double(at.x) + air
-            let right = Double(at.x) + 396 - air
-            if x < 500 {
-                XCTAssertEqual(left, x + gap)
-            } else {
-                XCTAssertEqual(right, x - gap)
-            }
+            XCTAssertEqual(Double(at.x), x < 500 ? x + gap : x - gap - 396)
             XCTAssertEqual(Double(at.y), 230 - 170)
         }
         // Beside a seat near the foot of the map it stays on the map.
@@ -275,32 +267,32 @@ final class PickerCardDecisionTests: XCTestCase {
         XCTAssertEqual(Double(at.y), 50)
     }
 
-    // MARK: - One row of answers
+    // MARK: - One row of buttons
 
-    func testTheMiddleButtonKeepsItsWordsWhileTheAnswerIsDrawnInFull() {
-        let row = seatLayerPickerAnswerRow(
-            available: 340, squares: 52, square: 44, look: 110, primary: 70
+    /// Beside each other each gets what its words need, and half of what is
+    /// left over.
+    func testTheTwoButtonsShareWhatIsLeftOver() {
+        let gap = SeatLayerPickerSizeTokens.confirmActionGap
+        XCTAssertEqual(
+            seatLayerPickerGoRow(available: 340, answer: 90, look: 130),
+            .beside(lookWidth: 130 + (340 - gap - 220) / 2)
         )
-        XCTAssertEqual(row, SeatLayerPickerAnswerRow(stacked: false, words: true))
+        // To the point they still stand beside each other.
+        XCTAssertEqual(
+            seatLayerPickerGoRow(available: 220 + gap, answer: 90, look: 130),
+            .beside(lookWidth: 130)
+        )
     }
 
-    func testTheMiddleButtonIsItsGlyphBeforeTheAnswerIsCut() {
-        let row = seatLayerPickerAnswerRow(
-            available: 340, squares: 52, square: 44, look: 170, primary: 140
+    /// No word is cut and none is drawn smaller: a longer answer gets a row of
+    /// its own.
+    func testTheButtonsStackBeforeAWordIsCut() {
+        let gap = SeatLayerPickerSizeTokens.confirmActionGap
+        XCTAssertEqual(
+            seatLayerPickerGoRow(available: 219 + gap, answer: 90, look: 130),
+            .stacked
         )
-        XCTAssertEqual(row, SeatLayerPickerAnswerRow(stacked: false, words: false))
-    }
-
-    func testTheAnswersStackWhereNotEvenAShrunkWordFits() {
-        XCTAssertTrue(seatLayerPickerAnswerRow(
-            available: 260, squares: 52, square: 44, look: 200, primary: 300
-        ).stacked)
-        XCTAssertTrue(seatLayerPickerAnswerRow(
-            available: 200, squares: 52, square: 44, look: nil, primary: 300
-        ).stacked)
-        XCTAssertFalse(seatLayerPickerAnswerRow(
-            available: 340, squares: 52, square: 44, look: nil, primary: 120
-        ).stacked)
+        XCTAssertEqual(seatLayerPickerGoRow(available: 260, answer: 300, look: 200), .stacked)
     }
 
     /// The guest prompt names the table as the seat card does: its row, else
@@ -456,18 +448,5 @@ final class PickerCardDecisionTests: XCTestCase {
     func testTheSightLineFigurePrintsNoEmptyDecimal() {
         XCTAssertEqual(seatLayerPickerSightlineFigure(7), "7")
         XCTAssertEqual(seatLayerPickerSightlineFigure(7.4), "7.4")
-    }
-
-    // MARK: - The invitation
-
-    func testTheCardPointsAtItsAnswerUntilItIsTouched() {
-        XCTAssertTrue(seatLayerPickerCardInvites(removing: false, touched: false, still: false))
-        XCTAssertFalse(seatLayerPickerCardInvites(removing: false, touched: true, still: false))
-        XCTAssertFalse(seatLayerPickerCardInvites(removing: false, touched: false, still: true))
-    }
-
-    /// Nothing invites a buyer to remove a seat.
-    func testNothingPointsAtRemoveSeat() {
-        XCTAssertFalse(seatLayerPickerCardInvites(removing: true, touched: false, still: false))
     }
 }

@@ -4,14 +4,9 @@ import SwiftUI
 /// Which ticket the seat is being bought as.
 ///
 /// A labelled set of rows rather than a dropdown: on a card this small the
-/// prices are the point of the choice, and a closed menu hides them.
-///
-/// The chosen row is marked three ways at once — an accent edge, an accent
-/// wash, and a rail on its leading side — because on a phone the difference
-/// between two rows a few points apart has to survive a glance. There is no
-/// radio disc: the marking IS the state, a screen reader hears the row as
-/// selected, and a disc beside every price is a column of furniture on a card
-/// that has room for none.
+/// prices are the point of the choice, and a closed menu hides them. The chosen
+/// row has a filled mark and a border in the accent, so it is found at a
+/// glance; a screen reader hears it as selected.
 public struct SeatLayerPickerTicketTierChoices: View {
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
@@ -19,33 +14,45 @@ public struct SeatLayerPickerTicketTierChoices: View {
     private let tiers: [CategoryTier]
     private let fallbackCurrency: String
     private let enabled: Bool
-    /// Whether this is the phone card's tighter form.
-    private let compact: Bool
     private let offers: [String: SeatLayerPriceOffer]
+    private let showPrice: Bool
+    /// The colours of the card around it, where that has read the event's own.
+    private var palette: SeatLayerPickerPalette?
     @Binding private var selection: String?
 
-    /// - Parameter offers: the ticket offer that sets a type's price, by the
-    ///   type's id. A seat's own types do not carry theirs:
-    ///   `SeatLayerPickerSnapshot.priceOffer(of:tierId:)` finds it. For a type
-    ///   that is not in it, its own `onOffer` is used.
+    /// - Parameters:
+    ///   - compact: Retained for source compatibility; nothing reads it.
+    ///   - offers: the ticket offer that sets a type's price, by the type's id.
+    ///     A seat's own types do not carry theirs:
+    ///     `SeatLayerPickerSnapshot.priceOffer(of:tierId:)` finds it. For a type
+    ///     that is not in it, its own `onOffer` is used.
+    ///   - showPrice: whether the rows say what each type costs.
     public init(
         tiers: [CategoryTier],
         fallbackCurrency: String,
         selection: Binding<String?>,
         enabled: Bool = true,
         compact: Bool = false,
-        offers: [String: SeatLayerPriceOffer] = [:]
+        offers: [String: SeatLayerPriceOffer] = [:],
+        showPrice: Bool = true
     ) {
         self.tiers = tiers
         self.fallbackCurrency = fallbackCurrency
         self.enabled = enabled
-        self.compact = compact
         self.offers = offers
+        self.showPrice = showPrice
         _selection = selection
     }
 
+    /// The same rows in the colours of the card around them.
+    func painted(_ palette: SeatLayerPickerPalette) -> Self {
+        var copy = self
+        copy.palette = palette
+        return copy
+    }
+
     public var body: some View {
-        let palette = resolveSeatLayerPickerPalette(
+        let palette = self.palette ?? resolveSeatLayerPickerPalette(
             style: style,
             colorScheme: colorScheme,
             snapshot: nil
@@ -53,185 +60,124 @@ public struct SeatLayerPickerTicketTierChoices: View {
         VStack(spacing: SeatLayerPickerSizeTokens.confirmTierGap) {
             ForEach(tiers, id: \.id) { tier in
                 let selected = selection == tier.id
-                // What marks the row is seen on its own tint: a pale or a navy
-                // accent is walked toward the ink until it is.
-                let mark = palette.accentInk(
-                    on: rowGround(selected: true, palette: palette),
-                    floor: 3
-                )
-                let guidance = SeatLayerPickerTiering.guidance(
-                    for: tier,
-                    companionFallback: style.strings.text(.tierCompanionGuidance)
-                )
-                let quote = SeatLayerPickerTiering.quote(
-                    for: tier,
-                    fallbackCurrency: fallbackCurrency
-                )
-                Button {
-                    selection = tier.id
-                } label: {
-                    tierLabel(
-                        tier,
-                        selected: selected,
-                        guidance: guidance,
-                        quote: quote,
-                        palette: palette
-                    )
-                    .padding(.horizontal, compact ? 9 : 10)
-                    .padding(.vertical, compact ? 7 : 8)
-                    .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
-                    .background(rowGround(selected: selected, palette: palette))
-                    .overlay(alignment: .leading) {
-                        if selected {
-                            Rectangle().fill(mark).frame(width: 3)
-                        }
-                    }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: SeatLayerPickerRadiusTokens.button)
-                            .stroke(selected ? mark : palette.divider, lineWidth: 1)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: SeatLayerPickerRadiusTokens.button))
+                Button { selection = tier.id } label: {
+                    row(tier, selected: selected, palette: palette)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(SeatLayerPickerCardPressStyle())
                 .disabled(!enabled)
-                .accessibilityLabel(accessibilityLabel(for: tier, guidance: guidance))
+                .accessibilityLabel(spoken(tier))
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityIdentifier("seatlayer-tier-\(tier.id)")
             }
         }
-        .onAppear(perform: normalizeSelection)
-        .onChange(of: tierSignature) { _ in normalizeSelection() }
+        .onAppear { normalizeSelection(tiers.map(\.id)) }
+        .onChange(of: tiers.map(\.id), perform: normalizeSelection)
     }
 
-    /// A shade off the surface, so the rows read as choices sitting on the card
-    /// rather than as lines ruled across it.
-    private func rowGround(
-        selected: Bool,
-        palette: SeatLayerPickerPalette
-    ) -> Color {
-        selected
-            ? seatLayerPickerBlend(palette.accent, 0.13, over: palette.surface)
-            : seatLayerPickerBlend(palette.background, 0.72, over: palette.surface)
-    }
-
-    private var rowHeight: Double {
-        if dynamicTypeSize.isAccessibilitySize {
-            return SeatLayerPickerSizeTokens.minimumHitTarget
-        }
-        return compact
-            ? SeatLayerPickerSizeTokens.confirmTierHeight
-            : SeatLayerPickerSizeTokens.confirmActionHeight
-    }
-
-    @ViewBuilder
-    private func tierLabel(
+    private func row(
         _ tier: CategoryTier,
         selected: Bool,
-        guidance: String?,
-        quote: SeatLayerPickerTierQuote?,
         palette: SeatLayerPickerPalette
     ) -> some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 6) {
+        // What marks the row is seen on its own ground: a pale or a navy accent
+        // is walked toward the text until it is.
+        let mark = palette.accentInk(on: palette.quietGround, floor: 3)
+        let shape = RoundedRectangle(
+            cornerRadius: SeatLayerPickerRadiusTokens.confirmTier,
+            style: .continuous
+        )
+        let price = priceText(tier)
+        return HStack(spacing: SeatLayerPickerSizeTokens.confirmTierMarkGap) {
+            Circle()
+                .strokeBorder(
+                    selected ? mark : palette.mutedText,
+                    lineWidth: selected ? 6 : 2
+                )
+                .frame(
+                    width: SeatLayerPickerSizeTokens.confirmTierMark,
+                    height: SeatLayerPickerSizeTokens.confirmTierMark
+                )
+            VStack(alignment: .leading, spacing: 2) {
                 Text(tier.name)
-                    .seatLayerPickerFont(size: 12.5, weight: .heavy)
+                    .seatLayerPickerCardText(.tierName)
                     .foregroundColor(palette.text)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                offerBadge(tier, selected: selected, palette: palette)
-                if let guidance {
-                    Text(guidance)
-                        .seatLayerPickerFont(size: 10.5)
-                        .foregroundColor(selected ? palette.text : palette.mutedText)
-                        .multilineTextAlignment(.leading)
+                if let offer = priceOffer(of: tier), let name = offer.name {
+                    SeatLayerPickerOfferBadge(
+                        name: name,
+                        earlyBird: offer.earlyBird,
+                        ink: palette.inkOnQuiet(palette.accent),
+                        palette: palette
+                    )
                 }
-                if let quote {
-                    tierPrice(quote, palette: palette)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                if let guidance = guidance(tier) {
+                    Text(guidance)
+                        .seatLayerPickerCardText(.tierNote)
+                        .foregroundColor(palette.inkOnQuiet(palette.mutedText))
+                }
+                // Large letters leave no room for a name beside a price.
+                if let price, dynamicTypeSize.isAccessibilitySize {
+                    priceLabel(price, palette: palette)
                 }
             }
-        } else {
-            HStack(spacing: 9) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(tier.name)
-                        .seatLayerPickerFont(size: 12.5, weight: .heavy)
-                        .foregroundColor(palette.text)
-                    offerBadge(tier, selected: selected, palette: palette)
-                    if let guidance {
-                        Text(guidance)
-                            .seatLayerPickerFont(size: 10.5)
-                            .lineSpacing(3)
-                            // The note is the reason the row exists once it is
-                            // chosen, so it takes the full ink.
-                            .foregroundColor(selected ? palette.text : palette.mutedText)
-                            .multilineTextAlignment(.leading)
-                    }
-                }
-                Spacer(minLength: 9)
-                if let quote { tierPrice(quote, palette: palette) }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let price, !dynamicTypeSize.isAccessibilitySize {
+                priceLabel(price, palette: palette)
             }
         }
+        .multilineTextAlignment(.leading)
+        .padding(.horizontal, SeatLayerPickerSizeTokens.confirmTierPadX)
+        .padding(.vertical, SeatLayerPickerSizeTokens.confirmTierPadY)
+        .frame(maxWidth: .infinity, minHeight: SeatLayerPickerSizeTokens.confirmTierHeight)
+        .background(palette.quietGround)
+        .clipShape(shape)
+        .overlay {
+            if selected { shape.strokeBorder(mark, lineWidth: 2) }
+        }
+        .contentShape(shape)
+    }
+
+    private func priceLabel(_ price: String, palette: SeatLayerPickerPalette) -> some View {
+        Text(price)
+            .seatLayerPickerCardText(.tierPrice)
+            .foregroundColor(palette.text)
+            .lineLimit(1)
+            .fixedSize()
     }
 
     private func priceOffer(of tier: CategoryTier) -> SeatLayerPriceOffer? {
         offers[tier.id] ?? tier.onOffer
     }
 
-    /// Which offer the type's price is, under its name.
-    @ViewBuilder
-    private func offerBadge(
-        _ tier: CategoryTier,
-        selected: Bool,
-        palette: SeatLayerPickerPalette
-    ) -> some View {
-        if let offer = priceOffer(of: tier), let name = offer.name {
-            SeatLayerPickerOfferBadge(
-                name: name,
-                earlyBird: offer.earlyBird,
-                ink: palette.accentInk(on: rowGround(selected: selected, palette: palette)),
-                palette: palette
-            )
-        }
+    private func guidance(_ tier: CategoryTier) -> String? {
+        SeatLayerPickerTiering.guidance(
+            for: tier,
+            companionFallback: style.strings.text(.tierCompanionGuidance)
+        )
     }
 
-    private func tierPrice(
-        _ quote: SeatLayerPickerTierQuote,
-        palette: SeatLayerPickerPalette
-    ) -> some View {
-        Text(seatLayerPickerMoney(
+    private func priceText(_ tier: CategoryTier) -> String? {
+        guard showPrice, let quote = SeatLayerPickerTiering.quote(
+            for: tier,
+            fallbackCurrency: fallbackCurrency
+        ) else { return nil }
+        return seatLayerPickerMoney(
             quote.amount,
             currency: quote.currency ?? fallbackCurrency,
             style: style
-        ))
-        .seatLayerPickerFont(size: 13, weight: .heavy)
-        .monospacedDigit()
-        .foregroundColor(palette.text)
-    }
-
-    private var tierSignature: String { tiers.map(\.id).joined(separator: "\u{1f}") }
-
-    private func normalizeSelection() {
-        guard !tiers.isEmpty,
-              !tiers.contains(where: { $0.id == selection }) else { return }
-        selection = tiers[0].id
-    }
-
-    private func accessibilityLabel(for tier: CategoryTier, guidance: String?) -> String {
-        let quote = SeatLayerPickerTiering.quote(
-            for: tier,
-            fallbackCurrency: fallbackCurrency
         )
-        return [
-            tier.name,
-            priceOffer(of: tier)?.name,
-            quote.map {
-                seatLayerPickerMoney(
-                    $0.amount,
-                    currency: $0.currency ?? fallbackCurrency,
-                    style: style
-                )
-            },
-            guidance,
-        ].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// Chooses the first type where the chosen one is not among `ids`.
+    private func normalizeSelection(_ ids: [String]) {
+        guard let first = ids.first, !ids.contains(where: { $0 == selection }) else { return }
+        selection = first
+    }
+
+    private func spoken(_ tier: CategoryTier) -> String {
+        [tier.name, priceOffer(of: tier)?.name, priceText(tier), guidance(tier)]
+            .compactMap { $0 }
+            .joined(separator: " · ")
     }
 }
 #endif

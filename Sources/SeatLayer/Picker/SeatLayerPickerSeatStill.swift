@@ -1,13 +1,16 @@
 import Foundation
 
-// The view from a seat as a still picture, drawn by the open 3D venue.
+// The view from a seat as a still picture, drawn by the page.
 //
-// A card over the 3D venue asks about one seat while the buyer looks at the
-// whole hall. The page can draw what that seat sees without moving its camera,
+// A card asks about one seat while the buyer looks at the map, or at the whole
+// hall in 3D. The page can draw what that seat sees without moving its camera,
 // so the buyer sees it before going there.
 
 /// The capability of a page that draws the view from a seat as a picture.
 let seatLayerSeatStillCapability = "seat-still-3d-v1"
+
+/// The capability of a page that draws it while the map is up too.
+let seatLayerSeatStillOnMapCapability = "seat-still-map-v1"
 
 /// The bridge command that asks for that picture.
 let seatLayerSeatStillCommand = "picker.seatStill"
@@ -20,12 +23,25 @@ extension SeatLayerPickerController {
         supports(capability: seatLayerSeatStillCapability, command: seatLayerSeatStillCommand)
     }
 
+    /// Whether the page also draws that picture while the buyer looks at the
+    /// map (`seat-still-map-v1`).
+    ///
+    /// The page says it for the open event and this phone: a hall that is too
+    /// large to build only for a picture has none.
+    public var supportsSeatStillOnMap: Bool {
+        supportsSeatStill
+            && supports(capability: seatLayerSeatStillOnMapCapability)
+            && snapshot?.capabilities.contains("seatStillOnMap") == true
+    }
+
     /// The view from the seat `seatId` as a 16:9 JPEG.
     ///
-    /// For a card of your own over the 3D venue. Nil on the map, where the event
-    /// shows no views from its seats, and where nothing can be drawn. It can take
-    /// up to three seconds, while the camera flies back from another seat. The
-    /// camera does not move, and neither the selection nor the hold changes.
+    /// For a card of your own over the 3D venue, and over the map where
+    /// `supportsSeatStillOnMap` says so. Nil where the event shows no views from
+    /// its seats, and where nothing can be drawn. It can take up to three
+    /// seconds: the first picture over the map waits for the venue to be built,
+    /// and in 3D for the camera to fly back from another seat. The camera does
+    /// not move, and neither the selection nor the hold changes.
     ///
     /// - Parameter width: how wide the picture may be, 160 to 960 pixels; 720
     ///   without it.

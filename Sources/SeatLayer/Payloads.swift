@@ -502,6 +502,14 @@ public struct SelectedSeat: Codable, Sendable, Equatable {
     /// The whole suite this seat stands for, under `whole-suites-v1`, or nil
     /// for a seat sold on its own.
     public var suite: SeatLayerPickerSeatSuite?
+    /// Whether the seat is at an aisle: the end of its row, or beside a way
+    /// through it. Nil where the page does not say.
+    public var aisle: Bool?
+    /// What kind of booth this is: `inline`, `corner`, `peninsula` or
+    /// `island`. An open string; nil for anything that is not a booth.
+    public var boothType: String?
+    /// The way in to the seat ("Gate B"), in the organizer's words.
+    public var entrance: String?
 
     /// What to show the buyer. Booking still uses `label`.
     public var buyerFacingLabel: String { displayLabel ?? label }

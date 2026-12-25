@@ -448,17 +448,6 @@ func seatLayerPickerSightlineFigure(_ metres: Double) -> String {
         : String(metres)
 }
 
-
-// MARK: - The invitation
-
-/// How far the breath's halo reaches, and how deep its colour goes.
-/// Whether the card points at its primary answer: until the buyer touches the
-/// card, never on one that takes a seat out of the cart, and never where motion
-/// is reduced.
-func seatLayerPickerCardInvites(removing: Bool, touched: Bool, still: Bool) -> Bool {
-    !removing && !touched && !still
-}
-
 /// Whether a decision prompt `content` points tall scrolls in `room` points:
 /// only when it is taller, so a prompt that fits never moves under a thumb.
 func seatLayerPickerPromptScrolls(content: Double, room: Double) -> Bool {

@@ -359,7 +359,7 @@ public struct SeatLayerPickerCartSheetFoot: View {
     /// answered.
     private var asking: Bool {
         presentation.pendingSeat != nil || presentation.candidateSeat != nil
-            || controller.suiteRequest != nil
+            || presentation.receipt != nil || controller.suiteRequest != nil
     }
 
     private func toggle() {

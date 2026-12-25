@@ -46,8 +46,8 @@ public let seatLayerSheetRestoreFraction = 0.5
 /// Where the card's top edge belongs over a `area`-sized map.
 ///
 /// `topInset` and `bottomInset` are the bands the picker's own chrome stands
-/// on: the map the card lives over is what is left between them, so the card
-/// never slides behind the dock or under the floor strip.
+/// on. A card taller than the room between them keeps its resting place and
+/// rises over the chrome at the top, which is idle while the card asks.
 public func seatLayerConfirmCardTop(
     card: CGSize,
     area: CGSize,
@@ -56,14 +56,17 @@ public func seatLayerConfirmCardTop(
     restInset: Double = seatLayerConfirmCardRestInset,
     headroom: Double = seatLayerConfirmCardTopInset
 ) -> Double {
-    let foot = Double(area.height) - bottomInset
-    let ceiling = topInset + headroom
-    return max(ceiling, foot - restInset - Double(card.height))
+    let top = Double(area.height) - bottomInset - restInset - Double(card.height)
+    return top < topInset + headroom ? max(headroom, top) : top
 }
 
-/// The strip the card leaves free above itself, under the map's top chrome:
-/// two hit targets, where `picker.frameSeat` puts the seat it asks about.
+/// The strip a card with a view leaves free above itself, under the map's top
+/// chrome: two hit targets, where `picker.frameSeat` puts the seat it asks
+/// about.
 public let seatLayerConfirmCardSeatStrip = SeatLayerPickerSizeTokens.minimumHitTarget * 2
+
+/// What a card with much to say leaves of the map above it.
+let seatLayerPickerCardMapStrip = 72.0
 
 /// The share of the screen a card may take where no map gives it a room.
 public let seatLayerConfirmCardMaxHeightShare = 0.72
@@ -78,25 +81,65 @@ public func seatLayerConfirmCardRoom(
     topInset: Double = 0,
     bottomInset: Double = 0
 ) -> Double? {
-    guard mapHeight > 0 else { return nil }
-    return max(
-        0,
-        mapHeight - max(0, topInset) - max(0, bottomInset)
-            - seatLayerConfirmCardSeatStrip - seatLayerConfirmCardRestInset
+    seatLayerPickerCardRoom(
+        height: mapHeight,
+        topInset: topInset,
+        bottomInset: bottomInset
+    )?.withView
+}
+
+/// How tall a card may be: with its words alone, and with a view over them.
+struct SeatLayerPickerCardRoom: Equatable, Sendable {
+    let words: Double
+    let withView: Double
+}
+
+/// How tall a card may be in an area `height` tall, over the chrome at its foot
+/// and the daylight under a card that floats. Nil for an area not measured yet.
+///
+/// The chrome at the top is idle while a card asks, so words may stand over it.
+/// A picture is no reason to hide the seat: with one the card stops under that
+/// chrome and the strip for the seat.
+func seatLayerPickerCardRoom(
+    height: Double,
+    topInset: Double = 0,
+    bottomInset: Double = 0,
+    restInset: Double = seatLayerConfirmCardRestInset
+) -> SeatLayerPickerCardRoom? {
+    guard height > 0 else { return nil }
+    let over = height - max(0, bottomInset) - restInset
+    return SeatLayerPickerCardRoom(
+        words: max(0, over - seatLayerPickerCardMapStrip),
+        withView: max(0, over - max(0, topInset) - seatLayerConfirmCardSeatStrip)
     )
 }
 
-/// How tall the card's body may be: the room less the parts that never
-/// scroll (the seat's name, its band, the photograph and the answers), and
-/// never less than one note row, so a tiny map still shows one note.
-func seatLayerConfirmCardBodyMax(
+/// How the seat card shares its height out between its parts.
+struct SeatLayerPickerCardPlan: Equatable {
+    /// How tall the view is; 0 for a card without one.
+    let view: Double
+    /// The most the words may take. They scroll where they want more.
+    let words: Double
+}
+
+/// The height of a card's view and words, in `room` points.
+///
+/// The buttons always have their height (`foot`), and the words theirs as long
+/// as there is room. The view (`view` tall, nil for none) gives way first, down
+/// to `viewMinimum`; where the words would still have to scroll, the card goes
+/// without it. Only then do the words scroll. Past `viewRoom` a card with a
+/// view would cover what it asks about.
+func seatLayerPickerCardPlan(
     room: Double,
-    fixed: Double,
-    firstNoteRow: Double?,
-    hasNotes: Bool
-) -> Double {
-    let floor = hasNotes ? firstNoteRow ?? 0 : SeatLayerPickerSizeTokens.minimumHitTarget
-    return max(floor, room - fixed)
+    viewRoom: Double,
+    foot: Double,
+    words: Double,
+    view: Double?,
+    viewMinimum: Double
+) -> SeatLayerPickerCardPlan {
+    let over = min(room, viewRoom) - foot - words
+    let shown = view.map { over < min($0, viewMinimum) ? 0 : min(over, $0) } ?? 0
+    return SeatLayerPickerCardPlan(view: shown, words: max(0, room - foot - shown))
 }
 
 /// What the raised sheet covers, as a bottom viewport inset for the runtime.
@@ -118,8 +161,7 @@ public func seatLayerConfirmSheetBand(
     seatGap: Double = seatLayerConfirmCardSeatGap
 ) -> Double {
     let band = Double(area.height) - cardTop + seatGap
-    if Double(area.height) - topInset - band <= 0 { return 0 }
-    return band
+    return Double(area.height) - topInset - band <= 0 ? 0 : max(0, band)
 }
 
 /// Where, within the band the runtime knows about, the seat has to rest so

@@ -215,14 +215,23 @@ func seatLayerPickerLinesNamingSuites(
 ///
 /// A variable table has a prompt of its own. A suite with an answered seat is
 /// answered.
+///
+/// Several seats on one card (`together`) are one question, asked of the
+/// pressed one. The others are never asked about on their own: once that seat
+/// is answered for, so are they.
 func seatLayerPickerNextQuestion(
     in selection: [SelectedSeat],
-    answered: Set<String>
+    answered: Set<String>,
+    together: SeatLayerSeatsTogether? = nil
 ) -> SelectedSeat? {
-    let waiting = selection.filter { seat in
+    var waiting = selection.filter { seat in
         guard seat.objectType?.rawValue != "table" || seat.bookingMode != "variable",
               SeatLayerPickerProjections.seatIdentity(seat) != nil else { return false }
         return !seatLayerPickerIsAnswered(seat, in: selection, answered: answered)
+    }
+    if let together {
+        if let pressed = waiting.first(where: { $0.id == together.seatId }) { return pressed }
+        waiting.removeAll { together.seatIds.contains($0.id) }
     }
     guard let last = waiting.last, let suite = last.suite else { return waiting.last }
     return waiting.first { $0.suite?.id == suite.id }

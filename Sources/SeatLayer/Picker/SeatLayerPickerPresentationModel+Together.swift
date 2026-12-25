@@ -1,0 +1,65 @@
+#if canImport(Combine)
+import Foundation
+
+// One card, several seats: which seats the open card asks about, asking the page
+// for more or fewer of them, and the moment after they are added.
+
+/// What a card says of the seats it has just put in the cart.
+struct SeatLayerPickerCardReceipt: Equatable {
+    /// All of them, the pressed one first, as they are in the cart.
+    let seats: [SelectedSeat]
+    /// How many there could have been. The page has no more to say about them,
+    /// and the card keeps its shape until it goes.
+    let most: Int
+}
+
+@MainActor
+extension SeatLayerPickerPresentationModel {
+    /// The seats the card of `seat` asks about together, or nil where it asks
+    /// about one, or where the page can not say.
+    func together(on seat: SelectedSeat) -> SeatLayerSeatsTogether? {
+        guard let together = controller.snapshot?.together, together.seatId == seat.id else {
+            return nil
+        }
+        return together
+    }
+
+    /// `seat` and every seat that its card asks about with it, that one first.
+    func seatsAskedAbout(with seat: SelectedSeat) -> [SelectedSeat] {
+        controller.snapshot?.seatsTogether(with: seat) ?? [seat]
+    }
+
+    /// Asks the page for `count` seats together, `seat` among them.
+    ///
+    /// The number stands on the card at once. The seats, their names and their
+    /// price follow with the page's answer.
+    func askSeatsTogether(_ seat: SelectedSeat, count: Int) {
+        guard let together = together(on: seat), count >= 1, count <= together.most else { return }
+        askedSeats = count
+        askingForSeats?.cancel()
+        askingForSeats = Task { @MainActor [weak self, controller] in
+            await controller.setSelectionFocus(seat.id, count: count)
+            // A later request is still on its way: its number stands.
+            guard !Task.isCancelled else { return }
+            self?.askedSeats = nil
+        }
+    }
+
+    /// The number belongs to the card it was pressed on.
+    func forgetAskedSeats() {
+        askingForSeats?.cancel()
+        askingForSeats = nil
+        askedSeats = nil
+    }
+
+    /// The card has said that its seats are added: it goes, and the ticket
+    /// leaves it for the cart. `label` is what the ticket says for several
+    /// seats.
+    func endReceipt(label: String? = nil) {
+        guard let seat = receipt?.seats.first else { return }
+        receipt = nil
+        beginCartLanding()
+        publishSelectionFlight(for: seat, label: label)
+    }
+}
+#endif

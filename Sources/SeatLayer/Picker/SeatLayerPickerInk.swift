@@ -151,6 +151,15 @@ public enum SeatLayerPickerInk {
         }
         return text
     }
+
+    /// The ground of everything on the seat card that is not its answer: the
+    /// text's own colour, barely there.
+    static func quietGround(
+        text: SeatLayerPickerInkColor,
+        surface: SeatLayerPickerInkColor
+    ) -> SeatLayerPickerInkColor {
+        blend(text, SeatLayerPickerOpacityTokens.confirmQuiet, over: surface)
+    }
 }
 
 #if canImport(SwiftUI) && canImport(UIKit)
@@ -227,6 +236,25 @@ extension SeatLayerPickerPalette {
             on: [SeatLayerPickerInkColor(seatLayerPickerBlend(ground, 1, over: mapBackground))],
             toward: SeatLayerPickerInkColor(text),
             floor: floor
+        ).color
+    }
+
+    /// The quiet ground of the seat card's boxes and small buttons.
+    var quietGround: Color {
+        SeatLayerPickerInk.quietGround(
+            text: SeatLayerPickerInkColor(text),
+            surface: SeatLayerPickerInkColor(surface)
+        ).color
+    }
+
+    /// `ink` as it is drawn on `quietGround`, which is a little darker than the
+    /// surface the theme chose it for: nearer to the text where it could not be
+    /// read there.
+    func inkOnQuiet(_ ink: Color) -> Color {
+        SeatLayerPickerInk.readable(
+            SeatLayerPickerInkColor(ink),
+            on: [SeatLayerPickerInkColor(quietGround)],
+            toward: SeatLayerPickerInkColor(text)
         ).color
     }
 }
