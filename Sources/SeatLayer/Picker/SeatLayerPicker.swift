@@ -821,7 +821,8 @@ private struct SeatLayerPickerReadyLayout: View {
             supportsFloorStack: controller.supportsFloorStack,
             hostFloorStrip: builders[.floorStrip] != nil,
             hostFloorSelector: builders[.floorSelector] != nil,
-            hostMapControls: builders[.mapControls] != nil
+            hostMapControls: builders[.mapControls] != nil,
+            isRightToLeft: layoutDirection == .rightToLeft
         )
     }
 

@@ -25,6 +25,7 @@ final class VenueWhileLoadingTests: XCTestCase {
         let insets = try XCTUnwrap(sketch.insets?.with3D)
         XCTAssertEqual(insets.top, SeatLayerPickerReadyMetrics.topRailHeight(railScale: 1))
         XCTAssertEqual(insets.right, 0)
+        XCTAssertEqual(insets.corner, CGSize(width: 60, height: 152))
     }
 
     /// The map ends where the side panel starts, so the page is not told of the

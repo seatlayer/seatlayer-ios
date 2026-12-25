@@ -21,6 +21,7 @@ final class PickerLayoutDecisionTests: XCTestCase {
         XCTAssertEqual(decision.viewportInsets.bottom, decision.bottomChromeHeight)
         XCTAssertEqual(decision.viewportInsets.right, 0, "the map's buttons cover a corner, no strip")
         XCTAssertEqual(decision.viewportInsets.left, 0)
+        XCTAssertEqual(decision.viewportInsets.corner, CGSize(width: 60, height: 152))
         XCTAssertFalse(decision.decisionVisible)
         XCTAssertFalse(decision.interactionBlocked)
         XCTAssertEqual(decision.inventoryStatus, .availableOrUnknown)
@@ -54,8 +55,25 @@ final class PickerLayoutDecisionTests: XCTestCase {
             for insets in [wide.viewportInsets, wide.venueInsets.onMap, try XCTUnwrap(wide.venueInsets.with3D)] {
                 XCTAssertEqual(insets.right, 0)
                 XCTAssertEqual(insets.left, 0)
+                XCTAssertNil(insets.corner, "a wide map has its buttons in a rail")
             }
         }
+    }
+
+    /// A host's own controls stand where the host puts them, and a column that
+    /// changes sides leaves the right corner free.
+    func testTheCornerIsTheOneOfThePickersOwnColumn() throws {
+        var context = makeContext(snapshot: try makeSnapshot())
+        let own = SeatLayerPickerLayoutDecision(context)
+        context.isRightToLeft = true
+        let mirrored = SeatLayerPickerLayoutDecision(context)
+        XCTAssertEqual(mirrored.viewportInsets.corner?.width, 0)
+        XCTAssertNotEqual(mirrored.viewportInsetKey, own.viewportInsetKey)
+
+        context.hostMapControls = true
+        let host = SeatLayerPickerLayoutDecision(context)
+        XCTAssertNil(host.viewportInsets.corner)
+        XCTAssertNil(host.venueInsets.onMap.corner)
     }
 
     func testCardUpBlocksInteractionWithoutImmersiveInspection() throws {

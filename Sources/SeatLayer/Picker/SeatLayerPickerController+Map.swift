@@ -217,8 +217,11 @@ extension SeatLayerPickerController {
         guard supportsViewportInsets else { return }
         let payload: JSONValue
         if let insets {
-            guard [insets.top, insets.right, insets.bottom, insets.left]
-                .allSatisfy({ $0.isFinite && $0 >= 0 }) else {
+            let corner = insets.corner ?? .zero
+            guard [
+                insets.top, insets.right, insets.bottom, insets.left,
+                Double(corner.width), Double(corner.height),
+            ].allSatisfy({ $0.isFinite && $0 >= 0 }) else {
                 throw badPayload("SeatLayer viewport insets must be finite numbers greater than or equal to zero.")
             }
             payload = insets.bridgeValue
