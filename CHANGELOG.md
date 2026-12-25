@@ -24,6 +24,10 @@
 
 **Fixed**
 
+- **The whole venue is as large as the map lets it be.** The picker kept 56 points
+  free at each side of the map for the buttons in its corner, so a hall was drawn
+  at two thirds of its size, a stadium at half, and many section names had no
+  room. The buttons now stand over the corner, as on the web.
 - **The venue's own photographs show on the seat card.** `SeatLayerPicker` never
   asked for them: only an app that added `.seatLayerBuyerAssets(for:)` itself saw
   them. The picker binds them now, with the buyer's access token on a private

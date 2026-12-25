@@ -24,7 +24,7 @@ final class VenueWhileLoadingTests: XCTestCase {
         XCTAssertEqual(sketch.ink, "#172033")
         let insets = try XCTUnwrap(sketch.insets?.with3D)
         XCTAssertEqual(insets.top, SeatLayerPickerReadyMetrics.topRailHeight(railScale: 1))
-        XCTAssertEqual(insets.right, SeatLayerPickerReadyMetrics.mapControlColumnInset)
+        XCTAssertEqual(insets.right, 0)
     }
 
     /// The map ends where the side panel starts, so the page is not told of the
@@ -41,7 +41,7 @@ final class VenueWhileLoadingTests: XCTestCase {
         )
         let insets = try XCTUnwrap(page.venueSketch?.insets)
         XCTAssertEqual(insets.onMap.top, 0)
-        XCTAssertEqual(insets.onMap.right, SeatLayerPickerReadyMetrics.mapControlColumnInset)
+        XCTAssertEqual(insets.onMap.right, 0)
     }
 
     func testADarkPickerAsksInDarkColoursAndKeepsItsPage() async throws {

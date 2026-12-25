@@ -179,7 +179,7 @@ final class PickerVenuePlacesTests: XCTestCase {
 
     // MARK: - The ready layout
 
-    func testTheSceneHasTheMapsButtonsWithTheirRoom() throws {
+    func testTheSceneHasTheMapsButtons() throws {
         for wide in [false, true] {
             let onMap = decide(try snapshot(both, view: "map"), wide: wide)
             let inScene = decide(try snapshot(both), wide: wide)
@@ -190,9 +190,6 @@ final class PickerVenuePlacesTests: XCTestCase {
             XCTAssertFalse(inScene.floorRailVisible)
             XCTAssertFalse(inScene.panelFloorStripVisible)
             XCTAssertEqual(inScene.viewportInsets, onMap.viewportInsets)
-            XCTAssertEqual(
-                inScene.viewportInsets.left, SeatLayerPickerReadyMetrics.accessibilityColumnInset
-            )
         }
     }
 
@@ -204,8 +201,6 @@ final class PickerVenuePlacesTests: XCTestCase {
             XCTAssertTrue(decision.chromeVisibility.venue3D)
             XCTAssertFalse(decision.sceneControls)
             XCTAssertFalse(decision.levelButtonVisible)
-            XCTAssertEqual(decision.viewportInsets.right, 0)
-            XCTAssertEqual(decision.viewportInsets.left, 0)
             XCTAssertEqual(
                 decision.topChromeHeight,
                 decision.primaryChromeHeight
@@ -242,7 +237,6 @@ final class PickerVenuePlacesTests: XCTestCase {
         )
         XCTAssertFalse(noColumn.sceneControls)
         XCTAssertTrue(noColumn.levelButtonVisible)
-        XCTAssertEqual(noColumn.viewportInsets.right, 0)
 
         // A host's own controls stay on the map, and the scene keeps its row.
         let ownColumn = decide(try snapshot(both), hostMapControls: true)
