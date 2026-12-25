@@ -61,8 +61,9 @@ public extension SeatLayerPickerSnapshot {
     }
 
     /// `seat` as it is in the selection, and after it the others there that are
-    /// sold only with it.
+    /// sold only with it. Only `seat` where no holder sells it.
     func seatsSold(with seat: SelectedSeat) -> [SelectedSeat] {
+        guard seat.resale != nil else { return [seat] }
         let now = selection.first { $0.id == seat.id } ?? seat
         return [now] + selection.filter { $0.id != seat.id && now.isSold(with: $0) }
     }
