@@ -1,6 +1,45 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
+
+**The map: 1.7.9 to 1.7.14**
+
+Views load `https://cdn.seatlayer.io/seatlayer-js@1.7.14/mobile.html`.
+
+- **3D says as much as the map.** A zone has its name and what it starts at, a
+  row with room its letter, and every free chair its number up close. Areas,
+  stages, gates and signs are named, and free accessible places are marked
+  from the first view on.
+- **3D moves with less work.** While the hall moves, only the chairs in the
+  picture are drawn, and of a far chair only the sides that face the eye. On a
+  slow phone the light is filtered in a cheaper way.
+- **3D stands on the ground its map has.** A light map has a light hall and a
+  dark one a dark hall, also when the theme changes while 3D is open. Before, 3D
+  did not follow the colours of the app.
+- **A taken seat in 3D** is folded and dark grey, and a free one stands open in
+  the full colour of its ticket. A seat somebody else takes while the buyer
+  looks gets the ring it has on the map.
+- **A press in 3D** takes a booth anywhere on it, and a whole suite on its room.
+  A press while the camera flies to a seat is not lost.
+- **On the map** a tap beside a block opens it, and a phone turned on its side
+  and back shows the part it showed before.
+- **"Find best seats"** offers only the zones the event sells from, and a
+  balcony right over the stalls too. It looks for the needs the buyer chose
+  under accessibility, and gives wheelchair spaces and companion seats to others
+  last.
+- **The page's advice reaches the buyer** as a short message: that the seats
+  found include a wheelchair space nobody asked for, that some seats are no
+  longer theirs, or that a companion ticket needs the place beside it. Before,
+  the picker showed none of them.
+- **Sports fields and race tracks** are drawn on the map and in 3D, with the
+  names of their stands.
+- **Sofas for two** are drawn as such, and the chairs at a rectangular table
+  face the table.
+- **The price of a buyer's private channel** shows before the hold too, not only
+  after it.
+- **A hold whose answer breaks off on the way** counts as a lost connection, not
+  as a refusal, so a buyer no longer meets their own seats as taken. A seat
+  given back without an answer is remembered.
 
 **Added**
 
@@ -16,38 +55,10 @@
   `SeatLayerPickerSnapshot.offer` (`SeatLayerTicketOffer`), `priceOffer(of:)`,
   and `SeatLayerPickerCategory.onOffer` and `CategoryTier.onOffer`
   (`SeatLayerPriceOffer`).
-- **Asking for a suite without a price,** with a page that names `suite-ask-v1`.
-  An organizer can sell a suite on request. A press on one opens a card with its
-  guests, where it is, what comes with it and "Price on request", and a form for
-  a name, an email address, a phone number and a message. The organizer answers by
-  email. Before, such a press did nothing.
-  `SeatLayerPickerOptions(suiteRequests: false)` switches it off.
-- **For your own layout with such a suite:**
-  `SeatLayerPickerOptions(suiteRequests: true)`, the view
-  `SeatLayerSuiteRequestCard`, and `SeatLayerPickerController.suiteRequest`
-  (`SeatLayerPickerSuiteRequest`), `sendSuiteRequest(name:email:phone:message:)`
-  and `dismissSuiteRequest()`. `SeatLayerPickerBuilders.suiteRequest` replaces the
-  card in the ready-made layout.
-- **Prices as the web picker lists them,** with a page that names
-  `category-prices-v1`. A category's price now covers the seats that have a price
-  of their own, private channels and whole suites, and follows what is still on
-  sale. The list beside the map prints both ends, "€30–€40"; a chip keeps "€30+".
-  Whole suites have a line of their own where single seats of their category sell
-  too, and read "On request" while buyers ask the organizer. For your own layout:
-  `SeatLayerPickerCategory.wholeSuites` (`SeatLayerCategorySuites`) and `hasPrice`.
-  Two chips of `SeatLayerPickerLegendModel` can now have one `categoryKey`; their
-  `id` tells them apart.
 - **A price of 0 reads "Free",** in the prices, on the seat card, in the ticket
   types and in the cart. Where everything is free the prices name the categories
   only, under "Seat categories". An app with its own price formatter still writes 0
   itself. The words are `SeatLayerPickerStringKey.free` and `seatCategories`.
-- **The venue's own blocks while the map loads,** with a page that names
-  `venue-sketch-v1`. The loading picture was the same for every venue. Now it
-  gives way to this venue's blocks, in the place the map will take, a second or
-  more before a large map is there. A loading picture of your own
-  (`SeatLayerPickerBuilders.loading`) stays as it is. For your own layout:
-  `SeatLayerPickerMap(showVenueWhileLoading: true)` and
-  `SeatLayerPickerController.venueShown`.
 - **The picker opens in 3D where the chart says so,** with a page that names
   `first-view-v1`. A chart whose author chose "Opens in 3D" always opened on the
   map in an app. `SeatLayerPickerOptions(initialBuyerView:)` takes `.chart` (the
@@ -70,13 +81,40 @@
   who does not see the map could only take the best seats.
   For a map view of your own: `SeatLayerPickerController.supportsScreenReader`
   and `setScreenReaderEnabled(_:)`.
-
 - **`controller.retry()` loads the map again,** for the button of your own error
   view, access panel or paused panel. It works in the ready-made picker and in
   your own layout with `SeatLayerPickerMap`. One press loads the page once.
   `controller.accessPanelReason` says why the access panel stands.
   `SeatLayerPickerErrorView()` needs no argument any more, and
   `SeatLayerPickerAccessPanel()` in your own layout has a button that works.
+- **Asking for a suite without a price,** with a page that names `suite-ask-v1`.
+  An organizer can sell a suite on request. A press on one opens a card with its
+  guests, where it is, what comes with it and "Price on request", and a form for
+  a name, an email address, a phone number and a message. The organizer answers by
+  email. Before, such a press did nothing.
+  `SeatLayerPickerOptions(suiteRequests: false)` switches it off.
+- **For your own layout with such a suite:**
+  `SeatLayerPickerOptions(suiteRequests: true)`, the view
+  `SeatLayerSuiteRequestCard`, and `SeatLayerPickerController.suiteRequest`
+  (`SeatLayerPickerSuiteRequest`), `sendSuiteRequest(name:email:phone:message:)`
+  and `dismissSuiteRequest()`. `SeatLayerPickerBuilders.suiteRequest` replaces the
+  card in the ready-made layout.
+- **Prices as the web picker lists them,** with a page that names
+  `category-prices-v1`. A category's price now covers the seats that have a price
+  of their own, private channels and whole suites, and follows what is still on
+  sale. The list beside the map prints both ends, "€30–€40"; a chip keeps "€30+".
+  Whole suites have a line of their own where single seats of their category sell
+  too, and read "On request" while buyers ask the organizer. For your own layout:
+  `SeatLayerPickerCategory.wholeSuites` (`SeatLayerCategorySuites`) and `hasPrice`.
+  Two chips of `SeatLayerPickerLegendModel` can now have one `categoryKey`; their
+  `id` tells them apart.
+- **The venue's own blocks while the map loads,** with a page that names
+  `venue-sketch-v1`. The loading picture was the same for every venue. Now it
+  gives way to this venue's blocks, in the place the map will take, a second or
+  more before a large map is there. A loading picture of your own
+  (`SeatLayerPickerBuilders.loading`) stays as it is. For your own layout:
+  `SeatLayerPickerMap(showVenueWhileLoading: true)` and
+  `SeatLayerPickerController.venueShown`.
 
 **Fixed**
 
