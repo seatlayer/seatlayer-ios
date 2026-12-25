@@ -8,8 +8,6 @@ enum SeatLayerPickerReadyMetrics {
     static let immersiveControlBandHeight = 52.0
     /// A scene's own controls over whatever stands at the screen's foot.
     static let immersiveControlInset = 10.0
-    static let mapControlColumnInset = 56.0
-    static let accessibilityColumnInset = 56.0
     static let accessibilityDockBarHeight = 72.0
 
     /// The price legend's band: it and its chips grow with the rails' text.
@@ -364,17 +362,10 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         bottomChromeHeight = bottom
 
         // What covers the map, from the map's own edges. The side panel does
-        // not: the map ends where the panel starts.
-        let insets = SeatLayerPickerViewportInsets(
-            top: top,
-            right: (chrome.mapControls && visibility.mapControls) || columnInScene
-                ? SeatLayerPickerReadyMetrics.mapControlColumnInset
-                : 0,
-            bottom: bottom,
-            left: chrome.accessibility && (visibility.accessibility || columnInScene) && access.any
-                ? SeatLayerPickerReadyMetrics.accessibilityColumnInset
-                : 0
-        )
+        // not: the map ends where the panel starts. Nor do the buttons in the
+        // map's corner: a strip as wide as they are, from top to bottom, would
+        // make the whole venue small.
+        let insets = SeatLayerPickerViewportInsets(top: top, bottom: bottom)
         viewportInsets = insets
         // Never include the snapshot revision here. `setViewportInsets` may
         // itself publish a newer snapshot, so revision-keying the task that
@@ -388,12 +379,7 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         // the insets of the venue it has.
         let railBand = SeatLayerPickerReadyMetrics.topRailHeight(railScale: context.railScale)
         func expected(top: Double) -> SeatLayerPickerViewportInsets {
-            SeatLayerPickerViewportInsets(
-                top: top,
-                right: insets.right,
-                bottom: insets.bottom,
-                left: insets.left
-            )
+            SeatLayerPickerViewportInsets(top: top, bottom: insets.bottom)
         }
         venueInsets = SeatLayerPickerVenueInsets(
             onMap: expected(top: chrome.priceLegend && !usesWideLayout ? railBand : 0),
