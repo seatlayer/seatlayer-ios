@@ -61,6 +61,9 @@
   event. A transport the app has bound above the picker stays. A layout of your own
   in `SeatLayerPickerScope` still adds `.seatLayerBuyerAssets(for: configuration)`,
   and the README says so.
+- **VoiceOver reads the short messages over the map,** such as "Seat D-14
+  was just taken by another buyer" or that no more seats can be chosen. Before,
+  only a buyer who saw the screen learned of them.
 
 ## 0.8.0
 

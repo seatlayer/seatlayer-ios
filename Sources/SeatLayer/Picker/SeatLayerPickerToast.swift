@@ -1,6 +1,7 @@
 import Foundation
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
+import UIKit
 #endif
 
 /// How loud one toast is, and what colour its hairline takes.
@@ -366,6 +367,20 @@ public struct SeatLayerPickerToastBand: View {
     }
 }
 
+/// Reads `message` aloud where VoiceOver is on. It waits for what is being read:
+/// most messages answer a press, and VoiceOver is then still naming what was
+/// pressed.
+@MainActor
+private func seatLayerPickerSay(_ message: String) {
+    UIAccessibility.post(
+        notification: .announcement,
+        argument: NSAttributedString(
+            string: message,
+            attributes: [.accessibilitySpeechQueueAnnouncement: true]
+        )
+    )
+}
+
 /// The band, once its queue is known.
 struct SeatLayerPickerToastBandBody: View {
     @ObservedObject var queue: SeatLayerPickerToastQueue
@@ -389,6 +404,7 @@ struct SeatLayerPickerToastBandBody: View {
                         )
                         .accessibilityAddTraits(.updatesFrequently)
                         .accessibilityLabel(toast.message)
+                        .onAppear { seatLayerPickerSay(toast.message) }
                 }
             }
             .padding(.horizontal, SeatLayerPickerToastMetrics.bandPadX)
