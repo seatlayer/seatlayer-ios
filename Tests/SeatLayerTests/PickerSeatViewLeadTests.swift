@@ -1,14 +1,16 @@
 import XCTest
 @testable import SeatLayer
 
-/// Over the 3D venue a seat's card opens with what that seat sees: the venue's
-/// own photograph, or else the picture the page draws.
+/// A seat's card opens with what that seat sees: the venue's own photograph, or
+/// else the picture the page draws, over the map and over the 3D venue.
 @MainActor
 final class PickerSeatViewLeadTests: XCTestCase {
     private typealias Source = SeatLayerPickerSeatViewSource
 
     private let drawn = Data([0xFF, 0xD8, 0xFF, 0xE0])
     private let reference = "/pub/events/ev_demo/assets/seat-a1.jpg"
+
+    private let drawsOnMap: JSONValue = ["seatView": true, "venue3d": true, "seatStillOnMap": true]
 
     private var dataURL: String { "data:image/jpeg;base64," + drawn.base64EncodedString() }
 
@@ -136,19 +138,26 @@ final class PickerSeatViewLeadTests: XCTestCase {
 
     // MARK: - Where the card has none
 
-    func testTheMapsCardAndASuitesCardHaveNoPicture() throws {
+    /// A whole suite is not one seat's view. Over the map it has the photograph
+    /// the venue took there.
+    func testASuiteHasNoDrawnPicture() throws {
         let photographs = loader { Data([1]) }
-        let map = try picker(
-            on: SeatViewPage(), snapshot(view: "map", photograph: reference), loader: photographs
-        )
-        XCTAssertNotNil(map.question)
-        XCTAssertNil(map.source)
-
-        let suite = try picker(
+        let venue = try picker(
             on: SeatViewPage(), snapshot(photograph: reference, suite: true), loader: photographs
         )
-        XCTAssertNotNil(suite.controller.snapshot?.suite(of: try XCTUnwrap(suite.question?.seat)))
-        XCTAssertNil(suite.source)
+        XCTAssertNotNil(venue.controller.snapshot?.suite(of: try XCTUnwrap(venue.question?.seat)))
+        XCTAssertNil(venue.source)
+
+        let map = try picker(
+            on: SeatViewPage(),
+            snapshot(view: "map", photograph: reference, suite: true, features: drawsOnMap),
+            loader: photographs
+        )
+        XCTAssertEqual(map.source, .photograph(reference: reference))
+        let bare = try picker(
+            on: SeatViewPage(), snapshot(view: "map", suite: true, features: drawsOnMap)
+        )
+        XCTAssertNil(bare.source)
     }
 
     func testAnEventOrAnAppWithoutTheViewsHasNoPicture() throws {
@@ -164,6 +173,64 @@ final class PickerSeatViewLeadTests: XCTestCase {
             options: { $0.enable3D = false }
         )
         XCTAssertEqual(photograph.source, .photograph(reference: reference))
+    }
+
+    // MARK: - Over the map
+
+    func testTheMapsCardOpensWithTheVenuesPhotograph() async throws {
+        let page = SeatViewPage(image: .string(dataURL))
+        let photograph = Data([1, 2, 3])
+        let picker = try picker(
+            on: page,
+            snapshot(view: "map", photograph: reference),
+            loader: loader { photograph }
+        )
+        XCTAssertEqual(picker.source, .photograph(reference: reference))
+        await picker.load()
+        XCTAssertEqual(picker.image, photograph)
+        let calls = await page.calls
+        XCTAssertEqual(calls, [])
+    }
+
+    func testTheMapsCardOpensWithThePictureThePageDraws() async throws {
+        let page = SeatViewPage(image: .string(dataURL))
+        let picker = try picker(on: page, snapshot(view: "map", features: drawsOnMap))
+        XCTAssertTrue(picker.controller.supportsSeatStillOnMap)
+        XCTAssertEqual(picker.source, .still(seatId: "seat-a-1"))
+        await picker.load()
+        XCTAssertEqual(picker.image, drawn)
+        let calls = await page.calls
+        XCTAssertEqual(calls, [.init(name: "picker.seatStill", payload: ["seatId": "seat-a-1"])])
+    }
+
+    /// The page can, and this event or this phone can not: both are asked.
+    func testOverTheMapBothThePageAndTheEventHaveToSaySo() throws {
+        let page = SeatViewPage(image: .string(dataURL))
+        let event = try picker(on: page, snapshot(view: "map"))
+        XCTAssertFalse(event.controller.supportsSeatStillOnMap)
+        XCTAssertNil(event.source)
+        let old = try picker(
+            on: page, snapshot(view: "map", features: drawsOnMap), without: "seat-still-map-v1"
+        )
+        XCTAssertFalse(old.controller.supportsSeatStillOnMap)
+        XCTAssertNil(old.source)
+        // The scene does not ask for either.
+        XCTAssertEqual(
+            try picker(on: page, without: "seat-still-map-v1").source, .still(seatId: "seat-a-1")
+        )
+    }
+
+    func testAnAppCanLeaveTheViewOut() throws {
+        for view in ["map", "venue3d"] {
+            let picker = try picker(
+                on: SeatViewPage(),
+                snapshot(view: view, photograph: reference, features: drawsOnMap),
+                loader: loader { Data([1]) },
+                options: { $0.seatCard.showView = false }
+            )
+            XCTAssertNotNil(picker.question)
+            XCTAssertNil(picker.source)
+        }
     }
 
     // MARK: - One question, one picture
@@ -217,18 +284,6 @@ final class PickerSeatViewLeadTests: XCTestCase {
         await page.releaseStills()
         await card.value
         XCTAssertEqual(picker.image, drawn)
-    }
-
-    // MARK: - The frame
-
-    func testTheFrameIsLowerBesideTicketTypesAndOnAShortMap() {
-        func height(room: Double = 420, types: Int = 0) -> Double {
-            seatLayerPickerSeatViewMaxHeight(screenHeight: 844, cardRoom: room, ticketTypes: types)
-        }
-        XCTAssertEqual(height(), 844 * 0.22, accuracy: 0.001)
-        XCTAssertEqual(height(room: 300, types: 1), 844 * 0.22, accuracy: 0.001)
-        XCTAssertEqual(height(types: 2), 84)
-        XCTAssertEqual(height(room: 299), 84)
     }
 
     // MARK: - A card of the app's own
@@ -315,6 +370,7 @@ final class PickerSeatViewLeadTests: XCTestCase {
                 "venue-3d-v1",
                 seatLayerSeatViewThumbnailCapability,
                 "seat-still-3d-v1",
+                "seat-still-map-v1",
             ].filter { $0 != missing },
             commands: ["picker.openSeatView", "picker.setBuyerView", "picker.seatStill"]
         )

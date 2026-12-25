@@ -50,6 +50,33 @@ final class PickerScreenGoldenTests: XCTestCase {
         )
     }
 
+    /// Everything a card can say: the view, the notes, the ticket types and the
+    /// seats beside it.
+    func testThePhonesSeatCardWithTheView() async throws {
+        try await renderCard(
+            named: "screen-seat-card-view", everything: false, seat: CGPoint(x: 180, y: 170)
+        )
+        try await renderCard(
+            named: "screen-seat-card-everything", everything: true, seat: CGPoint(x: 180, y: 60)
+        )
+    }
+
+    /// The view gives way first, and then the words scroll. The buttons stay.
+    func testTheSeatCardOnASmallPhoneAndOnItsSide() async throws {
+        try await renderCard(
+            named: "screen-seat-card-small",
+            everything: true,
+            seat: CGPoint(x: 140, y: 60),
+            size: CGSize(width: 320, height: 568)
+        )
+        try await renderCard(
+            named: "screen-seat-card-sideways",
+            everything: true,
+            seat: CGPoint(x: 420, y: 20),
+            size: CGSize(width: 844, height: 390)
+        )
+    }
+
     /// A seat with a chosen ticket type, a table and a standing area, each in
     /// two lines.
     func testThePhonesOpenCart() throws {
@@ -80,14 +107,26 @@ final class PickerScreenGoldenTests: XCTestCase {
 
     /// Everything around the scene keeps the picker's own look, and the scene's
     /// controls at its foot make room for the card.
-    func testThePhonesSeatCardOverTheScene() throws {
+    func testThePhonesSeatCardOverTheScene() async throws {
         try render(named: "screen-3d-card", picker(selected: [.arena], view: "venue3d"))
+        try await renderCardInTheScene(named: "screen-3d-card-view")
     }
 
     /// The card stands beside its seat, and the panel stays as it is.
     func testTheTabletsSeatCardStandsBesideItsSeat() throws {
         try render(
             named: "tablet-seat-card", tablet(selected: [.arena]), size: GoldenCanvas.tablet
+        )
+    }
+
+    /// The same card there, with the view and the seats beside it.
+    func testTheTabletsSeatCardWithTheView() async throws {
+        try await renderCard(
+            named: "tablet-seat-card-view",
+            everything: false,
+            seat: CGPoint(x: 380, y: 130),
+            size: GoldenCanvas.tablet,
+            wide: true
         )
     }
 
@@ -167,6 +206,41 @@ final class PickerScreenGoldenTests: XCTestCase {
         for scheme in [ColorScheme.light, .dark] {
             try assertGolden(name: name, colorScheme: scheme, still, size: size, settle: 0.6)
         }
+    }
+
+    /// The seat card with a photograph and the seats beside it, and with
+    /// `everything` its notes and its ticket types too. The page has moved its
+    /// map so that `seat` is clear of the card.
+    private func renderCard(
+        named name: String,
+        everything: Bool,
+        seat: CGPoint,
+        size: CGSize = GoldenCanvas.size,
+        wide: Bool = false
+    ) async throws {
+        var event = SeatCardEvent(seat: SeatCardEvent.photograph, most: 4)
+        event.point = seat
+        if everything {
+            event.seat.merge(SeatCardEvent.notes) { $1 }
+            event.seat["tiers"] = SeatCardEvent.types
+        }
+        let stage = SeatCardStage(event, photograph: SeatCardStage.photograph())
+        stage.map = AnyView(DrawnMap(seat: seat))
+        await stage.warm()
+        await stage.controller.setSelectionFocus("s3", count: everything ? 1 : 3)
+        try render(named: name, stage.view(.picker(wide ? .wide : .phone)), size: size)
+    }
+
+    /// The card of a seat in the scene, with the view the page has drawn from
+    /// it.
+    private func renderCardInTheScene(named name: String) async throws {
+        var event = SeatCardEvent(seat: SeatCardEvent.passport, most: 4)
+        event.view = "venue3d"
+        let stage = SeatCardStage(event, still: SeatCardStage.photograph())
+        stage.map = AnyView(DrawnMap(scene: true))
+        await stage.warm()
+        await stage.controller.setSelectionFocus("s3", count: 1)
+        try render(named: name, stage.view(.picker(.phone)))
     }
 
     /// A page that also finds the best seats and shows one price alone, which
@@ -422,6 +496,8 @@ private struct DrawnMap: View {
     static let seat = CGPoint(x: 180, y: 330)
 
     @Environment(\.colorScheme) private var colorScheme
+    /// Where the page draws the pressed seat.
+    var seat = DrawnMap.seat
     var scene = false
 
     var body: some View {
@@ -447,13 +523,13 @@ private struct DrawnMap: View {
             Color(red: 0.18, green: 0.62, blue: 0.27),
             Color(red: 0.36, green: 0.49, blue: 0.98),
         ]
-        var y = Self.seat.y.truncatingRemainder(dividingBy: step)
+        var y = seat.y.truncatingRemainder(dividingBy: step)
         var row = 0
         while y < size.height {
-            var x = Self.seat.x.truncatingRemainder(dividingBy: step)
+            var x = seat.x.truncatingRemainder(dividingBy: step)
             while x < size.width {
                 let box = CGRect(x: x - 11, y: y - 11, width: 22, height: 22)
-                let chosen = abs(x - Self.seat.x) < 1 && abs(y - Self.seat.y) < 1
+                let chosen = abs(x - seat.x) < 1 && abs(y - seat.y) < 1
                 context.fill(
                     Path(roundedRect: box, cornerRadius: 6),
                     with: .color(chosen

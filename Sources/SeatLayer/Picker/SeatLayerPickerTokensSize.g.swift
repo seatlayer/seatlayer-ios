@@ -160,8 +160,10 @@ public enum SeatLayerPickerSizeTokens {
     public static let confirmCardGutter: Double = 12
     /// `330`
     public static let confirmCardMaxWidth: Double = 330
-    /// `372`
-    public static let confirmCardWideMaxWidth: Double = 372
+    /// `440`
+    public static let confirmSheetMaxWidth: Double = 440
+    /// `330`
+    public static let confirmCardWideMaxWidth: Double = 330
     /// `56`
     public static let confirmCardWideSeatGap: Double = 56
     /// `240`
@@ -178,100 +180,112 @@ public enum SeatLayerPickerSizeTokens {
     public static let confirmIdentityHeight: Double = 42
     /// `30`
     public static let confirmBandHeight: Double = 30
-    /// `12`
-    public static let confirmHeadPadX: Double = 12
-    /// `11`
-    public static let confirmHeadPadTop: Double = 11
-    /// `8`
-    public static let confirmHeadGap: Double = 8
-    /// `10`
-    public static let confirmHeadGapBelow: Double = 10
-    /// `10`
-    public static let confirmDot: Double = 10
-    /// `15`
-    public static let confirmNameFontSize: Double = 15
-    /// `15`
-    public static let confirmPriceFontSize: Double = 15
-    /// `11.5`
-    public static let confirmMetaFontSize: Double = 11.5
-    /// `3`
-    public static let confirmMetaGap: Double = 3
-    /// `64`
-    public static let confirmPhotoHeight: Double = 64
+    /// `168`
+    public static let confirmPhotoHeight: Double = 168
+    /// `150`
+    public static let confirmViewWideHeight: Double = 150
+    /// `108`
+    public static let confirmViewMinHeight: Double = 108
     /// `44`
     public static let confirmRailHeight: Double = 44
-    /// `28`
-    public static let confirmPillHeight: Double = 28
-    /// `10`
-    public static let confirmSightFont: Double = 10
-    /// `8`
-    public static let confirmSightPadX: Double = 8
-    /// `3`
-    public static let confirmSightPadY: Double = 3
+    /// `44`
+    public static let confirmPillHeight: Double = 44
     /// `14`
-    public static let notePadX: Double = 14
-    /// `9`
-    public static let notePadY: Double = 9
-    /// `9`
-    public static let noteIconGap: Double = 9
-    /// `17`
-    public static let noteIconSize: Double = 17
+    public static let confirmLookFontSize: Double = 14
     /// `15`
-    public static let noteCompactPadLeading: Double = 15
-    /// `12`
-    public static let noteCompactPadX: Double = 12
+    public static let confirmLookIconSize: Double = 15
     /// `7`
-    public static let noteCompactPadY: Double = 7
-    /// `15`
-    public static let noteCompactIconSize: Double = 15
+    public static let confirmLookGap: Double = 7
+    /// `14`
+    public static let confirmLookPadX: Double = 14
+    /// `8`
+    public static let confirmViewInset: Double = 8
     /// `44`
-    public static let confirmTierHeight: Double = 44
-    /// `4`
-    public static let confirmTierGap: Double = 4
-    /// `44`
-    public static let confirmActionHeight: Double = 44
-    /// `15`
-    public static let confirmActionIconSize: Double = 15
-    /// `13`
-    public static let confirmPrimaryFontSize: Double = 13
+    public static let confirmCloseSize: Double = 44
+    /// `18`
+    public static let confirmCloseIconSize: Double = 18
     /// `12`
-    public static let confirm3dFontSize: Double = 12
-    /// `11`
-    public static let confirm3dPadX: Double = 11
+    public static let confirmSightFont: Double = 12
+    /// `10`
+    public static let confirmSightPadX: Double = 10
+    /// `5`
+    public static let confirmSightPadY: Double = 5
+    /// `16`
+    public static let confirmBodyPadX: Double = 16
+    /// `16`
+    public static let confirmBodyPadTop: Double = 16
+    /// `24`
+    public static let confirmBodyPadTopBare: Double = 24
     /// `6`
-    public static let confirm3dGap: Double = 6
-    /// `40`
-    public static let confirmInspectChipHeight: Double = 40
-    /// `11.5`
-    public static let confirmInspectChipFontSize: Double = 11.5
-    /// `342`
-    public static let confirmCardImmersiveMaxWidth: Double = 342
-    /// `10`
-    public static let confirmCardImmersiveRestInset: Double = 10
-    /// `8`
-    public static let confirmImmersiveBodyTop: Double = 8
+    public static let confirmBodyPadBottom: Double = 6
+    /// `14`
+    public static let confirmBodyGap: Double = 14
     /// `9`
-    public static let confirmImmersiveBodyBottom: Double = 9
-    /// `9`
-    public static let confirmImmersiveInspectGap: Double = 9
+    public static let confirmDot: Double = 9
     /// `7`
-    public static let confirmImmersiveActionGap: Double = 7
-    /// `44`
-    public static let confidenceTeaserMinHeight: Double = 44
-    /// `8`
-    public static let confidenceTeaserTop: Double = 8
+    public static let confirmHeadGap: Double = 7
+    /// `14`
+    public static let confirmMetaFontSize: Double = 14
+    /// `3`
+    public static let confirmMetaGap: Double = 3
+    /// `21`
+    public static let confirmNameFontSize: Double = 21
+    /// `18`
+    public static let confirmNameLongFontSize: Double = 18
+    /// `21`
+    public static let confirmPriceFontSize: Double = 21
+    /// `12`
+    public static let confirmPriceGap: Double = 12
+    /// `14`
+    public static let confirmNoteFontSize: Double = 14
+    /// `13`
+    public static let confirmNotePadX: Double = 13
+    /// `11`
+    public static let confirmNotePadY: Double = 11
     /// `10`
-    public static let confidenceTeaserPadX: Double = 10
+    public static let confirmNoteGap: Double = 10
+    /// `18`
+    public static let confirmNoteIconSize: Double = 18
+    /// `48`
+    public static let confirmTierHeight: Double = 48
     /// `8`
-    public static let confidenceTeaserPadY: Double = 8
-    /// `9`
-    public static let confidenceTeaserRadius: Double = 9
+    public static let confirmTierGap: Double = 8
+    /// `13`
+    public static let confirmTierPadX: Double = 13
+    /// `6`
+    public static let confirmTierPadY: Double = 6
+    /// `15`
+    public static let confirmTierFontSize: Double = 15
+    /// `13`
+    public static let confirmTierNoteFontSize: Double = 13
+    /// `18`
+    public static let confirmTierMark: Double = 18
     /// `11`
-    public static let confidenceTeaserHeadFont: Double = 11
-    /// `9.5`
-    public static let confidenceTeaserDetailFont: Double = 9.5
-    /// `11`
-    public static let confidenceTeaserBadgeFont: Double = 11
+    public static let confirmTierMarkGap: Double = 11
+    /// `44`
+    public static let confirmStepSize: Double = 44
+    /// `22`
+    public static let confirmStepFontSize: Double = 22
+    /// `4`
+    public static let confirmStepGap: Double = 4
+    /// `15`
+    public static let confirmTogetherFontSize: Double = 15
+    /// `40`
+    public static let confirmTogetherCountWidth: Double = 40
+    /// `17`
+    public static let confirmTogetherCountFontSize: Double = 17
+    /// `50`
+    public static let confirmActionHeight: Double = 50
+    /// `8`
+    public static let confirmActionGap: Double = 8
+    /// `8`
+    public static let confirmActionPadTop: Double = 8
+    /// `16`
+    public static let confirmActionPadBottom: Double = 16
+    /// `16`
+    public static let confirmPrimaryFontSize: Double = 16
+    /// `15`
+    public static let confirmQuietFontSize: Double = 15
     /// `44`
     public static let selectorHeight: Double = 44
     /// `34`
@@ -450,8 +464,8 @@ public enum SeatLayerPickerSizeTokens {
     public static let accessSheetTitleFontSize: Double = 17
     /// `0.1`
     public static let accessGroupHeadingTracking: Double = 0.1
-    /// `232`
-    public static let toastCardLift: Double = 232
+    /// `320`
+    public static let toastCardLift: Double = 320
     /// `13.5`
     public static let explainerToastFontSize: Double = 13.5
     /// `14`
@@ -548,6 +562,7 @@ public enum SeatLayerPickerSizeTokens {
         "checkoutButtonHeight": checkoutButtonHeight,
         "confirmCardGutter": confirmCardGutter,
         "confirmCardMaxWidth": confirmCardMaxWidth,
+        "confirmSheetMaxWidth": confirmSheetMaxWidth,
         "confirmCardWideMaxWidth": confirmCardWideMaxWidth,
         "confirmCardWideSeatGap": confirmCardWideSeatGap,
         "confirmCardWideMinHeight": confirmCardWideMinHeight,
@@ -557,53 +572,59 @@ public enum SeatLayerPickerSizeTokens {
         "confirmCardClearance": confirmCardClearance,
         "confirmIdentityHeight": confirmIdentityHeight,
         "confirmBandHeight": confirmBandHeight,
-        "confirmHeadPadX": confirmHeadPadX,
-        "confirmHeadPadTop": confirmHeadPadTop,
-        "confirmHeadGap": confirmHeadGap,
-        "confirmHeadGapBelow": confirmHeadGapBelow,
-        "confirmDot": confirmDot,
-        "confirmNameFontSize": confirmNameFontSize,
-        "confirmPriceFontSize": confirmPriceFontSize,
-        "confirmMetaFontSize": confirmMetaFontSize,
-        "confirmMetaGap": confirmMetaGap,
         "confirmPhotoHeight": confirmPhotoHeight,
+        "confirmViewWideHeight": confirmViewWideHeight,
+        "confirmViewMinHeight": confirmViewMinHeight,
         "confirmRailHeight": confirmRailHeight,
         "confirmPillHeight": confirmPillHeight,
+        "confirmLookFontSize": confirmLookFontSize,
+        "confirmLookIconSize": confirmLookIconSize,
+        "confirmLookGap": confirmLookGap,
+        "confirmLookPadX": confirmLookPadX,
+        "confirmViewInset": confirmViewInset,
+        "confirmCloseSize": confirmCloseSize,
+        "confirmCloseIconSize": confirmCloseIconSize,
         "confirmSightFont": confirmSightFont,
         "confirmSightPadX": confirmSightPadX,
         "confirmSightPadY": confirmSightPadY,
-        "notePadX": notePadX,
-        "notePadY": notePadY,
-        "noteIconGap": noteIconGap,
-        "noteIconSize": noteIconSize,
-        "noteCompactPadLeading": noteCompactPadLeading,
-        "noteCompactPadX": noteCompactPadX,
-        "noteCompactPadY": noteCompactPadY,
-        "noteCompactIconSize": noteCompactIconSize,
+        "confirmBodyPadX": confirmBodyPadX,
+        "confirmBodyPadTop": confirmBodyPadTop,
+        "confirmBodyPadTopBare": confirmBodyPadTopBare,
+        "confirmBodyPadBottom": confirmBodyPadBottom,
+        "confirmBodyGap": confirmBodyGap,
+        "confirmDot": confirmDot,
+        "confirmHeadGap": confirmHeadGap,
+        "confirmMetaFontSize": confirmMetaFontSize,
+        "confirmMetaGap": confirmMetaGap,
+        "confirmNameFontSize": confirmNameFontSize,
+        "confirmNameLongFontSize": confirmNameLongFontSize,
+        "confirmPriceFontSize": confirmPriceFontSize,
+        "confirmPriceGap": confirmPriceGap,
+        "confirmNoteFontSize": confirmNoteFontSize,
+        "confirmNotePadX": confirmNotePadX,
+        "confirmNotePadY": confirmNotePadY,
+        "confirmNoteGap": confirmNoteGap,
+        "confirmNoteIconSize": confirmNoteIconSize,
         "confirmTierHeight": confirmTierHeight,
         "confirmTierGap": confirmTierGap,
+        "confirmTierPadX": confirmTierPadX,
+        "confirmTierPadY": confirmTierPadY,
+        "confirmTierFontSize": confirmTierFontSize,
+        "confirmTierNoteFontSize": confirmTierNoteFontSize,
+        "confirmTierMark": confirmTierMark,
+        "confirmTierMarkGap": confirmTierMarkGap,
+        "confirmStepSize": confirmStepSize,
+        "confirmStepFontSize": confirmStepFontSize,
+        "confirmStepGap": confirmStepGap,
+        "confirmTogetherFontSize": confirmTogetherFontSize,
+        "confirmTogetherCountWidth": confirmTogetherCountWidth,
+        "confirmTogetherCountFontSize": confirmTogetherCountFontSize,
         "confirmActionHeight": confirmActionHeight,
-        "confirmActionIconSize": confirmActionIconSize,
+        "confirmActionGap": confirmActionGap,
+        "confirmActionPadTop": confirmActionPadTop,
+        "confirmActionPadBottom": confirmActionPadBottom,
         "confirmPrimaryFontSize": confirmPrimaryFontSize,
-        "confirm3dFontSize": confirm3dFontSize,
-        "confirm3dPadX": confirm3dPadX,
-        "confirm3dGap": confirm3dGap,
-        "confirmInspectChipHeight": confirmInspectChipHeight,
-        "confirmInspectChipFontSize": confirmInspectChipFontSize,
-        "confirmCardImmersiveMaxWidth": confirmCardImmersiveMaxWidth,
-        "confirmCardImmersiveRestInset": confirmCardImmersiveRestInset,
-        "confirmImmersiveBodyTop": confirmImmersiveBodyTop,
-        "confirmImmersiveBodyBottom": confirmImmersiveBodyBottom,
-        "confirmImmersiveInspectGap": confirmImmersiveInspectGap,
-        "confirmImmersiveActionGap": confirmImmersiveActionGap,
-        "confidenceTeaserMinHeight": confidenceTeaserMinHeight,
-        "confidenceTeaserTop": confidenceTeaserTop,
-        "confidenceTeaserPadX": confidenceTeaserPadX,
-        "confidenceTeaserPadY": confidenceTeaserPadY,
-        "confidenceTeaserRadius": confidenceTeaserRadius,
-        "confidenceTeaserHeadFont": confidenceTeaserHeadFont,
-        "confidenceTeaserDetailFont": confidenceTeaserDetailFont,
-        "confidenceTeaserBadgeFont": confidenceTeaserBadgeFont,
+        "confirmQuietFontSize": confirmQuietFontSize,
         "selectorHeight": selectorHeight,
         "bestSeatsSelectHeight": bestSeatsSelectHeight,
         "bestSeatsStepperWidth": bestSeatsStepperWidth,

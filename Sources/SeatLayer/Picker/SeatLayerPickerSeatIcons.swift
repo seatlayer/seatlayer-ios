@@ -58,7 +58,8 @@ public struct SeatLayerSeatGlyph: Sendable, Equatable {
 ///
 /// The twelve accommodation keys are the runtime's `accessibility[]` values;
 /// `restrictedView`, `obstructedView` and `premium` are its commercial marks;
-/// `note` is the organizer's free sentence; `contrast` is the accessibility
+/// `note` is the organizer's free sentence; `aisle`, `entrance` and `booth` say
+/// where a seat is; `contrast` is the accessibility
 /// sheet's colour row and is deliberately not a seat attribute.
 public let seatLayerSeatGlyphs: [String: SeatLayerSeatGlyph] = [
     // A seated figure over a wheel — authored as an outline so it does not
@@ -152,6 +153,23 @@ public let seatLayerSeatGlyphs: [String: SeatLayerSeatGlyph] = [
     "note": SeatLayerSeatGlyph(
         circles: [[10, 10, 7.5]],
         paths: ["M10 9.2v4.6M10 6.3h.01"]
+    ),
+    // Where the seat is, not what it provides. A chair beside the two edges of
+    // a walkway; the arrow of `designated-aisle` is a transfer out of a
+    // wheelchair.
+    "aisle": SeatLayerSeatGlyph(
+        paths: [
+            "M2.5 6v7h6.5v-2.5H4.5M3.5 13v3.5M8 13v3.5",
+            "M12.5 3v14M17 3v14",
+        ]
+    ),
+    // A door frame with an arrow going in.
+    "entrance": SeatLayerSeatGlyph(
+        paths: ["M10 3.5h6.5v13H10", "M3 10h8.5M8.5 7l3 3-3 3"]
+    ),
+    // A stand under its fascia.
+    "booth": SeatLayerSeatGlyph(
+        paths: ["M3.5 8.5h13v8h-13ZM2.5 8.5 4 4h12l1.5 4.5M8 16.5v-4h4v4"]
     ),
     // NOT a seat attribute, and deliberately not in the shared set: the
     // accessibility sheet's colour row recolours the map rather than picking
@@ -511,9 +529,8 @@ import SwiftUI
 
 /// One attribute glyph, stroked in the row's own ink.
 ///
-/// Sized in the caller's points and scaled from the authored 20-unit box, so a
-/// row can ask for 17 on a card and 15 on the compact one without a second
-/// drawing. Hidden from screen readers: every caller prints the same fact in
+/// Sized in the caller's points and scaled from the authored 20-unit box, so
+/// any size is the same drawing. Hidden from screen readers: every caller prints the same fact in
 /// words beside it, and announcing it twice is all this could add.
 public struct SeatLayerPickerSeatIcon: View {
     private let iconKey: String
@@ -523,7 +540,7 @@ public struct SeatLayerPickerSeatIcon: View {
     public init(
         iconKey: String,
         color: Color,
-        size: Double = SeatLayerPickerSizeTokens.noteIconSize
+        size: Double = SeatLayerPickerSizeTokens.confirmNoteIconSize
     ) {
         self.iconKey = iconKey
         self.color = color

@@ -200,6 +200,8 @@ private enum SeatLayerPickerToastMetrics {
     static let pillPadX: Double = 10
     static let bandPadX: Double = 14
     static let bandPadBottom: Double = 14
+    /// What a message of two lines keeps of the top of its map.
+    static let messageRoom: Double = 56
     static let messageSize: Double = 12.5
     static let shadowRadius: Double = 11
     static let shadowY: Double = 8
@@ -372,35 +374,48 @@ struct SeatLayerPickerToastBandBody: View {
     let lifted: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 0)
-            if let toast = queue.current {
-                SeatLayerPickerToastCard(toast: toast) { queue.act() }
-                    .id(toast.id)
-                    .transition(
-                        reduceMotion
-                            ? .opacity
-                            : .opacity.combined(with: .move(edge: .bottom))
-                    )
-                    .accessibilityAddTraits(.updatesFrequently)
-                    .accessibilityLabel(toast.message)
+        // Read from the map's own size: a band that stands high over a low map
+        // must not push the map taller.
+        GeometryReader { map in
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                if let toast = queue.current {
+                    SeatLayerPickerToastCard(toast: toast) { queue.act() }
+                        .id(toast.id)
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .opacity.combined(with: .move(edge: .bottom))
+                        )
+                        .accessibilityAddTraits(.updatesFrequently)
+                        .accessibilityLabel(toast.message)
+                }
             }
+            .padding(.horizontal, SeatLayerPickerToastMetrics.bandPadX)
+            .padding(.bottom, foot(in: Double(map.size.height)))
+            .frame(width: map.size.width, height: map.size.height, alignment: .bottom)
+            .animation(
+                seatLayerPickerAnimation(.toast, reduceMotion: reduceMotion),
+                value: queue.current?.id
+            )
+            // A card that comes up under a message lifts it.
+            .animation(
+                seatLayerPickerAnimation(.cardEnter, reduceMotion: reduceMotion),
+                value: bottomInset
+            )
         }
-        .padding(.horizontal, SeatLayerPickerToastMetrics.bandPadX)
-        .padding(
-            .bottom,
-            bottomInset
-                + SeatLayerPickerToastMetrics.bandPadBottom
-                + (lifted ? SeatLayerPickerSizeTokens.toastCardLift : 0)
-        )
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .allowsHitTesting(queue.current?.hasAction == true)
-        .animation(
-            seatLayerPickerAnimation(.toast, reduceMotion: reduceMotion),
-            value: queue.current?.id
-        )
         .onAppear { queue.beginRendering() }
         .onDisappear { queue.endRendering() }
+    }
+
+    /// How far a message stands from the foot of a map `height` points tall. A
+    /// card that leaves nothing of the map has it over its own top.
+    private func foot(in height: Double) -> Double {
+        let wanted = bottomInset
+            + SeatLayerPickerToastMetrics.bandPadBottom
+            + (lifted ? SeatLayerPickerSizeTokens.toastCardLift : 0)
+        return min(wanted, max(0, height - SeatLayerPickerToastMetrics.messageRoom))
     }
 }
 #endif

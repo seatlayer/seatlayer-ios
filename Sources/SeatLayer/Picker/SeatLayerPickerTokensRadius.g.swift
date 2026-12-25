@@ -20,8 +20,16 @@ public enum SeatLayerPickerRadiusTokens {
     public static let button: Double = 9
     /// `9`
     public static let control: Double = 9
-    /// `15`
-    public static let confirmCard: Double = 15
+    /// `20`
+    public static let confirmCard: Double = 20
+    /// `24`
+    public static let confirmSheet: Double = 24
+    /// `13`
+    public static let confirmPrimary: Double = 13
+    /// `12`
+    public static let confirmTier: Double = 12
+    /// `10`
+    public static let confirmNote: Double = 10
     /// `12`
     public static let peekButton: Double = 12
     /// `999`
@@ -44,6 +52,10 @@ public enum SeatLayerPickerRadiusTokens {
         "button": button,
         "control": control,
         "confirmCard": confirmCard,
+        "confirmSheet": confirmSheet,
+        "confirmPrimary": confirmPrimary,
+        "confirmTier": confirmTier,
+        "confirmNote": confirmNote,
         "peekButton": peekButton,
         "chip": chip,
         "headerLogo": headerLogo,

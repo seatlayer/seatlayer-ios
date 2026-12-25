@@ -109,13 +109,8 @@ func seatLayerPickerCardBesideSeat(card: CGSize, map: CGSize, seat: CGPoint) -> 
     if above >= edge { return CGPoint(x: left, y: above) }
     let below = seat.y + gap
     if below + card.height <= map.height - edge { return CGPoint(x: left, y: below) }
-    // The card is measured with the gutter that keeps a phone's card off the
-    // screen's edges. Beside a seat it is air, and part of the gap.
-    let air = CGFloat(SeatLayerPickerSizeTokens.confirmCardGutter)
-    let side = seat.x <= map.width / 2
-        ? seat.x + gap - air
-        : seat.x - gap + air - card.width
-    guard side + air >= edge, side + card.width - air <= map.width - edge else {
+    let side = seat.x <= map.width / 2 ? seat.x + gap : seat.x - gap - card.width
+    guard side >= edge, side + card.width <= map.width - edge else {
         return seatLayerPickerCardInTheMiddle(card: card, map: map)
     }
     let level = max(edge, min(seat.y - card.height / 2, map.height - edge - card.height))
@@ -146,38 +141,20 @@ func seatLayerPickerCardInTheMiddle(card: CGSize, map: CGSize) -> CGPoint {
     )
 }
 
-/// How the seat card lays out its one row of answers.
-struct SeatLayerPickerAnswerRow: Equatable {
-    /// The primary answer on top at full width, the others under it.
-    let stacked: Bool
-    /// Whether the middle button draws its words beside its glyph.
-    let words: Bool
+/// How the seat card lays out its row of buttons.
+enum SeatLayerPickerGoRow: Equatable {
+    /// Beside each other, the way to look this wide and the answer in the rest.
+    case beside(lookWidth: Double)
+    /// A row of its own for each, the answer at the foot.
+    case stacked
 }
 
-/// The answer row in `available` points.
+/// The buttons in `available` points: the card's answer and the way to look,
+/// each as wide as its words need.
 ///
-/// The primary answer takes what the others leave. The middle button (`look`
-/// wide with its words, nil for none) keeps its words while the primary answer
-/// still draws at full size beside them. Then it is its glyph alone, and the
-/// primary answer's word may shrink to 70%. Where even that does not fit, the
-/// answers stack. `squares` is what the square buttons and their gaps take, and
-/// `square` one more of them. Widths are at the size the card draws them.
-func seatLayerPickerAnswerRow(
-    available: Double,
-    squares: Double,
-    square: Double,
-    look: Double?,
-    primary: Double
-) -> SeatLayerPickerAnswerRow {
-    let word = primary.rounded(.up)
-    let room = available - squares
-    let least = word * seatLayerPickerPrimaryMinimumScale + seatLayerPickerPrimaryChrome
-    guard let look else { return SeatLayerPickerAnswerRow(stacked: room < least, words: false) }
-    if room - look - seatLayerPickerAnswerGap >= word + seatLayerPickerPrimaryChrome {
-        return SeatLayerPickerAnswerRow(stacked: false, words: true)
-    }
-    if room - square - seatLayerPickerAnswerGap >= least {
-        return SeatLayerPickerAnswerRow(stacked: false, words: false)
-    }
-    return SeatLayerPickerAnswerRow(stacked: true, words: room >= look)
+/// The two share what is left over between them. No word is ever cut and none
+/// is drawn smaller: where they do not fit beside each other they stack.
+func seatLayerPickerGoRow(available: Double, answer: Double, look: Double) -> SeatLayerPickerGoRow {
+    let spare = available - SeatLayerPickerSizeTokens.confirmActionGap - answer - look
+    return spare < 0 ? .stacked : .beside(lookWidth: look + spare / 2)
 }

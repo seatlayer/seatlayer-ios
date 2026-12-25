@@ -298,6 +298,21 @@ decide it in the app. Where 3D cannot be shown the map stays.
 so that it opens at once. `prepare3D: false` waits for the press and saves a
 download of about 330 kB for buyers who never open it.
 
+**The seat card** opens with the view from the seat, names it, and offers the
+free seats beside it with one count, so three seats together are one press on
+"Add 3 seats". Say what it shows, and add a line of your own:
+
+```swift
+let options = SeatLayerPickerOptions(
+    seatCard: SeatLayerSeatCardOptions(
+        showSeatsTogether: true, // needs a page that names seats-together-v1
+        text: { seat, _ in
+            seat.sectionLabel == "Floor" ? ["Standing room in front of you"] : nil
+        }
+    )
+)
+```
+
 **Your own prices.** Show the prices your backend charges on the price list, the
 seat card and the cart, by category and by single seat:
 
@@ -406,8 +421,8 @@ unavailable selected objects, theme, section, seat, seat-view, close/error,
 and Continue. The controller exposes typed semantic actions such as
 `focusSection`, `overview`, `setFloor`, `setCategoryFilter`,
 `refreshAvailability`, and `checkout`; custom UI never talks to the map directly.
-Over the 3D venue `await controller.seatStill(seat.id)` answers the view from a
-seat as a JPEG for a card of your own, and `openSeatView(seat.id)` opens it.
+`await controller.seatStill(seat.id)` answers the view from a seat as a JPEG for a
+card of your own, on the map and in 3D, and `openSeatView(seat.id)` opens it.
 
 **A waiting line.** For a big on-sale an event can let buyers in by turn. The
 page runs the line, and the picker shows it: in the checkout button, in a note

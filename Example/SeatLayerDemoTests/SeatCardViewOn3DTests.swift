@@ -3,74 +3,202 @@ import UIKit
 import XCTest
 @testable import SeatLayer
 
-/// The view from the seat at the top of its card in 3D, as it is laid out: read
-/// from a window, with a red picture in the place of the page's.
+/// The view from the seat at the top of its card, over the map and over the 3D
+/// venue, as it is laid out: read from a window, with a red picture in the place
+/// of the page's or the venue's.
 @available(iOS 16.0, *)
 @MainActor
 final class SeatCardViewOn3DTests: XCTestCase {
-    /// 16:9 of the card's width, and at most 22 per cent of the screen's height.
-    func testThePictureTakesTheCardsWholeWidth() async throws {
-        let (window, page, _) = host(draws: true)
-        defer { window.isHidden = true }
-        try await settle()
-        let picture = try XCTUnwrap(try redFrame(window))
-        let width = SeatLayerPickerSizeTokens.confirmCardImmersiveMaxWidth
-        XCTAssertEqual(Double(picture.width), width, accuracy: 3)
-        XCTAssertEqual(
-            Double(picture.height),
-            min(width * 9 / 16, Double(UIScreen.main.bounds.height) * 0.22),
-            accuracy: 3
-        )
-        let asked = await page.stills
-        XCTAssertEqual(asked, 1)
+    private var stage: SeatCardStage?
+    private let red = SeatCardStage.picture()
+    private let onMap: JSONValue = ["seatView": true, "venue3d": true, "seatStillOnMap": true]
+
+    override func tearDown() {
+        stage?.close()
+        stage = nil
+        super.tearDown()
     }
 
-    func testThePictureIsLowBesideTicketTypes() async throws {
-        let (window, _, _) = host(draws: true, tiers: [
-            ["id": "adult", "name": "Adult", "price": 45],
-            ["id": "child", "name": "Child", "price": 20],
-        ])
-        defer { window.isHidden = true }
-        try await settle()
-        let picture = try XCTUnwrap(try redFrame(window))
-        XCTAssertEqual(Double(picture.height), 84, accuracy: 3)
-        XCTAssertEqual(
-            Double(picture.width), SeatLayerPickerSizeTokens.confirmCardImmersiveMaxWidth, accuracy: 3
+    private func open(
+        _ event: SeatCardEvent,
+        still: Data? = nil,
+        photograph: Data? = nil,
+        capabilities: [String] = [],
+        options: (inout SeatLayerPickerOptions) -> Void = { _ in }
+    ) -> SeatCardStage {
+        stage?.close()
+        let stage = SeatCardStage(
+            event, still: still, photograph: photograph, capabilities: capabilities, options: options
         )
+        self.stage = stage
+        return stage
     }
+
+    private func scene(_ seat: [String: JSONValue] = [:]) -> SeatCardEvent {
+        SeatCardEvent(seat: seat, view: "venue3d")
+    }
+
+    private func stills(_ stage: SeatCardStage) async -> Int {
+        await stage.page.payloads(of: "picker.seatStill").count
+    }
+
+    // MARK: - Edge to edge
+
+    func testThePictureTakesTheCardsWholeWidth() async throws {
+        for event in [scene(), SeatCardEvent(features: onMap)] {
+            let stage = open(event, still: red)
+            let window = try await stage.show()
+            let picture = try XCTUnwrap(try SeatCardStage.redFrame(window), event.view)
+            XCTAssertEqual(
+                Double(picture.width), SeatLayerPickerSizeTokens.confirmCardMaxWidth, accuracy: 3
+            )
+            XCTAssertEqual(
+                Double(picture.height), SeatLayerPickerSizeTokens.confirmPhotoHeight, accuracy: 3
+            )
+            let asked = await stills(stage)
+            XCTAssertEqual(asked, 1, event.view)
+        }
+    }
+
+    /// The card is as tall as it will be before its picture is there: nothing
+    /// jumps under the buyer's thumb.
+    func testTheViewHasItsPlaceBeforeItsPicture() async throws {
+        let waiting = open(scene(SeatCardEvent.photograph), photograph: nil)
+        waiting.presentation.seatViewPicture.miss(
+            .photograph(reference: "/pub/events/golden-event/assets/seat.png")
+        )
+        try await waiting.show()
+        XCTAssertNil(waiting.element("seatlayer-confirmation-view"))
+        let bare = try XCTUnwrap(waiting.element("seatlayer-confirmation-answer")).frame.minY
+
+        let stage = open(scene(), still: red)
+        try await stage.show()
+        let with = try XCTUnwrap(stage.element("seatlayer-confirmation-answer")).frame.minY
+        let view = try XCTUnwrap(stage.element("seatlayer-confirmation-view")).frame
+        XCTAssertEqual(Double(view.height), SeatLayerPickerSizeTokens.confirmPhotoHeight, accuracy: 1)
+        XCTAssertGreaterThan(with, bare)
+    }
+
+    // MARK: - Short of room
+
+    /// The view is drawn lower, and leaves before a word of the card does. The
+    /// way to look then stands beside the answer.
+    func testTheViewGivesWayWhereTheCardIsShortOfRoom() async throws {
+        let stage = open(scene(), still: red)
+        try await stage.show()
+        let whole = try XCTUnwrap(stage.element("seatlayer-confirmation")).frame.height
+        let least = SeatLayerPickerSizeTokens.confirmViewMinHeight
+        let given = whole - SeatLayerPickerSizeTokens.confirmPhotoHeight
+
+        let low = open(scene(), still: red)
+        let window = try await low.show(.alone(maxHeight: given + least + 10))
+        let picture = try XCTUnwrap(try SeatCardStage.redFrame(window))
+        XCTAssertEqual(Double(picture.height), least + 10, accuracy: 3)
+
+        let none = open(scene(), still: red)
+        let bare = try await none.show(.alone(maxHeight: given + least - 20))
+        XCTAssertNil(try SeatCardStage.redFrame(bare))
+        XCTAssertNil(none.element("seatlayer-confirmation-view"))
+        let look = try XCTUnwrap(none.element("seatlayer-confirmation-look")).frame
+        let answer = try XCTUnwrap(none.element("seatlayer-confirmation-answer")).frame
+        XCTAssertEqual(look.midY, answer.midY, accuracy: 1)
+        XCTAssertNotNil(none.element("seatlayer-confirmation-name"))
+    }
+
+    /// Ticket types take their rows from the room, not from the view.
+    func testTicketTypesStandUnderAWholeView() async throws {
+        let stage = open(scene(["tiers": SeatCardEvent.types]), still: red)
+        let window = try await stage.show()
+        let picture = try XCTUnwrap(try SeatCardStage.redFrame(window))
+        XCTAssertEqual(Double(picture.height), SeatLayerPickerSizeTokens.confirmPhotoHeight, accuracy: 3)
+        XCTAssertNotNil(stage.element("seatlayer-tier-child"))
+    }
+
+    // MARK: - No picture
 
     /// The buyer who looks from the seat has the view itself. Back over the
     /// venue the picture is there again, and the page is not asked again.
     func testThePictureLeavesAtTheSeatAndComesBack() async throws {
-        let (window, page, controller) = host(draws: true)
-        defer { window.isHidden = true }
-        try await settle()
-        controller.accept(snapshot: snapshot(revision: 2, target: "seat-1"))
-        try await settle()
-        XCTAssertNil(try redFrame(window))
-        controller.accept(snapshot: snapshot(revision: 3))
-        try await settle()
-        XCTAssertNotNil(try redFrame(window))
-        let asked = await page.stills
+        let stage = open(scene(), still: red)
+        let window = try await stage.show()
+        var seated = scene()
+        seated.target = "s3"
+        stage.controller.accept(snapshot: seated.snapshot(revision: 2, seats: [3]))
+        try await stage.settle()
+        XCTAssertNil(try SeatCardStage.redFrame(window))
+        stage.controller.accept(snapshot: scene().snapshot(revision: 3, seats: [3]))
+        try await stage.settle()
+        XCTAssertNotNil(try SeatCardStage.redFrame(window))
+        let asked = await stills(stage)
         XCTAssertEqual(asked, 1)
     }
 
     /// No picture, no frame: the card is the one an earlier page has.
     func testAViewThatCanNotBeDrawnLeavesTheCardAsItWas() async throws {
-        let (earlier, _, _) = host(draws: true, names: false)
-        let (window, page, _) = host(draws: false)
-        defer {
-            earlier.isHidden = true
-            window.isHidden = true
-        }
-        try await settle()
-        XCTAssertNil(try redFrame(earlier))
-        let asked = await page.stills
+        let earlier = open(scene())
+        let was = try SeatCardStage.pixels(try await earlier.show())
+        let stage = open(scene(), capabilities: ["seat-still-3d-v1", "seat-still-map-v1"])
+        let now = try SeatCardStage.pixels(try await stage.show())
+        let asked = await stills(stage)
         XCTAssertEqual(asked, 1)
-        let (was, now) = (try pixels(earlier), try pixels(window))
         XCTAssertEqual(was.count, now.count)
         let differing = zip(was, now).filter { abs(Int($0) - Int($1)) > GoldenCanvas.channelTolerance }
         XCTAssertLessThan(Double(differing.count) / Double(max(1, was.count)), 0.002)
+    }
+
+    func testAnAppCanLeaveTheViewOutAndKeepsTheWayToLook() async throws {
+        let stage = open(scene(), still: red) { $0.seatCard.showView = false }
+        let window = try await stage.show()
+        XCTAssertNil(try SeatCardStage.redFrame(window))
+        XCTAssertEqual(stage.element("seatlayer-confirmation-look")?.label, "Look around")
+        let asked = await stills(stage)
+        XCTAssertEqual(asked, 0)
+    }
+
+    // MARK: - Where a press goes
+
+    func testAPressOnTheDrawnViewGoesToTheSeat() async throws {
+        let stage = open(SeatCardEvent(features: onMap), still: red)
+        try await stage.show()
+        try await stage.press("seatlayer-confirmation-view")
+        let flown = await stage.page.payloads(of: "picker.setBuyerView")
+        XCTAssertEqual(flown.count, 1)
+        XCTAssertEqual(flown.first?["flyToSeatId"]?.stringValue, "s3")
+        XCTAssertEqual(stage.actions, [.venue3D])
+    }
+
+    /// The photograph opens itself, and the button on it goes into the hall.
+    func testAPhotographOpensAndTheButtonOnItLooksAround() async throws {
+        let stage = open(SeatCardEvent(seat: SeatCardEvent.photograph), photograph: red)
+        await stage.warm()
+        let window = try await stage.show()
+        XCTAssertNotNil(try SeatCardStage.redFrame(window))
+        let view = try XCTUnwrap(stage.element("seatlayer-confirmation-view")).frame
+        let look = try XCTUnwrap(stage.element("seatlayer-confirmation-look")).frame
+        XCTAssertTrue(view.insetBy(dx: -1, dy: -1).contains(look), "it stands on the view")
+
+        try await stage.press("seatlayer-confirmation-view")
+        let opened = await stage.page.payloads(of: "picker.openSeatView")
+        XCTAssertEqual(opened.count, 1)
+        try await stage.press("seatlayer-confirmation-look")
+        let flown = await stage.page.payloads(of: "picker.setBuyerView")
+        XCTAssertEqual(flown.count, 1)
+        XCTAssertEqual(stage.actions, [.seatView, .venue3D])
+    }
+
+    /// On a phone's map the view is offered only where the venue has a
+    /// photograph of it.
+    func testWithoutTheHallThePhoneOffersOnlyAPhotograph() async throws {
+        let bare = open(SeatCardEvent()) { $0.enable3D = false }
+        try await bare.show()
+        XCTAssertNil(bare.element("seatlayer-confirmation-look"))
+
+        let stage = open(
+            SeatCardEvent(seat: SeatCardEvent.photograph), photograph: red
+        ) { $0.enable3D = false }
+        await stage.warm()
+        try await stage.show()
+        XCTAssertEqual(stage.element("seatlayer-confirmation-look")?.label, "View from this seat")
     }
 
     // MARK: - The venue's own photographs
@@ -100,72 +228,13 @@ final class SeatCardViewOn3DTests: XCTestCase {
         }
     }
 
-    // MARK: - Harness
-
-    /// - Parameters:
-    ///   - draws: whether the page has a picture to give.
-    ///   - names: whether the page says that it can draw one.
-    private func host(
-        draws: Bool,
-        names: Bool = true,
-        tiers: [JSONValue] = []
-    ) -> (UIWindow, StillPage, SeatLayerPickerController) {
-        SeatLayerPickerMotion.capturing = true
-        let page = StillPage(image: draws ? .string(redPicture()) : .null)
-        var options = SeatLayerPickerOptions()
-        options.confirmSelection = true
-        options.haptics = false
-        let capabilities = ["seat-view-v1", "venue-3d-v1"] + (names ? ["seat-still-3d-v1"] : [])
-        let controller = SeatLayerPickerController(
-            transport: page,
-            bundleInfo: BundleInfo([
-                "bundle": "still",
-                "protocol": ["min": 2, "max": 2],
-                "capabilities": .array(capabilities.map(JSONValue.string)),
-                "commands": ["picker.openSeatView", "picker.setBuyerView", "picker.seatStill"],
-                "events": ["picker.snapshot"],
-            ]),
-            revisionWaitNanoseconds: 1_000_000
-        )
-        controller.markReady(
-            ReadyInfo([
-                "protocol": 2,
-                "mode": "live",
-                "transport": "ios",
-                "chart": ["event": "ev_demo"],
-            ]),
-            payload: nil
-        )
-        let presentation = SeatLayerPickerPresentationModel(controller: controller, options: options)
-        controller.accept(snapshot: snapshot(tiers: tiers))
-        var style = SeatLayerPickerStyleEnvironment()
-        style.options = options
-
-        let root = ZStack {
-            Color.white
-            SeatLayerPickerSeatConfirmation()
-        }
-        .environmentObject(controller)
-        .environmentObject(presentation)
-        .environment(\.seatLayerPickerStyle, style)
-        .environment(\.colorScheme, .light)
-        .transaction { $0.disablesAnimations = true }
-        return (show(root), page, controller)
-    }
-
     private func show(_ root: some View) -> UIWindow {
         let hosting = UIHostingController(rootView: root)
         hosting.view.frame = CGRect(origin: .zero, size: GoldenCanvas.size)
-        let window: UIWindow
-        if let scene = UIApplication.shared.connectedScenes
-            .compactMap({ $0 as? UIWindowScene })
-            .first {
-            window = UIWindow(windowScene: scene)
-            window.frame = CGRect(origin: .zero, size: GoldenCanvas.size)
-        } else {
-            window = UIWindow(frame: CGRect(origin: .zero, size: GoldenCanvas.size))
-        }
-        window.overrideUserInterfaceStyle = .light
+        let window = UIWindow(frame: CGRect(origin: .zero, size: GoldenCanvas.size))
+        window.windowScene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first
         window.rootViewController = hosting
         window.isHidden = false
         window.layoutIfNeeded()
@@ -183,113 +252,6 @@ final class SeatCardViewOn3DTests: XCTestCase {
     /// asked for. Not callable from an async context under Swift 6.
     private func turnRunLoop() {
         RunLoop.current.run(until: Date().addingTimeInterval(0.02))
-    }
-
-    private func redPicture() -> String {
-        let format = UIGraphicsImageRendererFormat.preferred()
-        format.scale = 1
-        format.opaque = true
-        format.preferredRange = .standard
-        let size = CGSize(width: 160, height: 90)
-        let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
-            UIColor(red: 1, green: 0, blue: 0, alpha: 1).setFill()
-            context.fill(CGRect(origin: .zero, size: size))
-        }
-        return "data:image/png;base64," + (image.pngData() ?? Data()).base64EncodedString()
-    }
-
-    /// The window's pixels, one point each, four bytes a pixel.
-    private func pixels(_ window: UIWindow) throws -> [UInt8] {
-        window.layoutIfNeeded()
-        let format = UIGraphicsImageRendererFormat.preferred()
-        format.scale = 1
-        format.opaque = true
-        format.preferredRange = .standard
-        let image = UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { _ in
-            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
-        }
-        let drawing = try XCTUnwrap(image.cgImage)
-        let (width, height) = (Int(GoldenCanvas.size.width), Int(GoldenCanvas.size.height))
-        var bytes = [UInt8](repeating: 0, count: width * height * 4)
-        let context = try XCTUnwrap(CGContext(
-            data: &bytes,
-            width: width,
-            height: height,
-            bitsPerComponent: 8,
-            bytesPerRow: width * 4,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ))
-        context.draw(drawing, in: CGRect(x: 0, y: 0, width: width, height: height))
-        return bytes
-    }
-
-    /// The box around everything red in the window, or nil where nothing is.
-    private func redFrame(_ window: UIWindow) throws -> CGRect? {
-        let bytes = try pixels(window)
-        let width = Int(GoldenCanvas.size.width)
-        var columns: ClosedRange<Int>?
-        var rows: ClosedRange<Int>?
-        for index in stride(from: 0, to: bytes.count, by: 4)
-        where bytes[index] > 200 && bytes[index + 1] < 90 && bytes[index + 2] < 90 {
-            let (x, y) = ((index / 4) % width, (index / 4) / width)
-            columns = min(columns?.lowerBound ?? x, x)...max(columns?.upperBound ?? x, x)
-            rows = min(rows?.lowerBound ?? y, y)...max(rows?.upperBound ?? y, y)
-        }
-        guard let columns, let rows else { return nil }
-        return CGRect(x: columns.lowerBound, y: rows.lowerBound, width: columns.count, height: rows.count)
-    }
-
-    /// The buyer over the 3D venue, at the place of `target` when it is given.
-    private func snapshot(
-        revision: Int = 1,
-        target: String? = nil,
-        tiers: [JSONValue] = []
-    ) -> JSONValue {
-        var seat: [String: JSONValue] = [
-            "id": "seat-1",
-            "label": "A-1",
-            "objectId": "row-a",
-            "objectType": "seat",
-            "sectionLabel": "Gallery",
-            "rowLabel": "A",
-            "seatNumber": "1",
-            "categoryKey": "standard",
-            "currency": "EUR",
-            "price": 45,
-        ]
-        if !tiers.isEmpty { seat["tiers"] = .array(tiers) }
-        return [
-            "schema": .string(seatLayerPickerSnapshotSchema),
-            "sessionId": "still-session",
-            "revision": .int(revision),
-            "event": ["key": "ev_demo", "name": "Night at the Grand", "currency": "EUR", "mode": "live"],
-            "features": ["seatView": true, "venue3d": true],
-            "map": [
-                "rung": "seats",
-                "buyerView": "venue3d",
-                "view3dTargetSeatId": target.map(JSONValue.string) ?? .null,
-            ],
-            "catalog": ["categories": [
-                ["key": "standard", "label": "Standard", "color": "#4C6FFF", "price": 45, "available": 90],
-            ]],
-            "selection": ["seats": [.object(seat)]],
-            "hold": ["active": false],
-        ]
-    }
-}
-
-/// A page that answers a still with one picture, and counts them.
-private actor StillPage: SeatLayerPickerCommandTransport {
-    private(set) var stills = 0
-    private let image: JSONValue
-
-    init(image: JSONValue) { self.image = image }
-
-    func command(_ name: String, payload: JSONValue?) async throws -> JSONValue {
-        guard name == "picker.seatStill" else { return .object([:]) }
-        stills += 1
-        return ["image": image]
     }
 }
 

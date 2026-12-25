@@ -1,18 +1,23 @@
 import Combine
 import Foundation
 
-// What the seat sees, at the top of its card in 3D.
+// What the seat sees, at the top of its card.
 //
-// Over the map the card carries the venue's photograph as a strip under the
-// seat's name. In 3D the question is "how is it from there", so the view comes
-// first and takes the card's whole width.
+// The question is "how is it from there", so the view comes first and takes the
+// card's whole width: the venue's own photograph where it has one, else a
+// picture the page draws.
 
-/// Where the picture at the top of a seat's card in 3D comes from.
+/// Where the picture at the top of a seat's card comes from.
 enum SeatLayerPickerSeatViewSource: Hashable, Sendable {
     /// The venue's own photograph.
     case photograph(reference: String)
-    /// The picture the open 3D view draws.
+    /// The picture the page draws.
     case still(seatId: String)
+
+    var isPhotograph: Bool {
+        if case .photograph = self { return true }
+        return false
+    }
 }
 
 @MainActor
@@ -31,8 +36,14 @@ extension SeatLayerPickerController {
             && snapshot?.capabilities.contains("venue3d") == true
     }
 
-    /// What the card of `seat` opens with in 3D: the venue's own photograph of
-    /// the view, or else the picture the scene draws. Nil for a card without a
+    /// Whether the buyer looks from `seat` already, in 3D.
+    func isSeated(at seat: SelectedSeat) -> Bool {
+        guard let map = snapshot?.map else { return false }
+        return map.isVenue3D && map.view3DTargetSeatId == seat.id
+    }
+
+    /// What the card of `seat` opens with: the venue's own photograph of the
+    /// view, or else the picture the page draws. Nil for a card without a
     /// picture.
     ///
     /// The buyer who already looks from the seat has the view itself, and a
@@ -44,43 +55,22 @@ extension SeatLayerPickerController {
         loader: SeatLayerBuyerAssetLoader,
         missed: Set<SeatLayerPickerSeatViewSource>
     ) -> SeatLayerPickerSeatViewSource? {
-        guard let snapshot, snapshot.map.isVenue3D,
-              snapshot.map.view3DTargetSeatId != seat.id,
-              snapshot.suite(of: seat) == nil,
+        guard let snapshot, options.seatCard.showView, !isSeated(at: seat),
               cardOffersSeatView(options) else { return nil }
-        if supportsSeatViewThumbnails,
+        let inVenue = snapshot.map.isVenue3D
+        let whole = snapshot.suite(of: seat) != nil
+        if supportsSeatViewThumbnails, !(whole && inVenue),
            let reference = seat.usableSeatViewThumb?.reference,
            loader.resolve(reference) != nil,
            !missed.contains(.photograph(reference: reference)) {
             return .photograph(reference: reference)
         }
         let still = SeatLayerPickerSeatViewSource.still(seatId: seat.id)
-        guard cardOffersVenue3D(options), supportsSeatStill, !missed.contains(still) else {
-            return nil
-        }
+        guard !whole, cardOffersVenue3D(options),
+              inVenue ? supportsSeatStill : supportsSeatStillOnMap,
+              !missed.contains(still) else { return nil }
         return still
     }
-}
-
-/// The most of the screen's height the picture takes.
-private let seatLayerPickerSeatViewShare = 0.22
-
-/// The picture's height where the card needs the room for something else.
-private let seatLayerPickerSeatViewShort = 84.0
-
-/// Under this much room for the card, the picture takes only the short height.
-private let seatLayerPickerSeatViewFullRoom = 300.0
-
-/// The most height the picture on a card in 3D may take. It is 16:9 of the
-/// card's width where that is less.
-func seatLayerPickerSeatViewMaxHeight(
-    screenHeight: Double,
-    cardRoom: Double,
-    ticketTypes: Int
-) -> Double {
-    ticketTypes > 1 || cardRoom < seatLayerPickerSeatViewFullRoom
-        ? seatLayerPickerSeatViewShort
-        : screenHeight * seatLayerPickerSeatViewShare
 }
 
 /// The pictures one question about a seat has fetched, and those that did not
@@ -156,82 +146,80 @@ struct SeatLayerPickerDecodedImage {
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
 
-/// The view from the seat on its card in 3D, edge to edge above the seat's
-/// name. The whole picture is one button that goes there.
+/// The view from the seat on its card, edge to edge. The whole picture is one
+/// button that goes there, and the way to look stands on it.
 ///
-/// The frame has its height from the start, so nothing under the buyer's thumb
-/// moves when the picture lands. A picture that does not come takes the frame
-/// away again.
+/// The card gives it its height before it has its picture, so nothing under the
+/// buyer's thumb moves when that lands.
 struct SeatLayerPickerSeatViewLead: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @Environment(\.seatLayerBuyerAssetLoader) private var loader
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let source: SeatLayerPickerSeatViewSource
     @ObservedObject var picture: SeatLayerPickerSeatViewPicture
-    /// See `seatLayerPickerSeatViewMaxHeight`.
-    let maxHeight: Double
     let palette: SeatLayerPickerPalette
     let strings: SeatLayerPickerStrings
+    /// How far the seat is from the stage, on the venue's own photograph.
+    let sightlineMetres: Double?
+    let look: SeatLayerPickerCardLook?
+    let pillStyle: SeatLayerPickerPartStyle?
     /// Goes to the seat, or opens the photograph. Nil while the card is busy.
     let onPress: (() -> Void)?
-
-    private let ratio: CGFloat = 16 / 9
 
     var body: some View {
         let image = picture.image(from: source)?.image
         Button { onPress?() } label: {
-            // The width that gives `maxHeight` limits the height; the frame
-            // around it is as wide as the card all the same.
-            Color.clear
-                .aspectRatio(ratio, contentMode: .fit)
-                .frame(maxWidth: CGFloat(maxHeight) * ratio)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity)
+            // Over a view that takes the frame's own size: the picture's shape
+            // must not become the frame's.
+            palette.quietGround
                 .overlay {
-                    ZStack {
-                        SeatLayerPickerPhotoGround(palette: palette)
-                        if let image {
-                            // Over a view that takes the frame's own size: the
-                            // picture's shape must not become the frame's.
-                            Color.clear
-                                .overlay {
-                                    Image(uiImage: image)
-                                        .resizable()
-                                        .scaledToFill()
-                                }
-                                .transition(.opacity)
-                        }
+                    if let image {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .transition(.opacity)
                     }
-                }
-                .overlay(alignment: .bottomLeading) {
-                    // The whole picture is the button; this says what it does.
-                    SeatLayerPickerPhotoPillFace(symbol: "eye", label: strings.text(.viewFromHere))
-                        .padding(8)
                 }
                 .clipped()
                 // A clip does not stop presses on what it cuts off.
                 .contentShape(Rectangle())
         }
-        .buttonStyle(SeatLayerPickerSeatViewLeadStyle())
+        .buttonStyle(SeatLayerPickerCardPressStyle())
         .disabled(onPress == nil)
         .accessibilityLabel(strings.text(.viewFromThisSeat))
-        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits([.isButton, .isImage])
         .accessibilityIdentifier("seatlayer-confirmation-view")
+        .overlay(alignment: .topLeading) {
+            if let sightlineMetres {
+                SeatLayerPickerSightlinePill(metres: sightlineMetres, strings: strings)
+                    .padding(SeatLayerPickerSizeTokens.confirmViewInset)
+                    // Clear of the way out in the other corner.
+                    .padding(
+                        .trailing,
+                        SeatLayerPickerSizeTokens.confirmCloseSize
+                            + SeatLayerPickerSizeTokens.confirmViewInset
+                    )
+                    .allowsHitTesting(false)
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if let look {
+                SeatLayerPickerCardLookButton(
+                    look: look,
+                    onPicture: true,
+                    palette: palette,
+                    style: pillStyle
+                )
+                .padding(SeatLayerPickerSizeTokens.confirmViewInset)
+            }
+        }
         .task(id: source) {
             await picture.load(source, controller: controller, loader: loader)
         }
         .animation(
-            reduceMotion ? nil : seatLayerPickerAnimation(.crossfade, reduceMotion: false),
+            seatLayerPickerAnimation(.crossfade, reduceMotion: reduceMotion),
             value: image != nil
         )
-    }
-}
-
-/// A press dims the picture a little. While the card is busy the picture stays
-/// as it is: the plain style would grey it out.
-private struct SeatLayerPickerSeatViewLeadStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.opacity(configuration.isPressed ? 0.85 : 1)
     }
 }
 #endif

@@ -197,6 +197,11 @@ private struct SeatLayerPickerReadyLayout: View {
     @State private var mapHeight: Double?
     @State private var connectionAnchors = SeatLayerPickerConnectionAnchors()
     @State private var bottomSafeInset: Double = 0
+    /// How far the foot of the screen is under the picker, for a card that
+    /// stands on it.
+    @State private var screenFoot: Double = 0
+    /// How much of the map the card at its foot covers; 0 without one.
+    @State private var cardCover: Double = 0
     @State private var previousRung: String?
     @State private var bookedTracker = SeatLayerPickerBookedTracker()
     @State private var framingGraceLapsed = false
@@ -232,190 +237,24 @@ private struct SeatLayerPickerReadyLayout: View {
                 .dynamicTypeSize(...seatLayerPickerRailTypeCeiling)
             }
             ZStack {
-                SeatLayerPickerPartHost(.map) { map(palette: palette) }
-                .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
-                .background(palette.mapBackground)
-                .accessibilityIdentifier("seatlayer-map")
-                .accessibilityHidden(chromeBlocked)
+                mapAndChrome(palette: palette)
+                    .clipped()
 
-                if floorRailVisible {
-                    VStack(spacing: 0) {
-                        SeatLayerPickerPartHost(.floorStrip) {
-                            SeatLayerPickerFloorStrip(compact: true)
-                        }
-                        .padding(.top, decision.levelsOnTopLine
-                            ? decision.anchorPlan.topLineLevelsTop(
-                                stripHeight: SeatLayerPickerFloorStrip.height(
-                                    compact: true,
-                                    railScale: seatLayerPickerRailScale(dynamicTypeSize)
-                                )
-                            )
-                            : decision.anchorPlan.leadingRailTop)
-                        .padding(.leading, decision.levelsOnTopLine ? topLineRoom.leading : 0)
-                        .padding(.trailing, decision.levelsOnTopLine ? topLineRoom.trailing : 0)
-                        .dynamicTypeSize(...seatLayerPickerRailTypeCeiling)
-                        Spacer(minLength: 0)
-                    }
-                    .allowsHitTesting(!chromeBlocked)
-                    .accessibilityHidden(chromeBlocked)
+                // A phone's card stands on the foot of the screen, under the
+                // foot of the map, so nothing cuts it off there.
+                if !usesWideLayout {
+                    phoneSeatCardLayer
+                    suiteRequestLayer
                 }
 
-                chrome(palette: palette)
-                    .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
-                    .allowsHitTesting(!chromeBlocked)
-                    .accessibilityHidden(chromeBlocked)
-
-                if decision.levelButtonVisible {
-                    SeatLayerPickerLevelLayer(
-                        bottomLift: bottomChromeHeight + levelButtonLift,
-                        asking: decisionVisible || cardIsUp
-                    )
-                    .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
-                    .allowsHitTesting(!chromeBlocked)
-                    .accessibilityHidden(chromeBlocked)
-                }
-
-                if !immersiveInspectionVisible, style.options.chrome.confirmCard {
-                    if usesWideLayout {
-                        // The panel beside the map stays as it is; only the
-                        // map asks.
-                        SeatLayerPickerWideSeatCardLayer(
-                            topInset: topChromeHeight,
-                            bottomInset: bottomChromeHeight
-                        )
-                        .padding(.trailing, wideRailWidth)
-                        .accessibilitySortPriority(100)
-                    } else {
-                        // The phone card is a fixed sheet at the foot of the
-                        // map, over a veil with a hole where the seat is, and
-                        // the map lifts the seat into the band it leaves. All
-                        // three belong to one another, so one layer owns them.
-                        SeatLayerPickerSeatCardLayer(
-                            topInset: topChromeHeight,
-                            bottomInset: bottomChromeHeight
-                        )
-                        .environment(\.seatLayerPickerOwnSheetHeight, ownSheetHeight)
-                        .accessibilitySortPriority(100)
-                    }
-                }
-
-                suiteRequestLayer
-
-                if let prompt = presentation.activePrompt {
-                    promptLayer(prompt, palette: palette)
-                }
-
-                if chromeVisibility.venue3D, style.options.chrome.venue3D {
-                    SeatLayerPickerPartHost(.venue3D) {
-                        SeatLayerVenue3D(
-                            topInset: primaryChromeHeight
-                                + (truthBandVisibleAtTop
-                                    ? SeatLayerPickerReadyMetrics.truthBandHeight
-                                    : 0)
-                                + 6,
-                            bottomInset: bottomOverlayControlInset,
-                            showsMapBackControl: !showsBuyerViewControl,
-                            showsSceneControls: !decision.sceneControls
-                        )
-                    }
-                    .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
-                    .allowsHitTesting(!chromeBlocked)
-                    .accessibilityHidden(chromeBlocked)
-                    // A seat card sends away the controls at the foot of the
-                    // scene, which know that themselves.
-                    .opacity(presentation.activePrompt == nil ? 1 : 0)
-                }
-                if chromeVisibility.panorama, style.options.chrome.seatViewChrome {
-                    SeatLayerPickerPartHost(.seatViewChrome) {
-                        SeatLayerSeatViewChrome(
-                            topInset: 10,
-                            bottomInset: bottomOverlayControlInset
-                        )
-                    }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(interactionBlocked)
-                    .opacity(decisionVisible ? 0 : 1)
-                }
-
-                SeatLayerPickerPartHost(.toast) {
-                    SeatLayerPickerToastBand(
-                        bottomInset: bottomChromeHeight,
-                        lifted: decisionVisible || suiteIsAsked
-                    )
-                }
-
-                requiredTruthChrome
-                    .dynamicTypeSize(...seatLayerPickerRailTypeCeiling)
-
-                if !chromeVisibility.panorama, !immersiveInspectionVisible {
-                    SeatLayerPickerConnectionLayer(
-                        anchors: connectionAnchors,
-                        fallbackTop: primaryChromeHeight + 4,
-                        wide: usesWideLayout,
-                        levelsOnLine: decision.levelsOnTopLine
-                    )
-                    .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                }
-
-                if let flight = presentation.selectionFlight,
-                   let flightColor = selectionFlightColor(flight, palette: palette) {
-                    SeatLayerPickerSelectionFlightOverlay(
-                        moment: flight,
-                        color: flightColor,
-                        layout: usesWideLayout ? .wide : .phone,
-                        reduceMotion: reduceMotion
-                    )
-                    .id(flight.id)
-                }
-
-                if usesWideLayout {
-                    sidePanel(palette: palette)
-                }
-
-                // Over the map alone: beside it the panel keeps its own shape
-                // while the event loads.
-                statusOverlay
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .contentShape(Rectangle())
-                    .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
-                    .allowsHitTesting(statusOverlayVisible || statusPart != nil)
-                    .animation(
-                        seatLayerPickerAnimation(.enter, reduceMotion: reduceMotion),
-                        value: awaitingFraming
-                    )
-
-                // A decision surface takes the whole map: its scrim covers the
-                // page, and on iOS the tap that dismisses it reaches the page
-                // as well unless the runtime is standing guard first.
-                SeatLayerPickerMapCover(key: "decision", active: decisionVisible)
-
-                if controller.accessPanelReason != nil {
-                    SeatLayerPickerPartHost(.accessPanel) {
-                        SeatLayerPickerAccessPanel(
-                            hostIsListening: callbacks.onAccessUnavailable != nil
-                        )
-                    }
-                }
-
-                if style.options.showBookedOverlay, let booked = bookedTracker.booked {
-                    SeatLayerPickerPartHost(.bookedOverlay) {
-                        SeatLayerPickerBookedOverlay(
-                            handoff: booked,
-                            countText: presentation.checkoutCountText
-                        ) {
-                            bookedTracker.reset()
-                            presentation.resumeAfterCheckout()
-                        }
-                    }
-                }
+                overlays(palette: palette)
+                    .clipped()
             }
             // Chrome standing on the map is told its height. An open cart
             // region leaves the map its top line, so the map is never pushed
             // taller than the room it is given.
             .environment(\.seatLayerPickerMapHeight, mapHeight)
             .environment(\.seatLayerPickerWideLayout, usesWideLayout)
-            .clipped()
             .background {
                 GeometryReader { geometry in
                     Color.clear
@@ -429,6 +268,9 @@ private struct SeatLayerPickerReadyLayout: View {
             .onPreferenceChange(SeatLayerPickerMapHeightKey.self) { height in
                 if height > 0, height != mapHeight { mapHeight = height }
             }
+            .onPreferenceChange(SeatLayerPickerCardCoverKey.self) { cover in
+                if cover != cardCover { cardCover = cover }
+            }
             .onPreferenceChange(SeatLayerPickerBlockedRegionsPreferenceKey.self) { entries in
                 let anchors = SeatLayerPickerConnectionAnchors(entries)
                 if anchors != connectionAnchors { connectionAnchors = anchors }
@@ -441,6 +283,7 @@ private struct SeatLayerPickerReadyLayout: View {
             height: $containerHeight,
             bottomSafeInset: keyboardHeld ? .constant(bottomSafeInset) : $bottomSafeInset
         )
+        .seatLayerPickerScreenFoot(keyboardHeld ? .constant(screenFoot) : $screenFoot)
         .seatLayerPickerToastFeed()
         .seatLayerPickerConnectionFeed()
         .animation(
@@ -560,6 +403,204 @@ private struct SeatLayerPickerReadyLayout: View {
         }
     }
 
+    /// The map, and what stands on it.
+    private func mapAndChrome(palette: SeatLayerPickerPalette) -> some View {
+        ZStack {
+            SeatLayerPickerPartHost(.map) { map(palette: palette) }
+            .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
+            .background(palette.mapBackground)
+            .accessibilityIdentifier("seatlayer-map")
+            .accessibilityHidden(chromeBlocked)
+
+            if floorRailVisible {
+                VStack(spacing: 0) {
+                    SeatLayerPickerPartHost(.floorStrip) {
+                        SeatLayerPickerFloorStrip(compact: true)
+                    }
+                    .padding(.top, decision.levelsOnTopLine
+                        ? decision.anchorPlan.topLineLevelsTop(
+                            stripHeight: SeatLayerPickerFloorStrip.height(
+                                compact: true,
+                                railScale: seatLayerPickerRailScale(dynamicTypeSize)
+                            )
+                        )
+                        : decision.anchorPlan.leadingRailTop)
+                    .padding(.leading, decision.levelsOnTopLine ? topLineRoom.leading : 0)
+                    .padding(.trailing, decision.levelsOnTopLine ? topLineRoom.trailing : 0)
+                    .dynamicTypeSize(...seatLayerPickerRailTypeCeiling)
+                    Spacer(minLength: 0)
+                }
+                .allowsHitTesting(!chromeBlocked)
+                .accessibilityHidden(chromeBlocked)
+            }
+
+            chrome(palette: palette)
+                .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
+                .allowsHitTesting(!chromeBlocked)
+                .accessibilityHidden(chromeBlocked)
+
+            if decision.levelButtonVisible {
+                SeatLayerPickerLevelLayer(
+                    bottomLift: bottomChromeHeight + levelButtonLift,
+                    asking: decisionVisible || cardIsUp
+                )
+                .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
+                .allowsHitTesting(!chromeBlocked)
+                .accessibilityHidden(chromeBlocked)
+            }
+
+            if usesWideLayout {
+                if !immersiveInspectionVisible, style.options.chrome.confirmCard {
+                    // The panel beside the map stays as it is; only the
+                    // map asks.
+                    SeatLayerPickerWideSeatCardLayer(
+                        topInset: topChromeHeight,
+                        bottomInset: bottomChromeHeight
+                    )
+                    .padding(.trailing, wideRailWidth)
+                    .accessibilitySortPriority(100)
+                }
+                suiteRequestLayer
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// The phone's card for a seat, over a veil with a hole where the seat is.
+    /// The map lifts the seat into the band the card leaves, so one layer owns
+    /// all three.
+    @ViewBuilder
+    private var phoneSeatCardLayer: some View {
+        // A page that has failed has nothing to ask about.
+        if !immersiveInspectionVisible, style.options.chrome.confirmCard, !statusOverlayVisible {
+            SeatLayerPickerSeatCardLayer(
+                topInset: topChromeHeight,
+                bottomInset: bottomChromeHeight
+            )
+            // An app's own card brings a shape of its own, for any place.
+            .onScreenFoot(builders[.confirmCard] == nil ? screenFoot : nil)
+            .environment(\.seatLayerPickerOwnSheetHeight, ownSheetHeight)
+            .accessibilitySortPriority(100)
+        }
+    }
+
+    /// What stands over the map, its chrome and its cards.
+    private func overlays(palette: SeatLayerPickerPalette) -> some View {
+        ZStack {
+            if let prompt = presentation.activePrompt {
+                promptLayer(prompt, palette: palette)
+            }
+
+            if chromeVisibility.venue3D, style.options.chrome.venue3D {
+                SeatLayerPickerPartHost(.venue3D) {
+                    SeatLayerVenue3D(
+                        topInset: primaryChromeHeight
+                            + (truthBandVisibleAtTop
+                                ? SeatLayerPickerReadyMetrics.truthBandHeight
+                                : 0)
+                            + 6,
+                        bottomInset: bottomOverlayControlInset,
+                        showsMapBackControl: !showsBuyerViewControl,
+                        showsSceneControls: !decision.sceneControls
+                    )
+                }
+                .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
+                .allowsHitTesting(!chromeBlocked)
+                .accessibilityHidden(chromeBlocked)
+                // A seat card sends away the controls at the foot of the
+                // scene, which know that themselves.
+                .opacity(presentation.activePrompt == nil ? 1 : 0)
+            }
+            if chromeVisibility.panorama, style.options.chrome.seatViewChrome {
+                SeatLayerPickerPartHost(.seatViewChrome) {
+                    SeatLayerSeatViewChrome(
+                        topInset: 10,
+                        bottomInset: bottomOverlayControlInset
+                    )
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(interactionBlocked)
+                .opacity(decisionVisible ? 0 : 1)
+            }
+
+            SeatLayerPickerPartHost(.toast) {
+                SeatLayerPickerToastBand(
+                    // Above the card, never under it: a message is the
+                    // reply to the press that opened the card.
+                    bottomInset: max(bottomChromeHeight, cardCover),
+                    lifted: decisionVisible && cardCover == 0
+                )
+            }
+
+            requiredTruthChrome
+                .dynamicTypeSize(...seatLayerPickerRailTypeCeiling)
+
+            if !chromeVisibility.panorama, !immersiveInspectionVisible {
+                SeatLayerPickerConnectionLayer(
+                    anchors: connectionAnchors,
+                    fallbackTop: primaryChromeHeight + 4,
+                    wide: usesWideLayout,
+                    levelsOnLine: decision.levelsOnTopLine
+                )
+                .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            }
+
+            if let flight = presentation.selectionFlight,
+               let flightColor = selectionFlightColor(flight, palette: palette) {
+                SeatLayerPickerSelectionFlightOverlay(
+                    moment: flight,
+                    color: flightColor,
+                    layout: usesWideLayout ? .wide : .phone,
+                    reduceMotion: reduceMotion
+                )
+                .id(flight.id)
+            }
+
+            if usesWideLayout {
+                sidePanel(palette: palette)
+            }
+
+            // Over the map alone: beside it the panel keeps its own shape
+            // while the event loads.
+            statusOverlay
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
+                .allowsHitTesting(statusOverlayVisible || statusPart != nil)
+                .animation(
+                    seatLayerPickerAnimation(.enter, reduceMotion: reduceMotion),
+                    value: awaitingFraming
+                )
+
+            // A decision surface takes the whole map: its scrim covers the
+            // page, and on iOS the tap that dismisses it reaches the page
+            // as well unless the runtime is standing guard first.
+            SeatLayerPickerMapCover(key: "decision", active: decisionVisible)
+
+            if controller.accessPanelReason != nil {
+                SeatLayerPickerPartHost(.accessPanel) {
+                    SeatLayerPickerAccessPanel(
+                        hostIsListening: callbacks.onAccessUnavailable != nil
+                    )
+                }
+            }
+
+            if style.options.showBookedOverlay, let booked = bookedTracker.booked {
+                SeatLayerPickerPartHost(.bookedOverlay) {
+                    SeatLayerPickerBookedOverlay(
+                        handoff: booked,
+                        countText: presentation.checkoutCountText
+                    ) {
+                        bookedTracker.reset()
+                        presentation.resumeAfterCheckout()
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     @ViewBuilder
     private func chrome(palette: SeatLayerPickerPalette) -> some View {
         VStack(spacing: 0) {
@@ -645,12 +686,14 @@ private struct SeatLayerPickerReadyLayout: View {
         return options
     }
 
-    /// The card of a suite sold on request: the phone's at every width, since
-    /// the page names no point for a tablet's card to stand beside.
+    /// The card of a suite sold on request. Beside the wide panel it stands at
+    /// the foot of the map, since the page names no point for it to stand
+    /// beside.
     private var suiteRequestLayer: some View {
         SeatLayerPickerSuiteRequestLayer(
             topInset: topChromeHeight,
-            bottomInset: bottomChromeHeight
+            bottomInset: bottomChromeHeight,
+            screenFoot: usesWideLayout || builders[.suiteRequest] != nil ? nil : screenFoot
         )
         .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
         .accessibilitySortPriority(100)
@@ -933,7 +976,7 @@ private struct SeatLayerPickerReadyLayout: View {
         guard seatLayerPickerSheetShouldCollapse(
             detent: presentation.sheetDetent,
             cardIsUp: presentation.pendingSeat != nil || presentation.candidateSeat != nil
-                || suiteIsAsked,
+                || presentation.receipt != nil || suiteIsAsked,
             previousRung: previousRung,
             rung: rung
         ) else { return }

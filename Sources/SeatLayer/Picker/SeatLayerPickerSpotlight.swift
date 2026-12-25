@@ -52,7 +52,6 @@ struct SeatLayerPickerSpotlight: View {
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onPress)
         }
-        .ignoresSafeArea()
         // The map behind it is already inert while a decision is up, and the
         // veil is decoration over that: everything it could announce, the card
         // in front of it says.

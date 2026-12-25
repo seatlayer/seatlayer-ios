@@ -60,6 +60,7 @@ func decodeSeatLayerPickerSnapshot(_ value: JSONValue?) -> SeatLayerPickerSnapsh
         ),
         map: decodeMap(root["map"]),
         selection: selected,
+        together: SeatLayerSeatsTogether(selectionNode?["together"]),
         selectionValidity: try? selectionNode?["validity"]?.decode(SelectionValidity.self),
         maxSelection: exactInteger(selectionNode?["maxSelection"]) ?? 10,
         // The runtime's own count, its words for it and its total describe the

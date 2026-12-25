@@ -1,13 +1,10 @@
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
 
-/// The seat card's own pieces: what the buyer reads before deciding.
-///
-/// Split out of the card itself so that file stays a legible top-to-bottom
-/// description of the question it asks: the card's surface, the photo strip and
-/// the pills that ride it, the inspection row, the lone ticket type's note and
-/// the confidence teaser. The line that names the seat and the answers are in
-/// `SeatLayerPickerSeatCardFace.swift`.
+/// The seat card's own pieces: its box, its two quiet buttons, the boxes its
+/// notes stand in, and what stands on a picture. The lines that name the seat
+/// are in `SeatLayerPickerSeatCardFace.swift`, the answers in
+/// `SeatLayerPickerConfirmCardActions.swift`.
 
 // MARK: - The card's own box
 
@@ -19,31 +16,78 @@ func seatLayerPickerCardGround(
     style?.background.flatMap { UIColor(slHex: $0) }.map(Color.init(uiColor:)) ?? palette.surface
 }
 
+/// The card's outline: round at every corner, or for the sheet at the foot of
+/// the screen only at the top.
+struct SeatLayerPickerCardShape: InsettableShape {
+    let radius: CGFloat
+    let docked: Bool
+    var inset: CGFloat = 0
+
+    func path(in rect: CGRect) -> Path {
+        let box = rect.insetBy(dx: inset, dy: inset)
+        let corner = max(0, radius - inset)
+        guard docked else {
+            return RoundedRectangle(cornerRadius: corner, style: .continuous).path(in: box)
+        }
+        return Path(
+            UIBezierPath(
+                roundedRect: box,
+                byRoundingCorners: [.topLeft, .topRight],
+                cornerRadii: CGSize(width: corner, height: corner)
+            ).cgPath
+        )
+    }
+
+    func inset(by amount: CGFloat) -> SeatLayerPickerCardShape {
+        var shape = self
+        shape.inset += amount
+        return shape
+    }
+}
+
 /// The card's surface, its hairline, and the soft shadow under it.
 struct SeatLayerPickerCardSurface<Content: View>: View {
     let palette: SeatLayerPickerPalette
     let style: SeatLayerPickerPartStyle?
+    /// Whether the card is the sheet at the foot of the screen, which has a line
+    /// along its top edge alone.
+    var docked = false
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        let radius = style?.cornerRadius ?? SeatLayerPickerRadiusTokens.confirmCard
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let radius = style?.cornerRadius ?? (docked
+            ? SeatLayerPickerRadiusTokens.confirmSheet
+            : SeatLayerPickerRadiusTokens.confirmCard)
+        let shape = SeatLayerPickerCardShape(radius: radius, docked: docked)
         let ground = seatLayerPickerCardGround(style, palette: palette)
+        let line = max(1, style?.borderWidth ?? 0)
         content()
             .background(ground)
             .clipShape(shape)
             .overlay {
-                shape.stroke(
-                    (style?.border.flatMap { UIColor(slHex: $0) }.map(Color.init(uiColor:)))
-                        ?? palette.divider,
-                    lineWidth: max(1, style?.borderWidth ?? 0)
-                )
+                shape
+                    .strokeBorder(
+                        (style?.border.flatMap { UIColor(slHex: $0) }.map(Color.init(uiColor:)))
+                            ?? palette.divider,
+                        lineWidth: line
+                    )
+                    // The sheet's line runs along its top edge and ends where
+                    // the corners do: the sides stand on the screen's own.
+                    .mask(alignment: .top) {
+                        if docked {
+                            Rectangle().frame(height: radius)
+                        } else {
+                            Rectangle()
+                        }
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
             // Deep and soft, and drawn in from the card's sides, so it reads
             // as depth under the card and never as a grey frame around it.
             // SwiftUI has no spread: a smaller shape casts it.
             .background {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                shape
                     .fill(ground)
                     .padding(Self.shadowInset)
                     .shadow(
@@ -52,190 +96,54 @@ struct SeatLayerPickerCardSurface<Content: View>: View {
                         y: SeatLayerPickerElevationTokens.confirmCard
                     )
             }
-            .background {
-                shape
-                    .fill(ground)
-                    .shadow(color: .black.opacity(0.1), radius: 3, y: 1)
-            }
     }
 
     private static var shadowInset: CGFloat { 16 }
 }
 
-// MARK: - The seat's own photograph
-
-/// The seat photograph, with both ways into it riding its bottom corners.
-///
-/// The photograph is authored: the runtime names it as an event-scoped API path
-/// on the seat, and the bytes come back through `SeatLayerBuyerAssetLoader`
-/// because a private event answers that path only for the buyer's own bearer.
-/// Until they land the strip is a neutral gradient; if they never land the card
-/// drops the strip entirely and the 3D way in moves into the decision row.
-///
-/// Full-bleed inside the card's own radius — a photograph inset from the card's
-/// edge reads as an illustration in an article rather than as the view being
-/// sold.
-struct SeatLayerPickerPhotoStrip: View {
-    @Environment(\.seatLayerBuyerAssetLoader) private var loader
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let reference: String
-    let palette: SeatLayerPickerPalette
-    let strings: SeatLayerPickerStrings
-    let sightlineMetres: Double?
-    let onMissed: () -> Void
-    let onViewFromSeat: (() -> Void)?
-    let onShow3D: (() -> Void)?
-    @State private var image: UIImage?
-
-    var body: some View {
-        ZStack {
-            SeatLayerPickerPhotoGround(palette: palette)
-            if let image {
-                // Drawn as an overlay on a view that takes the strip's own
-                // size. `scaledToFill` on a bare Image makes the picture's own
-                // aspect the stack's height, and the strip's clip then took
-                // the difference off the pills — the sightline badge lost its
-                // top and the two ways in lost their bottom the moment a
-                // photograph actually arrived.
-                Color.clear
-                    .overlay {
-                        Image(uiImage: image)
-                            .resizable()
-                            .scaledToFill()
-                    }
-                    .clipped()
-                    // The picture is what the pills open, and the pills say
-                    // what they open: a second name would be read out twice.
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
-            }
-            if let sightlineMetres {
-                // Padded first, THEN expanded: padding a view that already
-                // fills the strip pushes it 6 pt past both edges, and the
-                // strip's own clip took that 6 pt off the pills.
-                SeatLayerPickerSightlinePill(metres: sightlineMetres, strings: strings)
-                    .padding(6)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            }
-            HStack {
-                SeatLayerPickerPhotoPill(
-                    symbol: "eye",
-                    label: strings.text(.viewFromHere),
-                    spoken: strings.text(.viewFromHere),
-                    action: onViewFromSeat
-                )
-                Spacer(minLength: 8)
-                if let onShow3D {
-                    SeatLayerPickerPhotoPill(
-                        symbol: "cube",
-                        label: strings.text(.venue3D),
-                        // The pill says "3D"; a screen reader hears the
-                        // sentence.
-                        spoken: strings.text(.seeItIn3D),
-                        action: onShow3D
-                    )
-                }
-            }
-            .padding(6)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        }
-        .frame(height: SeatLayerPickerSizeTokens.confirmPhotoHeight)
-        .clipped()
-        .task(id: reference) { await fetch() }
-        .animation(
-            reduceMotion ? nil : seatLayerPickerAnimation(.crossfade, reduceMotion: false),
-            value: image != nil
-        )
-    }
-
-    /// Ask for this seat's photograph, once per reference.
-    ///
-    /// Started when the card opens rather than when it settles: the runtime
-    /// resolves the seat after the card is already mounted, and a buyer looking
-    /// at a card should not wait for an animation to end before the picture
-    /// starts arriving.
-    private func fetch() async {
-        image = nil
-        let bytes = await loader.load(reference)
-        guard let bytes, let decoded = UIImage(data: bytes) else {
-            // A miss is evicted so the next open of the same seat tries again:
-            // the usual reason for one is a bearer that had just expired.
-            loader.evict(reference)
-            onMissed()
-            return
-        }
-        image = decoded
+/// Dims a button of the card while it is pressed. A button that waits keeps the
+/// ink it is given: the plain style would grey it out a second time.
+struct SeatLayerPickerCardPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.85 : 1)
     }
 }
 
-/// What a view's frame shows until its picture is there.
-struct SeatLayerPickerPhotoGround: View {
-    let palette: SeatLayerPickerPalette
-
-    var body: some View {
-        LinearGradient(
-            colors: [
-                seatLayerPickerBlend(palette.accent, 0.22, over: palette.surface),
-                seatLayerPickerBlend(palette.text, 0.12, over: palette.surface),
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-    }
-}
-
-/// The photo scrim, dark in both themes because a photograph can be anything.
-let seatLayerPickerPhotoPlate = Color(
-    red: 0x0A / 255, green: 0x0E / 255, blue: 0x16 / 255
-).opacity(0xB8 / 255.0)
-
-/// Its ink. Measured at 7.5:1 over a pure-white photograph.
-let seatLayerPickerPhotoPlateInk = Color.white
-
-/// One pill on the photo strip.
-struct SeatLayerPickerPhotoPill: View {
+/// A system symbol in a square of `box` points.
+///
+/// The size of a symbol is that of the letters beside it, and each fills it
+/// differently: a cross is smaller than an eye.
+struct SeatLayerPickerCardGlyph: View {
     let symbol: String
-    let label: String
-    let spoken: String
-    let action: (() -> Void)?
+    let box: Double
 
     var body: some View {
-        Button { action?() } label: {
-            SeatLayerPickerPhotoPillFace(symbol: symbol, label: label)
+        Image(systemName: symbol)
+            .font(.system(size: box * scale, weight: .semibold))
+            .frame(width: box, height: box)
+            .accessibilityHidden(true)
+    }
+
+    private var scale: Double {
+        switch symbol {
+        case "xmark": return 0.74
+        case "eye": return 0.8
+        case "plus", "minus": return 0.72
+        default: return 0.94
         }
-        .buttonStyle(.plain)
-        .disabled(action == nil)
-        .accessibilityLabel(spoken)
-        .accessibilityAddTraits(.isButton)
     }
 }
 
-/// How a pill on a photograph looks.
-///
-/// It takes a dark plate and white ink in both themes: a photograph can be any
-/// colour, and the one pairing that survives all of them is white on near-black.
-struct SeatLayerPickerPhotoPillFace: View {
-    let symbol: String
-    let label: String
+// MARK: - On a picture
 
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: symbol)
-                .font(.system(size: 13, weight: .semibold))
-            Text(label)
-                .seatLayerPickerFont(size: 11, weight: .heavy)
-                .lineLimit(1)
-        }
-        .foregroundColor(seatLayerPickerPhotoPlateInk)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .frame(minHeight: SeatLayerPickerSizeTokens.confirmPillHeight)
-        .background(
-            Capsule().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
-        )
-        .background(Capsule().fill(seatLayerPickerPhotoPlate))
-    }
-}
+/// The plate under a button on a picture, dark in both themes: a photograph can
+/// be any colour, and white on near black is read on all of them.
+let seatLayerPickerPicturePlate = Color(
+    red: 0x0F / 255, green: 0x11 / 255, blue: 0x17 / 255
+).opacity(SeatLayerPickerOpacityTokens.confirmPlate)
+
+/// What stands on `seatLayerPickerPicturePlate`.
+let seatLayerPickerPlateInk = Color.white
 
 /// The distance to the stage, on the plate the photograph gives it.
 struct SeatLayerPickerSightlinePill: View {
@@ -248,187 +156,240 @@ struct SeatLayerPickerSightlinePill: View {
                 size: SeatLayerPickerSizeTokens.confirmSightFont,
                 weight: .bold
             )
-            .foregroundColor(seatLayerPickerPhotoPlateInk)
+            .foregroundColor(seatLayerPickerPlateInk)
             .lineLimit(1)
             .padding(.horizontal, SeatLayerPickerSizeTokens.confirmSightPadX)
             .padding(.vertical, SeatLayerPickerSizeTokens.confirmSightPadY)
-            .background(Capsule().fill(seatLayerPickerPhotoPlate))
+            .background(Capsule().fill(seatLayerPickerPicturePlate))
     }
 }
 
-// MARK: - The ways further in
+// MARK: - The quiet buttons
 
-/// The card's inspection row inside the 3D venue.
+/// The way out of the card: a round button in its top corner.
 ///
-/// One line of compact chips, not a stack of full-width rows. The passport and
-/// the view from the seat used to be two 44 pt bars above the two answers,
-/// which put the card over the very section the buyer had just flown into.
-///
-/// The web's third chip, `Save to compare`, is absent: nothing in the snapshot
-/// carries a compare set, and a control that cannot say anything true is worse
-/// than an absent one.
-struct SeatLayerPickerInspectionRow: View {
+/// On a picture it carries a dark plate. Without one it is quiet, and a little
+/// smaller to the eye than to the finger.
+struct SeatLayerPickerCardClose: View {
+    /// What a screen reader calls it.
+    let name: String
+    /// Whether it stands on the view.
+    let onPicture: Bool
     let palette: SeatLayerPickerPalette
-    let strings: SeatLayerPickerStrings
-    let onPassport: (() -> Void)?
-    let onViewFromSeat: (() -> Void)?
+    /// The app's own secondary button, laid over the quiet one.
+    let style: SeatLayerPickerPartStyle?
+    /// Closes the card; nil while the picker is busy.
+    let action: (() -> Void)?
+
+    /// How much smaller the quiet circle is than its reach, on each side.
+    private let air: CGFloat = 4
 
     var body: some View {
-        HStack(spacing: 6) {
-            if let onPassport {
-                SeatLayerPickerInspectChip(
-                    palette: palette,
-                    // The accent dot is the passport's mark on the web chip;
-                    // the word beside it is the whole label at this size.
-                    dot: true,
-                    label: strings.text(.passport),
-                    spoken: strings.text(.passport),
-                    action: onPassport
-                )
-            }
-            if let onViewFromSeat {
-                SeatLayerPickerInspectChip(
-                    palette: palette,
-                    dot: false,
-                    // The seat is named twice directly above this chip, so the
-                    // visible word is the short one.
-                    label: strings.text(.viewFromHere),
-                    spoken: strings.text(.viewFromThisSeat),
-                    action: onViewFromSeat
-                )
-            }
-        }
-    }
-}
-
-/// One chip on the 3D card's inspection row.
-struct SeatLayerPickerInspectChip: View {
-    let palette: SeatLayerPickerPalette
-    let dot: Bool
-    let label: String
-    let spoken: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                if dot {
-                    Circle().fill(palette.accent).frame(width: 7, height: 7)
-                }
-                Text(label)
-                    .seatLayerPickerFont(
-                        size: SeatLayerPickerSizeTokens.confirmInspectChipFontSize,
-                        weight: .heavy
-                    )
-                    .lineLimit(1)
-            }
-            .foregroundColor(palette.text)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
+        let ink = onPicture ? seatLayerPickerPlateInk : palette.text
+        Button { action?() } label: {
+            SeatLayerPickerCardGlyph(
+                symbol: "xmark",
+                box: SeatLayerPickerSizeTokens.confirmCloseIconSize
+            )
+            .foregroundColor(action == nil ? ink.opacity(0.5) : ink)
             .frame(
-                maxWidth: .infinity,
-                minHeight: SeatLayerPickerSizeTokens.confirmInspectChipHeight
+                width: SeatLayerPickerSizeTokens.confirmCloseSize,
+                height: SeatLayerPickerSizeTokens.confirmCloseSize
             )
-            // The accent, held back to a tint: these are ways further in, and
-            // the answer is the only filled button on the card.
-            .background(seatLayerPickerBlend(palette.accent, 0.12, over: palette.surface))
-            .clipShape(RoundedRectangle(
-                cornerRadius: SeatLayerPickerRadiusTokens.button,
-                style: .continuous
-            ))
-            .overlay {
-                RoundedRectangle(
-                    cornerRadius: SeatLayerPickerRadiusTokens.button,
-                    style: .continuous
-                ).stroke(palette.divider, lineWidth: 1)
-            }
+            .background { Circle().fill(ground).padding(onPicture ? 0 : air) }
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(spoken)
+        .buttonStyle(SeatLayerPickerCardPressStyle())
+        .disabled(action == nil)
+        .accessibilityLabel(name)
+        .accessibilityIdentifier("seatlayer-confirmation-close")
+    }
+
+    private var ground: Color {
+        if onPicture { return seatLayerPickerPicturePlate }
+        return style?.background.flatMap { UIColor(slHex: $0) }.map(Color.init(uiColor:))
+            ?? palette.quietGround
     }
 }
 
-/// What the runtime is willing to say about how this seat's view was made.
-///
-/// 3D only, as on the web: outside the scene there is no model on screen to be
-/// honest about. It is the teaser, not the passport — the passport itself is
-/// the runtime's own surface and the bridge exposes no command to open it — so
-/// this is a BUTTON only where a host has taken the confidence callback and can
-/// show something. With no callback it stays an information row: a control that
-/// opens nothing is worse than a line of text.
-struct SeatLayerPickerConfidenceTeaser: View {
-    let disclosure: SeatConfidenceDisclosure
+/// A way to look at the seat before answering.
+struct SeatLayerPickerCardLook {
+    let symbol: String
+    let label: String
+    /// What a screen reader hears, where that is more than `label`.
+    let name: String
+    /// Nil while the picker is busy.
+    let action: (() -> Void)?
+}
+
+/// The button for a `SeatLayerPickerCardLook`: a pill on the view, or a quiet
+/// button beside the card's answer.
+struct SeatLayerPickerCardLookButton: View {
+    let look: SeatLayerPickerCardLook
+    /// Whether it stands on the view.
+    let onPicture: Bool
     let palette: SeatLayerPickerPalette
-    let strings: SeatLayerPickerStrings
-    let onOpen: (() -> Void)?
+    /// The app's own pill, or its secondary button beside the answer.
+    var style: SeatLayerPickerPartStyle?
 
     var body: some View {
-        let row = content
-        Group {
-            if let onOpen {
-                Button(action: onOpen) { row }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(.isButton)
-            } else {
-                // Not focusable, not a button, and not announced as one: there
-                // is nothing behind it to press.
-                row.accessibilityElement(children: .combine)
+        let resting = onPicture ? seatLayerPickerPlateInk : palette.text
+        Button { look.action?() } label: {
+            HStack(spacing: SeatLayerPickerSizeTokens.confirmLookGap) {
+                SeatLayerPickerCardGlyph(
+                    symbol: look.symbol,
+                    box: SeatLayerPickerSizeTokens.confirmLookIconSize
+                )
+                // In very large text a long word for it takes a second line.
+                Text(look.label)
+                    .seatLayerPickerCardText(onPicture ? .look : .quiet)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .foregroundColor(look.action == nil ? resting.opacity(0.5) : resting)
+            .padding(.horizontal, onPicture
+                ? SeatLayerPickerSizeTokens.confirmLookPadX
+                : SeatLayerPickerSizeTokens.confirmBodyPadX)
+            .frame(
+                maxWidth: onPicture ? nil : .infinity,
+                minHeight: onPicture
+                    ? SeatLayerPickerSizeTokens.confirmPillHeight
+                    : SeatLayerPickerSizeTokens.confirmActionHeight
+            )
+            .background(ground)
+            .clipShape(shape)
+            .contentShape(shape)
         }
-        .padding(.top, SeatLayerPickerSizeTokens.confidenceTeaserTop)
+        .buttonStyle(SeatLayerPickerCardPressStyle())
+        .disabled(look.action == nil)
+        .accessibilityLabel(look.name)
+        .accessibilityIdentifier("seatlayer-confirmation-look")
     }
 
-    private var content: some View {
-        HStack(spacing: 10) {
+    private var ground: Color {
+        if let styled = style?.background.flatMap({ UIColor(slHex: $0) }) {
+            return Color(uiColor: styled)
+        }
+        return onPicture ? seatLayerPickerPicturePlate : palette.quietGround
+    }
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(
+            cornerRadius: style?.cornerRadius ?? (onPicture
+                ? SeatLayerPickerRadiusTokens.pill
+                : SeatLayerPickerRadiusTokens.confirmPrimary),
+            style: .continuous
+        )
+    }
+
+    /// How wide it is beside the card's answer, with its words on one line.
+    static func widthBeside(
+        _ look: SeatLayerPickerCardLook,
+        dynamicTypeSize: DynamicTypeSize,
+        boldText: Bool
+    ) -> Double {
+        2 * SeatLayerPickerSizeTokens.confirmBodyPadX
+            + SeatLayerPickerSizeTokens.confirmLookIconSize
+            + SeatLayerPickerSizeTokens.confirmLookGap
+            + SeatLayerPickerCardType.quiet.width(
+                of: look.label,
+                dynamicTypeSize: dynamicTypeSize,
+                boldText: boldText
+            )
+    }
+}
+
+// MARK: - Boxes
+
+/// A quiet box on the card: a line in the text's own weight, and a softer one
+/// under it.
+struct SeatLayerPickerCardBox<Icon: View>: View {
+    /// The line read at a glance.
+    let title: String
+    /// What there is to add.
+    let detail: String?
+    let palette: SeatLayerPickerPalette
+    /// The word at the end, which says that a press opens more.
+    var trailing: String?
+    /// Opens what `trailing` names.
+    var action: (() -> Void)?
+    /// The drawing before the words.
+    @ViewBuilder var icon: () -> Icon
+
+    var body: some View {
+        if let action {
+            Button(action: action) { words.contentShape(shape) }
+                .buttonStyle(SeatLayerPickerCardPressStyle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { action() }
+        } else {
+            words
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spoken)
+        }
+    }
+
+    private var words: some View {
+        HStack(alignment: .firstTextBaseline, spacing: SeatLayerPickerSizeTokens.confirmNoteGap) {
+            icon()
             VStack(alignment: .leading, spacing: 2) {
-                Text(disclosure.headline ?? "")
-                    .seatLayerPickerFont(
-                        size: SeatLayerPickerSizeTokens.confidenceTeaserHeadFont,
-                        weight: .bold
-                    )
+                Text(title)
+                    .seatLayerPickerCardText(.noteTitle)
                     .foregroundColor(palette.text)
-                    .lineLimit(1)
-                let detail = disclosure.modeledTarget ?? disclosure.reality ?? ""
-                if !detail.isEmpty {
+                if let detail, !detail.isEmpty {
                     Text(detail)
-                        .seatLayerPickerFont(
-                            size: SeatLayerPickerSizeTokens.confidenceTeaserDetailFont
-                        )
-                        .foregroundColor(palette.mutedText)
-                        .lineLimit(1)
+                        .seatLayerPickerCardText(.noteDetail)
+                        .foregroundColor(palette.inkOnQuiet(palette.mutedText))
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(strings.text(.passport))
-                .seatLayerPickerFont(
-                    size: SeatLayerPickerSizeTokens.confidenceTeaserBadgeFont,
-                    weight: .bold
-                )
-                .foregroundColor(seatLayerPickerReadableAccent(palette))
-                .lineLimit(1)
-                .fixedSize()
+            if let trailing {
+                Text(trailing)
+                    .seatLayerPickerCardText(.noteTitle)
+                    .foregroundColor(palette.inkOnQuiet(palette.accent))
+                    .fixedSize()
+            }
         }
-        .padding(.horizontal, SeatLayerPickerSizeTokens.confidenceTeaserPadX)
-        .padding(.vertical, SeatLayerPickerSizeTokens.confidenceTeaserPadY)
-        .frame(
-            maxWidth: .infinity,
-            minHeight: SeatLayerPickerSizeTokens.confidenceTeaserMinHeight
-        )
-        .background(seatLayerPickerBlend(palette.accent, 0.07, over: palette.surface))
-        .clipShape(RoundedRectangle(
-            cornerRadius: SeatLayerPickerSizeTokens.confidenceTeaserRadius,
+        .multilineTextAlignment(.leading)
+        .padding(.horizontal, SeatLayerPickerSizeTokens.confirmNotePadX)
+        .padding(.vertical, SeatLayerPickerSizeTokens.confirmNotePadY)
+        .frame(minHeight: action == nil ? nil : SeatLayerPickerSizeTokens.minimumHitTarget)
+        .background(palette.quietGround)
+        .clipShape(shape)
+    }
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(
+            cornerRadius: SeatLayerPickerRadiusTokens.confirmNote,
             style: .continuous
-        ))
-        .overlay {
-            // The divider is see-through, so the accent is laid over it rather
-            // than mixed with it.
-            let edge = RoundedRectangle(
-                cornerRadius: SeatLayerPickerSizeTokens.confidenceTeaserRadius,
-                style: .continuous
-            )
-            edge.stroke(palette.divider, lineWidth: 1)
-            edge.stroke(palette.accent.opacity(0.35), lineWidth: 1)
-        }
+        )
+    }
+
+    private var spoken: String {
+        [title, detail ?? "", trailing ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+}
+
+extension SeatLayerPickerCardBox where Icon == EmptyView {
+    /// A box of words alone.
+    init(
+        words title: String,
+        detail: String?,
+        palette: SeatLayerPickerPalette,
+        trailing: String? = nil,
+        action: (() -> Void)? = nil
+    ) {
+        self.init(
+            title: title,
+            detail: detail,
+            palette: palette,
+            trailing: trailing,
+            action: action,
+            icon: { EmptyView() }
+        )
     }
 }
 
@@ -436,33 +397,13 @@ struct SeatLayerPickerConfidenceTeaser: View {
 ///
 /// A host's brand accent is chosen to be pressed, not to be read at 11 pt, and
 /// the same hex that carries white on a button can measure 2:1 as small bold
-/// type. Rather than refuse the brand, the badge borrows the text's ink one
-/// step at a time until it clears the bar.
+/// type. Rather than refuse the brand, small words borrow the text's ink one
+/// step at a time until they clear the bar.
 func seatLayerPickerReadableAccent(_ palette: SeatLayerPickerPalette) -> Color {
-    let surface = SeatLayerPickerInkColor(palette.surface)
-    let accent = SeatLayerPickerInkColor(palette.accent)
-    let text = SeatLayerPickerInkColor(palette.text)
-    if SeatLayerPickerInk.contrastRatio(accent, surface) >= 4.5 { return palette.accent }
-    for step in stride(from: 0.1, through: 1.0, by: 0.1) {
-        let candidate = SeatLayerPickerInk.lerp(accent, text, step)
-        if SeatLayerPickerInk.contrastRatio(candidate, surface) >= 4.5 {
-            return candidate.color
-        }
-    }
-    return palette.text
-}
-
-/// The one thing a single ticket type has to say for itself.
-struct SeatLayerPickerTierNote: View {
-    let note: String
-    let palette: SeatLayerPickerPalette
-
-    var body: some View {
-        Text(note)
-            .seatLayerPickerFont(size: 11)
-            .lineSpacing(4)
-            .foregroundColor(palette.mutedText)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
+    SeatLayerPickerInk.readable(
+        SeatLayerPickerInkColor(palette.accent),
+        on: [SeatLayerPickerInkColor(palette.surface)],
+        toward: SeatLayerPickerInkColor(palette.text)
+    ).color
 }
 #endif

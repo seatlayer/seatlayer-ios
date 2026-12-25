@@ -30,6 +30,8 @@ public enum SeatLayerSeatNoteTone: String, Sendable, Equatable, CaseIterable {
     case premium
     /// The organizer's own sentence, with no attribute of its own.
     case note
+    /// Where the seat is: at an aisle, in which kind of booth, by which way in.
+    case place
 }
 
 /// One row of a seat's notes.
@@ -64,19 +66,32 @@ private let seatLayerWheelchairNeedKey = "wheelchair"
 
 /// Every row a seat's attributes earn, in reading order.
 ///
-/// The order is fixed and is not discovery order: what the seat provides first
-/// (accommodations, then the physical wheelchair fact), then what a buyer
-/// should know before paying (restricted, obstructed, premium), then the
-/// organizer's own words. Two seats with the same attributes always produce
-/// the same list.
+/// The order is fixed and is not discovery order: what kind of booth it is,
+/// then what the seat provides (accommodations, then the physical wheelchair
+/// fact) and that it is at an aisle, then what a buyer should know before
+/// paying (restricted, obstructed, premium), then the organizer's own words,
+/// and the way in last. Two seats with the same attributes always produce the
+/// same list.
 public func seatLayerSeatNoteRows(
     strings: SeatLayerPickerStrings,
     accessibility: [String]? = nil,
     wheelchairSpaceType: String? = nil,
-    commercial: SeatCommercialAttributes? = nil
+    commercial: SeatCommercialAttributes? = nil,
+    aisle: Bool = false,
+    boothType: String? = nil,
+    entrance: String? = nil
 ) -> [SeatLayerSeatNote] {
     var rows: [SeatLayerSeatNote] = []
     let provision = wheelchairSpaceType
+
+    if let boothType, let key = seatLayerBoothTypeKeys[boothType] {
+        rows.append(SeatLayerSeatNote(
+            key: "booth:\(boothType)",
+            iconKey: "booth",
+            title: strings.text(key),
+            tone: .place
+        ))
+    }
 
     for type in accessibility ?? [] {
         if type == seatLayerWheelchairNeedKey, provision != nil { continue }
@@ -100,6 +115,14 @@ public func seatLayerSeatNoteRows(
             iconKey: seatLayerWheelchairNeedKey,
             title: strings.text(.accessiblePhysicalSeat),
             tone: .access
+        ))
+    }
+    if aisle {
+        rows.append(SeatLayerSeatNote(
+            key: "place:aisle",
+            iconKey: "aisle",
+            title: strings.text(.aisleSeat),
+            tone: .place
         ))
     }
     if commercial?.restrictedView == true {
@@ -127,49 +150,81 @@ public func seatLayerSeatNoteRows(
         ))
     }
 
-    let note = commercial?.note?.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard let note, !note.isEmpty else { return rows }
-    // The sentence belongs to the FIRST selling mark on the seat: an organizer
-    // writing "pillar at the aisle end" is explaining the restriction, not
-    // adding a second unrelated fact. With no mark to explain, it is its own
-    // row.
-    if let owner = rows.firstIndex(where: { $0.tone == .warn || $0.tone == .premium }) {
-        let explained = rows[owner]
-        rows[owner] = SeatLayerSeatNote(
-            key: explained.key,
-            iconKey: explained.iconKey,
-            title: explained.title,
-            tone: explained.tone,
-            note: note
-        )
-        return rows
+    seatLayerAddOrganizerNote(commercial?.note, to: &rows, strings: strings)
+
+    let door = entrance?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    if !door.isEmpty {
+        rows.append(SeatLayerSeatNote(
+            key: "place:entrance",
+            iconKey: "entrance",
+            title: strings.text(.entrance),
+            tone: .place,
+            note: door
+        ))
     }
-    rows.append(SeatLayerSeatNote(
-        key: "note",
-        iconKey: "note",
-        title: strings.text(.organizerNote),
-        tone: .note,
-        note: note
-    ))
     return rows
 }
 
+/// The words for each kind of booth. A kind this build has no name for is left
+/// out.
+private let seatLayerBoothTypeKeys: [String: SeatLayerPickerStringKey] = [
+    "inline": .boothTypeInline,
+    "corner": .boothTypeCorner,
+    "peninsula": .boothTypePeninsula,
+    "island": .boothTypeIsland,
+]
+
+/// The sentence belongs to the FIRST selling mark on the seat: an organizer
+/// writing "pillar at the aisle end" is explaining the restriction, not adding
+/// a second unrelated fact. With no mark to explain, it is its own row.
+private func seatLayerAddOrganizerNote(
+    _ said: String?,
+    to rows: inout [SeatLayerSeatNote],
+    strings: SeatLayerPickerStrings
+) {
+    let note = said?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    guard !note.isEmpty else { return }
+    guard let owner = rows.firstIndex(where: { $0.tone == .warn || $0.tone == .premium }) else {
+        rows.append(SeatLayerSeatNote(
+            key: "note",
+            iconKey: "note",
+            title: strings.text(.organizerNote),
+            tone: .note,
+            note: note
+        ))
+        return
+    }
+    let explained = rows[owner]
+    rows[owner] = SeatLayerSeatNote(
+        key: explained.key,
+        iconKey: explained.iconKey,
+        title: explained.title,
+        tone: explained.tone,
+        note: note
+    )
+}
+
 /// The rows a selected seat earns, read from the runtime's own fields.
+/// `showEntrance` leaves the way in out of them.
 public func seatLayerSeatNotes(
     for seat: SelectedSeat,
-    strings: SeatLayerPickerStrings
+    strings: SeatLayerPickerStrings,
+    showEntrance: Bool = true
 ) -> [SeatLayerSeatNote] {
     seatLayerSeatNoteRows(
         strings: strings,
         accessibility: seat.accessibility,
         wheelchairSpaceType: seat.wheelchairSpaceType,
-        commercial: seat.commercial
+        commercial: seat.commercial,
+        aisle: seat.aisle == true,
+        boothType: seat.boothType,
+        entrance: showEntrance ? seat.entrance : nil
     )
 }
 
 // MARK: - What a tone paints
 
-/// The five roles a note band's colours are mixed from.
+/// The roles a note's colours are mixed from.
 ///
 /// A separate, platform-free spelling of the picker palette so the tone table
 /// below — and the contrast gate over it — needs neither SwiftUI nor a
@@ -242,14 +297,15 @@ public struct SeatLayerSeatNoteInkPalette: Sendable, Equatable {
     }
 }
 
-/// A note band's four resolved colours.
+/// A note's four resolved colours.
 public struct SeatLayerSeatNoteInk: Sendable, Equatable {
-    /// The band's own ground, tinted out of the surface it sits on.
+    /// What the note stands on: a quiet box, or for a line that says where the
+    /// seat is the card itself.
     public let ground: SeatLayerPickerInkColor
-    /// The title's ink, measured against `ground` rather than against the
-    /// surface the ground is mixed from.
+    /// The title's ink.
     public let ink: SeatLayerPickerInkColor
-    /// The organizer's second line, one step quieter than `ink`.
+    /// The organizer's second line, one step quieter than `ink`, and measured
+    /// against `ground`.
     public let bodyInk: SeatLayerPickerInkColor
     /// The glyph's ink.
     public let iconInk: SeatLayerPickerInkColor
@@ -258,47 +314,25 @@ public struct SeatLayerSeatNoteInk: Sendable, Equatable {
 /// What `tone` paints on `palette`.
 ///
 /// Pure, so a test can measure the contrast of every pair against the ground it
-/// ACTUALLY paints on, in both themes — rather than against the surface each
-/// tint is mixed from, which is how a 1.8:1 amber shipped.
+/// ACTUALLY paints on, in both themes. Only the glyph of a warning and of a
+/// premium seat has a colour of its own: the box is the same quiet one for all.
 public func seatLayerSeatNoteInk(
     _ palette: SeatLayerSeatNoteInkPalette,
     _ tone: SeatLayerSeatNoteTone
 ) -> SeatLayerSeatNoteInk {
-    let ground: SeatLayerPickerInkColor
-    let ink: SeatLayerPickerInkColor
+    let ground = tone == .place
+        ? palette.surface
+        : SeatLayerPickerInk.quietGround(text: palette.text, surface: palette.surface)
+    let iconInk: SeatLayerPickerInkColor
     switch tone {
-    case .warn:
-        ground = SeatLayerPickerInk.blend(
-            palette.warning,
-            SeatLayerPickerOpacityTokens.noteToneWash,
-            over: palette.surface
-        )
-        ink = palette.warnText
-    case .premium:
-        ground = SeatLayerPickerInk.blend(
-            palette.premium,
-            SeatLayerPickerOpacityTokens.noteToneWash,
-            over: palette.surface
-        )
-        ink = palette.premiumText
-    case .access, .note:
-        ground = SeatLayerPickerInk.blend(
-            palette.text,
-            SeatLayerPickerOpacityTokens.noteNeutralWash,
-            over: palette.surface
-        )
-        ink = palette.text
+    case .warn: iconInk = palette.warnText
+    case .premium: iconInk = palette.premiumText
+    case .access, .note, .place: iconInk = palette.mutedText
     }
     return SeatLayerSeatNoteInk(
         ground: ground,
-        ink: ink,
-        // The organizer's second line is the muted ink walked a quarter of the
-        // way toward the text: bare muted on the tint measures below the bar.
-        bodyInk: SeatLayerPickerInk.lerp(
-            palette.mutedText,
-            palette.text,
-            1 - SeatLayerPickerOpacityTokens.noteBodyInk
-        ),
-        iconInk: tone == .warn || tone == .premium ? ink : palette.mutedText
+        ink: palette.text,
+        bodyInk: SeatLayerPickerInk.readable(palette.mutedText, on: [ground], toward: palette.text),
+        iconInk: iconInk
     )
 }
