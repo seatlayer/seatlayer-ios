@@ -279,6 +279,54 @@ final class PickerMapChromeModelTests: XCTestCase {
         XCTAssertFalse(plan.showsBackToVenue)
     }
 
+    /// The page makes way for the discs of this column, so its number has to
+    /// follow what the column draws.
+    func testTheCornerIsAsHighAsTheDiscsOfThePhoneColumn() throws {
+        var noZoom = SeatLayerPickerChromeOptions()
+        noZoom.zoom = false
+        for (chrome, discs) in [(SeatLayerPickerChromeOptions(), 3), (noZoom, 2)] {
+            let plan = SeatLayerPickerMapControlModel.plan(
+                map: try makeSnapshot().map,
+                chrome: chrome,
+                wide: false,
+                onMap: true,
+                offersVenue3D: true,
+                offersColorblind: true,
+                offersAccessibility: true
+            )
+            XCTAssertEqual(plan.controls.count, discs)
+            // 12 to the edge and 8 of air, then 40 a disc with 6 between two.
+            XCTAssertEqual(
+                SeatLayerPickerMapControlModel.phoneCorner(chrome: chrome, rightToLeft: false),
+                CGSize(width: 60, height: 20 + discs * 40 + (discs - 1) * 6)
+            )
+        }
+    }
+
+    func testTheColumnLeavesTheRightCornerWhenReadFromRightToLeft() {
+        XCTAssertEqual(
+            SeatLayerPickerMapControlModel.phoneCorner(
+                chrome: SeatLayerPickerChromeOptions(),
+                rightToLeft: true
+            ),
+            CGSize(width: 0, height: 152)
+        )
+    }
+
+    func testAColumnWithoutDiscsCoversNoCorner() {
+        var off = SeatLayerPickerChromeOptions()
+        off.mapControls = false
+        var empty = SeatLayerPickerChromeOptions()
+        empty.accessibility = false
+        empty.zoom = false
+        empty.fit = false
+        for chrome in [off, empty] {
+            XCTAssertNil(
+                SeatLayerPickerMapControlModel.phoneCorner(chrome: chrome, rightToLeft: false)
+            )
+        }
+    }
+
     func testThePlusDiscRetiresAmongTheSeatsAndKeepsItsSlot() throws {
         let plan = SeatLayerPickerMapControlModel.plan(
             map: try makeSnapshot(rung: "seats", focusedSection: "s-1").map,

@@ -346,6 +346,28 @@ public enum SeatLayerPickerMapControlModel {
         return map.rung == "seats" || map.canZoomIn == false
     }
 
+    /// What the phone's column covers, from the map's bottom right corner, with
+    /// the air a venue keeps from it. Nil where the host has turned all its
+    /// discs off. Read from right to left the column stands in the other
+    /// corner, so only its height counts.
+    static func phoneCorner(
+        chrome: SeatLayerPickerChromeOptions,
+        rightToLeft: Bool
+    ) -> CGSize? {
+        let discs = [chrome.accessibility, chrome.zoom, chrome.fit].filter { $0 }.count
+        guard chrome.mapControls, discs > 0 else { return nil }
+        let edge = SeatLayerPickerSizeTokens.mapAnchorInset + venueAir
+        let column = Double(discs) * SeatLayerPickerSizeTokens.mapControlSize
+            + Double(discs - 1) * SeatLayerPickerSizeTokens.zoomColumnGap
+        return CGSize(
+            width: rightToLeft ? 0 : edge + SeatLayerPickerSizeTokens.mapControlSize,
+            height: edge + column
+        )
+    }
+
+    /// The least room between a venue and the column, as on the web.
+    private static let venueAir = 8.0
+
     /// The column for one layout.
     ///
     /// `onMap` is false inside the immersive scene, which owns its own corner:

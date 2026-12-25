@@ -73,6 +73,7 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
     var hostFloorSelector: Bool
     /// Whether the host draws its own map controls. They stay on the map.
     var hostMapControls: Bool
+    var isRightToLeft: Bool
 
     init(
         snapshot: SeatLayerPickerSnapshot?,
@@ -96,7 +97,8 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
         supportsFloorStack: Bool = true,
         hostFloorStrip: Bool = false,
         hostFloorSelector: Bool = false,
-        hostMapControls: Bool = false
+        hostMapControls: Bool = false,
+        isRightToLeft: Bool = false
     ) {
         self.snapshot = snapshot
         self.bundle = bundle
@@ -120,6 +122,7 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
         self.hostFloorStrip = hostFloorStrip
         self.hostFloorSelector = hostFloorSelector
         self.hostMapControls = hostMapControls
+        self.isRightToLeft = isRightToLeft
     }
 }
 
@@ -362,10 +365,17 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         bottomChromeHeight = bottom
 
         // What covers the map, from the map's own edges. The side panel does
-        // not: the map ends where the panel starts. Nor do the buttons in the
-        // map's corner: a strip as wide as they are, from top to bottom, would
-        // make the whole venue small.
-        let insets = SeatLayerPickerViewportInsets(top: top, bottom: bottom)
+        // not: the map ends where the panel starts. The buttons in the map's
+        // corner are no strip from top to bottom, which would make the whole
+        // venue small: the map stands clear of them where there is room. A
+        // host's own controls stand where the host puts them.
+        let corner = usesWideLayout || context.hostMapControls
+            ? nil
+            : SeatLayerPickerMapControlModel.phoneCorner(
+                chrome: chrome,
+                rightToLeft: context.isRightToLeft
+            )
+        let insets = SeatLayerPickerViewportInsets(top: top, bottom: bottom, corner: corner)
         viewportInsets = insets
         // Never include the snapshot revision here. `setViewportInsets` may
         // itself publish a newer snapshot, so revision-keying the task that
@@ -373,13 +383,14 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         viewportInsetKey = "\(snapshot?.sessionId ?? "-")"
             + ":\(Int(insets.top)):\(Int(insets.right))"
             + ":\(Int(insets.bottom)):\(Int(insets.left))"
+            + ":\(Int(corner?.width ?? 0)):\(Int(corner?.height ?? 0))"
 
         // Whether the event has prices, and a 3D view, is only known with the
         // first snapshot, and the blocks are there before it. The page picks
         // the insets of the venue it has.
         let railBand = SeatLayerPickerReadyMetrics.topRailHeight(railScale: context.railScale)
         func expected(top: Double) -> SeatLayerPickerViewportInsets {
-            SeatLayerPickerViewportInsets(top: top, bottom: insets.bottom)
+            SeatLayerPickerViewportInsets(top: top, bottom: insets.bottom, corner: corner)
         }
         venueInsets = SeatLayerPickerVenueInsets(
             onMap: expected(top: chrome.priceLegend && !usesWideLayout ? railBand : 0),

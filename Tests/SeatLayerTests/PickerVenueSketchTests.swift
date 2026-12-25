@@ -50,6 +50,9 @@ final class PickerVenueSketchTests: XCTestCase {
         ))
     }
 
+    /// The phone's own column of three discs.
+    private let corner: JSONValue = ["width": .double(60), "height": .double(152)]
+
     private func asked(
         _ sketch: SeatLayerPickerVenueSketch?,
         of profile: SeatLayerBridgeProfile = .picker()
@@ -112,6 +115,7 @@ final class PickerVenueSketchTests: XCTestCase {
         let sent = try XCTUnwrap(asked(sketch)?["insets3D"])
         XCTAssertEqual(sent, insets.bridgeValue)
         XCTAssertEqual(sent["top"], .double(control))
+        XCTAssertEqual(sent["corner"], corner)
     }
 
     func testTheNumbersAreThoseReportedOnceTheMapIsThere() throws {
@@ -207,6 +211,26 @@ final class PickerVenueSketchTests: XCTestCase {
             payload: ["top": .double(0), "right": .double(0), "bottom": .double(0), "left": .double(0)]
         )])
         XCTAssertTrue(controller.mapFramed)
+    }
+
+    func testTheCornerOfTheButtonsGoesWithTheReport() async throws {
+        let transport = PickerPageTransport()
+        let controller = PickerPage.controller(
+            transport: transport,
+            capabilities: ["viewport-insets-v1"],
+            commands: ["picker.setViewportInsets"]
+        )
+        try await controller.setViewportInsets(
+            SeatLayerPickerViewportInsets(corner: CGSize(width: 60, height: 152))
+        )
+        let calls = await transport.calls
+        XCTAssertEqual(calls.first?.payload?["corner"], corner)
+        for size in [CGSize(width: -1, height: 0), CGSize(width: 0, height: CGFloat.infinity)] {
+            do {
+                try await controller.setViewportInsets(SeatLayerPickerViewportInsets(corner: size))
+                XCTFail("\(size) reached the page")
+            } catch {}
+        }
     }
 
     func testAMapThatNothingCoversIsReportedWithItsFirstSnapshot() throws {

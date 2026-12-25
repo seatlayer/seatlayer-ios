@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Protocol-2 picker snapshot schema understood by this SDK.
@@ -296,17 +297,27 @@ public struct SeatLayerPickerViewportInsets: Sendable, Equatable {
     public let right: Double
     public let bottom: Double
     public let left: Double
+    /// What the buttons in the map's bottom right corner cover, measured from
+    /// that corner and with the air around them.
+    ///
+    /// Not a strip the map keeps clear: a venue short enough to fit above the
+    /// buttons stands there, and a taller one keeps the whole map. Only in a
+    /// venue with levels may they never cover seats, so it stands above them or
+    /// beside them. An older map ignores it.
+    public let corner: CGSize?
 
     public init(
         top: Double = 0,
         right: Double = 0,
         bottom: Double = 0,
-        left: Double = 0
+        left: Double = 0,
+        corner: CGSize? = nil
     ) {
         self.top = top
         self.right = right
         self.bottom = bottom
         self.left = left
+        self.corner = corner
     }
 
     public static let zero = SeatLayerPickerViewportInsets(

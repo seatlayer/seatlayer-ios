@@ -59,12 +59,15 @@ struct SeatLayerPickerVenueInsets: Sendable, Equatable {
 
 extension SeatLayerPickerViewportInsets {
     var bridgeValue: JSONValue {
-        [
+        .object(compacting: [
             "top": .double(top),
             "right": .double(right),
             "bottom": .double(bottom),
             "left": .double(left),
-        ]
+            "corner": corner.map { size -> JSONValue in
+                ["width": .double(Double(size.width)), "height": .double(Double(size.height))]
+            },
+        ])
     }
 }
 
