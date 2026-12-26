@@ -13,9 +13,12 @@ enum SeatLayerPickerRefusedPress: Sendable, Equatable {
     case orderLimit(Int)
 
     /// What the buyer is told.
-    func words(_ strings: SeatLayerPickerStrings) -> String {
+    func words(
+        _ strings: SeatLayerPickerStrings,
+        snapshot: SeatLayerPickerSnapshot? = nil
+    ) -> String {
         switch self {
-        case .salesClosed: return strings.text(.salesClosedToast)
+        case .salesClosed: return SeatLayerPickerSalesClosedWords(snapshot, strings: strings).toast
         case .soldOut: return strings.text(.soldOutTitle)
         case .onHold(let notice): return strings.text(notice.title)
         case .orderLimit(let limit): return seatLayerPickerLimitWords(limit, strings: strings)

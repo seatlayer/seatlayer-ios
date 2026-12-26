@@ -35,7 +35,7 @@ struct SeatLayerPickerToastFeed: ViewModifier {
                 sayAgain(seatLayerPickerLimitWords(limit, strings: style.strings))
             }
             .onReceive(presentation.refusedPresses) { press in
-                sayAgain(press.words(style.strings))
+                sayAgain(press.words(style.strings, snapshot: controller.snapshot))
             }
             .onChange(of: controller.snapshot?.event.salesClosed) { closed in
                 let previous = reportedSalesClosed

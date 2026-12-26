@@ -103,6 +103,17 @@ final class PickerSalesClosedTests: XCTestCase {
         )
     }
 
+    func testAPressOnTheMapReadsWhySalesAreClosed() throws {
+        XCTAssertEqual(
+            SeatLayerPickerRefusedPress.salesClosed.words(strings, snapshot: try snapshot("ended")),
+            strings.text(.eventEndedToast)
+        )
+        XCTAssertEqual(
+            SeatLayerPickerRefusedPress.salesClosed.words(strings, snapshot: try snapshot("paused")),
+            strings.text(.salesCloseSwitch)
+        )
+    }
+
     private func snapshot(
         _ state: String?,
         venueSelling: Bool? = nil,
