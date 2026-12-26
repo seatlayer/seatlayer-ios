@@ -55,6 +55,18 @@ final class PickerPrewarmTests: XCTestCase {
         XCTAssertEqual(Mirror(reflecting: ledger.entry!).children.count, 3)
     }
 
+    /// The page waits ten seconds for an answer. A buyer who reads the event
+    /// screen for longer must get a page that is loaded again, not one that
+    /// has given up.
+    func testAnOlderPreparedPageIsLoadedAgain() {
+        XCTAssertTrue(seatLayerPickerPrewarmCanAnswer(loadedAt: 100, now: 100))
+        XCTAssertTrue(seatLayerPickerPrewarmCanAnswer(loadedAt: 100, now: 105.9))
+        XCTAssertFalse(seatLayerPickerPrewarmCanAnswer(loadedAt: 100, now: 106))
+        XCTAssertFalse(seatLayerPickerPrewarmCanAnswer(loadedAt: 100, now: 125))
+        XCTAssertFalse(seatLayerPickerPrewarmCanAnswer(loadedAt: nil, now: 100))
+        XCTAssertLessThan(seatLayerPickerPrewarmAnswerWindow, 10)
+    }
+
     func testPrewarmTTLNormalizationRejectsInvalidAndBoundsHugeIntervals() {
         XCTAssertNil(normalizedSeatLayerPickerPrewarmTTL(0))
         XCTAssertNil(normalizedSeatLayerPickerPrewarmTTL(-1))

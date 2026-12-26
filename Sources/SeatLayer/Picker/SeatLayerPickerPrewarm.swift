@@ -3,6 +3,19 @@ import Foundation
 /// How long an unused renderer host remains transferable by default.
 public let seatLayerPickerPrewarmDefaultTTL: TimeInterval = 30
 
+/// How long a prepared page can still be opened as it stands.
+///
+/// The page gives up when nobody answers it within ten seconds of its start.
+/// An older one is loaded again by the view that takes it, from the cache and
+/// in the web process that is already up. Six seconds and not ten, so that the
+/// answer to a page taken at the last moment still arrives in time.
+let seatLayerPickerPrewarmAnswerWindow: TimeInterval = 6
+
+func seatLayerPickerPrewarmCanAnswer(loadedAt: TimeInterval?, now: TimeInterval) -> Bool {
+    guard let loadedAt else { return false }
+    return now - loadedAt < seatLayerPickerPrewarmAnswerWindow
+}
+
 /// Detached page ownership is deliberately short lived. The upper bound also
 /// guarantees finite `Date` and `Task.sleep` arithmetic for untrusted host
 /// configuration.
