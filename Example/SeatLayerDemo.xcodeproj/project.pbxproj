@@ -18,6 +18,7 @@
 		AA0000000000000000000109 /* MapChromeGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000011 /* MapChromeGoldenTests.swift */; };
 		AA0000000000000000000110 /* SeatCardGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000012 /* SeatCardGoldenTests.swift */; };
 		AA0000000000000000000119 /* SeatCardAnswerFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000019 /* SeatCardAnswerFitTests.swift */; };
+		AA0000000000000000000129 /* TicketTypeOfferTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000029 /* TicketTypeOfferTests.swift */; };
 		AA0000000000000000000120 /* SeatCardFocusPointTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000020 /* SeatCardFocusPointTests.swift */; };
 		AA0000000000000000000121 /* LineAndSuiteGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000021 /* LineAndSuiteGoldenTests.swift */; };
 		AA0000000000000000000122 /* PickerScreenGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000022 /* PickerScreenGoldenTests.swift */; };
@@ -43,6 +44,7 @@
 		AA0000000000000000000011 /* MapChromeGoldenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapChromeGoldenTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000012 /* SeatCardGoldenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeatCardGoldenTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000019 /* SeatCardAnswerFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeatCardAnswerFitTests.swift; sourceTree = "<group>"; };
+		AA0000000000000000000029 /* TicketTypeOfferTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TicketTypeOfferTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000020 /* SeatCardFocusPointTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeatCardFocusPointTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000021 /* LineAndSuiteGoldenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineAndSuiteGoldenTests.swift; sourceTree = "<group>"; };
 		AA0000000000000000000022 /* PickerScreenGoldenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickerScreenGoldenTests.swift; sourceTree = "<group>"; };
@@ -113,6 +115,7 @@
 				AA0000000000000000000011 /* MapChromeGoldenTests.swift */,
 				AA0000000000000000000012 /* SeatCardGoldenTests.swift */,
 				AA0000000000000000000019 /* SeatCardAnswerFitTests.swift */,
+				AA0000000000000000000029 /* TicketTypeOfferTests.swift */,
 				AA0000000000000000000020 /* SeatCardFocusPointTests.swift */,
 				AA0000000000000000000021 /* LineAndSuiteGoldenTests.swift */,
 				AA0000000000000000000022 /* PickerScreenGoldenTests.swift */,
@@ -255,6 +258,7 @@
 				AA0000000000000000000109 /* MapChromeGoldenTests.swift in Sources */,
 				AA0000000000000000000110 /* SeatCardGoldenTests.swift in Sources */,
 				AA0000000000000000000119 /* SeatCardAnswerFitTests.swift in Sources */,
+				AA0000000000000000000129 /* TicketTypeOfferTests.swift in Sources */,
 				AA0000000000000000000120 /* SeatCardFocusPointTests.swift in Sources */,
 				AA0000000000000000000121 /* LineAndSuiteGoldenTests.swift in Sources */,
 				AA0000000000000000000122 /* PickerScreenGoldenTests.swift in Sources */,
