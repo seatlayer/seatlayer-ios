@@ -25,6 +25,9 @@
 
 - **A cart card says the seat's number in a section of the same name.** Seat 6 in section
   6 stood there with its row only.
+- **A ticket that leaves the cart closes its place.** The cards under it jumped up. A
+  swiped card goes on out at the finger's speed, is asked for at once, and comes back
+  if its ticket stays.
 - **The close button closes the picker, at once and from everywhere.** It took one step
   back instead, out of the section or the open cart, and in a venue without zones or
   while the map was loading it did nothing at all. If your app counted on the step

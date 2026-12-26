@@ -31,6 +31,7 @@ public struct SeatLayerPickerCartList: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.seatLayerPickerWideLayout) private var pickerWide
     @Environment(\.seatLayerPickerPanelScrolls) private var panelScrolls
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Lines the buyer has dropped and the runtime has not answered for yet.
     @State private var removing: Set<String> = []
     /// Lines that were already on screen the last time the list was measured.
@@ -77,6 +78,7 @@ public struct SeatLayerPickerCartList: View {
                         arrivals: arrivals,
                         onRemove: { remove($0) }
                     )
+                    .transition(.seatLayerPickerCartPlace)
                 } else if let seat = card.seats.first {
                     SeatLayerPickerCartCard(
                         line: seat.ticket.line,
@@ -86,9 +88,11 @@ public struct SeatLayerPickerCartList: View {
                         onRemove: { remove(seat.id) }
                     )
                     .seatLayerPickerArrivalPop(index: arrivals[seat.id] ?? -1)
+                    .transition(.seatLayerPickerCartPlace)
                 }
             }
         }
+        .animation(closing, value: rows.map(\.id))
         // In the side panel the cards stand in line with its other parts, as
         // far from what stands over them as from each other.
         .padding(.horizontal, pickerWide == true
@@ -106,6 +110,14 @@ public struct SeatLayerPickerCartList: View {
                 )
             }
         }
+    }
+
+    /// How the place of a ticket that has gone closes: the cards under it move
+    /// up instead of jumping. New ones land by themselves.
+    private var closing: Animation? {
+        seen.isSubset(of: rows.map(\.id))
+            ? nil
+            : seatLayerPickerAnimation(.sheet, reduceMotion: reduceMotion)
     }
 
     /// Works out which cards are new, so the next redraw lands them in order.
@@ -173,6 +185,50 @@ public struct SeatLayerPickerCartList: View {
         }
         let labels = Set(snapshot.seatsSold(with: seat).map(\.label))
         return Set(rows.filter { labels.contains($0.line.label) }.map(\.id)).union([row.id])
+    }
+}
+
+extension AnyTransition {
+    /// A card or a chip that leaves fades where it stood, under the next one,
+    /// which moves over its place.
+    static var seatLayerPickerCartPlace: AnyTransition {
+        .asymmetric(insertion: .identity, removal: .opacity)
+    }
+
+    /// A line has no ground to cover what it moves over, so the one that leaves
+    /// is cut off where the next one has got to.
+    static var seatLayerPickerCartLine: AnyTransition {
+        .asymmetric(
+            insertion: .identity,
+            removal: .opacity.combined(with: .modifier(
+                active: SeatLayerPickerCartLinePlace(room: 0),
+                identity: SeatLayerPickerCartLinePlace(room: 1)
+            ))
+        )
+    }
+}
+
+/// The part of a line's height that is left of its place.
+private struct SeatLayerPickerCartLinePlace: ViewModifier {
+    let room: Double
+
+    func body(content: Content) -> some View {
+        content.clipShape(Place(room: room))
+    }
+
+    private struct Place: Shape {
+        var room: Double
+
+        var animatableData: Double {
+            get { room }
+            set { room = newValue }
+        }
+
+        func path(in rect: CGRect) -> Path {
+            // At rest nothing is cut, what reaches past the line included.
+            guard room < 1 else { return Path(rect.insetBy(dx: -rect.width, dy: -rect.height)) }
+            return Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height * room))
+        }
     }
 }
 

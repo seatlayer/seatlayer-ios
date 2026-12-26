@@ -14,11 +14,11 @@ public let seatLayerPickerLocaleSourceSHA256 =
 
 /// Hash of the platform-neutral picker component catalogue.
 public let seatLayerPickerComponentSourceSHA256 =
-    "ff28c6a6fa93b7158d2b84f956ebee6f249efe280790693eaa4f1b9aad58b839"
+    "c566aad9f0bac6cafd558e8e5d139519492919ed94ce5d678070b0cde6e5f9b1"
 
 /// Hash of the platform-neutral picker specification.
 public let seatLayerPickerSpecSourceSHA256 =
-    "3cb68a97d2201912a763b42f5d557aee47c1e115c14144391637a69d17a4600e"
+    "29e4e5c0dc7a34db705f8223107e261e48bf837623e95ea5f5a7aa7275012927"
 
 // Every number the native chrome draws now enters Swift through
 // `SeatLayerPickerTokens*.g.swift`, generated from `Design/tokens.json`. This

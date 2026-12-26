@@ -5,6 +5,11 @@ import SwiftUI
 struct SeatLayerPickerCartSeat: Identifiable {
     let id: String
     let ticket: SeatLayerPickerCartTicket
+
+    /// What the seats beside one price have in common.
+    var price: [String] {
+        [ticket.amount, ticket.words.type, ticket.offer?.name ?? ""]
+    }
 }
 
 /// The seats of one row on one card.
@@ -53,9 +58,7 @@ struct SeatLayerPickerCartRowCard: View {
             snapshot: controller.snapshot
         )
         let listed = seats.contains { !$0.ticket.notes.isEmpty || open($0.ticket) != nil }
-        let sets = listed ? [] : seatLayerPickerCartSets(seats) { seat in
-            [seat.ticket.amount, seat.ticket.words.type, seat.ticket.offer?.name ?? ""]
-        }
+        let sets = listed ? [] : seatLayerPickerCartSets(seats, price: \.price)
         let count = style.strings.text(SeatLayerPickerPluralKeys.seatsFree, count: seats.count)
         VStack(alignment: .leading, spacing: 0) {
             // Beside the chips and not around them: lines of chips made for a
@@ -78,9 +81,11 @@ struct SeatLayerPickerCartRowCard: View {
                 ForEach(seats, id: \.id) { seat in
                     self.line(of: seat, palette: palette)
                         .seatLayerPickerArrivalPop(index: arrivals[seat.id] ?? -1)
+                        .transition(.seatLayerPickerCartLine)
                 }
             } else {
-                ForEach(sets, id: \.first?.id) { set in
+                // A set stays the same one when its first seat leaves.
+                ForEach(sets, id: \.first?.price) { set in
                     chips(of: set, priced: sets.count > 1, palette: palette)
                 }
                 // The row of targets is taller than the chips by the overhang
@@ -227,11 +232,12 @@ struct SeatLayerPickerCartRowCard: View {
         )
         return ended(by: priced ? set : nil, palette: palette) {
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(lines, id: \.lowerBound) { places in
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, places in
                     HStack(spacing: gap) {
                         ForEach(set[places], id: \.id) { seat in
                             chip(of: seat, palette: palette)
                                 .seatLayerPickerArrivalPop(index: arrivals[seat.id] ?? -1)
+                                .transition(.seatLayerPickerCartPlace)
                         }
                     }
                 }

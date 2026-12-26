@@ -11,7 +11,6 @@ public struct SeatLayerPickerCartCard: View {
     @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let line: SeatLayerPickerCartLine
@@ -110,32 +109,21 @@ public struct SeatLayerPickerCartCard: View {
             }
         }
         .seatLayerPickerCartCardBox(held: held, palette: palette)
-        .opacity(removing ? SeatLayerPickerOpacityTokens.removing : 1)
         .contentShape(Rectangle())
         .onTapGesture { ticket.showOnMap(controller: controller) }
-        .animation(
-            seatLayerPickerAnimation(.crossfade, reduceMotion: reduceMotion),
-            value: removing
-        )
-        .seatLayerPickerSwipeToRemove(
-            enabled: swipeable,
+        // A held card is never swiped: those seats belong to a hold the host
+        // owns, and the card says so with a lock.
+        .modifier(SeatLayerPickerSwipeToRemove(
+            enabled: !held,
+            removing: removing,
             plate: palette.error,
-            glyph: palette.onAccent,
             onRemove: onRemove
-        )
+        ))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(ticket.spoken)
         // The rotor reaches the removal without hunting for the ×.
         .accessibilityAction(named: Text(ticket.removeWords)) { onRemove() }
         .accessibilityIdentifier("seatlayer-cart-card")
-    }
-
-    /// Whether this card may be pushed out of the list at all.
-    ///
-    /// A held card never is: those seats belong to a hold the host owns, and
-    /// the card says so with a lock. Nor is one already on its way out.
-    private var swipeable: Bool {
-        !held && !removing
     }
 }
 
@@ -151,17 +139,18 @@ private struct SeatLayerPickerCardWidthKey: PreferenceKey {
 ///
 /// The native way out, beside the × rather than instead of it: the card
 /// follows the finger toward the removing edge, uncovers a red plate as it
-/// goes, and leaves once it has travelled far enough — or once it has been
+/// goes, and leaves once it has travelled far enough, or once it has been
 /// thrown, which is the same instruction given faster. Everything the × does
 /// afterwards, a swipe does too, down to the cue.
 ///
-/// Deliberately not `.swipeActions`: that is a List's, the cart is a stack of
-/// cards, and the gap a removed card leaves is closed by the snapshot that no
-/// longer carries the line rather than by the gesture.
+/// Deliberately not `.swipeActions`: that is a List's, and the cart is a stack
+/// of cards. The card stays out of sight until the snapshot no longer carries
+/// its line, and comes back when the ticket stays in the cart.
 private struct SeatLayerPickerSwipeToRemove: ViewModifier {
     let enabled: Bool
+    /// Whether the buyer has asked for the ticket to go, by a swipe or by its ×.
+    let removing: Bool
     let plate: Color
-    let glyph: Color
     let onRemove: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -172,50 +161,70 @@ private struct SeatLayerPickerSwipeToRemove: ViewModifier {
     /// business.
     @State private var travelled: Double = 0
     @State private var width: Double = 0
-    @State private var committed = false
+    /// Whether a swipe has thrown the card out.
+    @State private var isOut = false
 
     func body(content: Content) -> some View {
-        if enabled {
-            ZStack {
-                // The plate is drawn only while there is something to see, so
-                // a list at rest is the same list it has always been.
-                if travelled > 0 {
-                    RoundedRectangle(
-                        cornerRadius: SeatLayerPickerSizeTokens.cartCardRadius
-                    )
-                    .fill(plate)
-                    .overlay(alignment: .trailing) {
-                        Image(systemName: "trash")
-                            .seatLayerPickerFont(
-                                size: SeatLayerPickerCartCardMetrics.plateGlyph,
-                                weight: .semibold
-                            )
-                            .foregroundColor(glyph)
-                            .padding(
-                                .trailing,
-                                SeatLayerPickerCartCardMetrics.plateGlyphInset
-                            )
-                    }
-                    .accessibilityHidden(true)
+        ZStack {
+            // The plate is drawn only while there is something to see, so
+            // a list at rest is the same list it has always been.
+            if travelled > 0 {
+                RoundedRectangle(
+                    cornerRadius: SeatLayerPickerSizeTokens.cartCardRadius
+                )
+                .fill(plate)
+                .overlay(alignment: .trailing) {
+                    Image(systemName: "trash")
+                        .seatLayerPickerFont(
+                            size: SeatLayerPickerCartCardMetrics.plateGlyph,
+                            weight: .semibold
+                        )
+                        // On the authored red in both themes, as on the notice
+                        // of a hold.
+                        .foregroundColor(.white)
+                        .padding(
+                            .trailing,
+                            SeatLayerPickerCartCardMetrics.plateGlyphInset
+                        )
                 }
-                // `offset` already runs the reading way, so travel toward the
-                // leading edge is a negative offset in both directions.
-                content.offset(x: -travelled)
+                .accessibilityHidden(true)
             }
-            .background {
-                GeometryReader { geometry in
-                    Color.clear.preference(
-                        key: SeatLayerPickerCardWidthKey.self,
-                        value: Double(geometry.size.width)
-                    )
-                }
-            }
-            .onPreferenceChange(SeatLayerPickerCardWidthKey.self) { width = $0 }
-            .highPriorityGesture(swipe)
-        } else {
+            // `offset` already runs the reading way, so travel toward the
+            // leading edge is a negative offset in both directions.
             content
+                .opacity(faded ? SeatLayerPickerOpacityTokens.removing : 1)
+                .animation(
+                    seatLayerPickerAnimation(.crossfade, reduceMotion: reduceMotion),
+                    value: faded
+                )
+                .offset(x: -travelled)
+        }
+        // The card and the red under it fade as one while it is on its way.
+        .compositingGroup()
+        .opacity(isOut ? 0 : 1)
+        .background {
+            GeometryReader { geometry in
+                Color.clear.preference(
+                    key: SeatLayerPickerCardWidthKey.self,
+                    value: Double(geometry.size.width)
+                )
+            }
+        }
+        .onPreferenceChange(SeatLayerPickerCardWidthKey.self) { width = $0 }
+        .highPriorityGesture(swipe, including: enabled && !removing && !isOut ? .all : .subviews)
+        // Its ticket stays in the cart.
+        .onChange(of: isOut && !removing) { stays in
+            guard stays else { return }
+            withAnimation(settling) {
+                isOut = false
+                travelled = 0
+            }
         }
     }
+
+    /// The one beat that says the press landed. A card swiped away keeps its
+    /// ink: the red under it would show through.
+    private var faded: Bool { removing && !isOut }
 
     private var swipe: some Gesture {
         DragGesture(minimumDistance: 12)
@@ -232,15 +241,15 @@ private struct SeatLayerPickerSwipeToRemove: ViewModifier {
                     translation: travel,
                     predictedEnd: toward(Double(value.predictedEndTranslation.width))
                 )
-                guard seatLayerPickerSwipeCommits(
+                if seatLayerPickerSwipeCommits(
                     travelled: travelled,
                     width: width,
                     velocity: velocity
-                ) else {
-                    returnHome()
-                    return
+                ) {
+                    leave(at: velocity)
+                } else {
+                    withAnimation(settling) { travelled = 0 }
                 }
-                commit()
             }
     }
 
@@ -250,53 +259,30 @@ private struct SeatLayerPickerSwipeToRemove: ViewModifier {
         layoutDirection == .rightToLeft ? dx : -dx
     }
 
-    private func returnHome() {
-        withAnimation(
-            seatLayerPickerAnimation(.sheet, reduceMotion: reduceMotion, curve: .spring)
-        ) {
+    private var settling: Animation? {
+        seatLayerPickerAnimation(.sheet, reduceMotion: reduceMotion, curve: .spring)
+    }
+
+    /// Asks for the ticket and sends its card on out at the finger's speed. A
+    /// card that vanishes under the finger leaves the buyer unsure which ticket
+    /// they removed.
+    private func leave(at velocity: Double) {
+        if settling == nil {
             travelled = 0
+        } else {
+            let physics = SeatLayerPickerPhysicsTokens.self
+            withAnimation(.interpolatingSpring(
+                mass: physics.sheetSpringMass,
+                stiffness: physics.sheetSpringStiffness,
+                damping: physics.sheetSpringDamping,
+                // In ways to go, not in points.
+                initialVelocity: max(0, velocity) / max(1, width - travelled)
+            )) {
+                isOut = true
+                travelled = width
+            }
         }
-    }
-
-    /// Out of the plate first, then gone: a card that vanishes under the
-    /// finger leaves the buyer unsure which ticket they removed.
-    private func commit() {
-        guard !committed else { return }
-        committed = true
-        guard let animation = seatLayerPickerAnimation(
-            .sheet,
-            reduceMotion: reduceMotion,
-            curve: .spring
-        ) else {
-            finish()
-            return
-        }
-        withAnimation(animation) { travelled = width }
-        let dwell = Double(SeatLayerPickerMotionDurationTokens.sheet) / 1_000
-        DispatchQueue.main.asyncAfter(deadline: .now() + dwell) { finish() }
-    }
-
-    private func finish() {
-        committed = false
-        travelled = 0
         onRemove()
-    }
-}
-
-extension View {
-    /// Lets a finger push this card out of the list.
-    func seatLayerPickerSwipeToRemove(
-        enabled: Bool,
-        plate: Color,
-        glyph: Color,
-        onRemove: @escaping () -> Void
-    ) -> some View {
-        modifier(SeatLayerPickerSwipeToRemove(
-            enabled: enabled,
-            plate: plate,
-            glyph: glyph,
-            onRemove: onRemove
-        ))
     }
 }
 

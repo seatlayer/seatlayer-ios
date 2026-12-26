@@ -81,7 +81,13 @@ public struct SeatLayerPickerCartSheet: View {
         }
         .onPreferenceChange(SeatLayerPickerCartContentHeightKey.self) { value in
             guard value.isFinite else { return }
-            contentHeight = value
+            // Lower with the place of a ticket that closes, and at once as high
+            // as a new one needs.
+            withAnimation(value < contentHeight && hasTickets
+                ? seatLayerPickerAnimation(.sheet, reduceMotion: reduceMotion)
+                : nil) {
+                contentHeight = value
+            }
         }
         .onPreferenceChange(SeatLayerPickerOfferHeightKey.self) { value in
             guard value.isFinite else { return }
