@@ -408,6 +408,21 @@ final class PickerPresentationTests: XCTestCase {
         XCTAssertEqual(presentation.confirmedCartLines.map(\.label), ["A-1"])
     }
 
+    /// A card whose ticket stays says why.
+    func testARemovalThatIsRefusedOnTheCardIsSaid() async throws {
+        let controller = readyController(
+            transport: PresentationTransportSpy(), commands: ["picker.removeCartLine"]
+        )
+        let presentation = SeatLayerPickerPresentationModel(controller: controller)
+        controller.accept(snapshot: try heldSnapshot(revision: 1, [true], owner: "host"))
+        let seat = try XCTUnwrap(controller.snapshot?.selection.first)
+        presentation.askAboutRemoving(seat)
+        let gone = await presentation.takeOut(seat)
+        XCTAssertFalse(gone)
+        XCTAssertEqual(controller.lastError?.code, "hold_owned_by_host")
+        XCTAssertEqual(presentation.candidateSeat?.label, "A-1")
+    }
+
     /// Nobody asked about that ticket when it was chosen, so a second press on it
     /// can only be about taking it out.
     func testASecondPressOnATicketNobodyAskedAboutOffersToTakeItOut() throws {

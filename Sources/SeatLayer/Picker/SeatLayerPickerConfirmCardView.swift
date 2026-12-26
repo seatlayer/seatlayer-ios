@@ -638,13 +638,12 @@ struct SeatLayerPickerConfirmationCard: View {
         let leaving = seats
         controller.emitHaptic(.ticketRemoved)
         Task { @MainActor in
-            do {
-                try await presentation.removeCartLine(seat.label)
-                leaving.forEach { onAction?(.remove, $0) }
-                presentation.dismissCandidate()
-            } catch {
+            guard await presentation.takeOut(seat) else {
                 answering = false
+                return
             }
+            leaving.forEach { onAction?(.remove, $0) }
+            presentation.dismissCandidate()
         }
     }
 

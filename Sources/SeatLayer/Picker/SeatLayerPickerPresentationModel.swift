@@ -628,6 +628,18 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         beginRemovalUndo(lines: [line], sessionId: sessionId)
     }
 
+    /// The answer of a card that asks to take `seat` out of the cart. Says whether
+    /// it has gone; the buyer reads why it has not.
+    func takeOut(_ seat: SelectedSeat) async -> Bool {
+        do {
+            try await removeCartLine(seat.label)
+            return true
+        } catch {
+            controller.record((error as? SeatLayerError) ?? .transport(error.localizedDescription))
+            return false
+        }
+    }
+
     /// `label`, and those of the seats that are sold only with that one.
     private func labelsLeaving(with label: String) -> [String] {
         guard let snapshot = controller.snapshot,
