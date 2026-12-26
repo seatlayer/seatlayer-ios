@@ -38,10 +38,10 @@ final class PickerCheckoutCtaTests: XCTestCase {
         let closedFree = try XCTUnwrap(decodeSeatLayerPickerSnapshot(Self.snapshot(salesClosed: true, holdActive: false)))
         let closedHeld = try XCTUnwrap(decodeSeatLayerPickerSnapshot(Self.snapshot(salesClosed: true, holdActive: true)))
         let open = try XCTUnwrap(decodeSeatLayerPickerSnapshot(Self.snapshot(salesClosed: false, holdActive: false)))
-        XCTAssertTrue(seatLayerPickerSalesClosedWithNoHold(closedFree))
-        XCTAssertFalse(seatLayerPickerSalesClosedWithNoHold(closedHeld))
-        XCTAssertFalse(seatLayerPickerSalesClosedWithNoHold(open))
-        XCTAssertFalse(seatLayerPickerSalesClosedWithNoHold(nil))
+        XCTAssertTrue(seatLayerPickerClosedForThisBuyer(closedFree))
+        XCTAssertFalse(seatLayerPickerClosedForThisBuyer(closedHeld))
+        XCTAssertFalse(seatLayerPickerClosedForThisBuyer(open))
+        XCTAssertFalse(seatLayerPickerClosedForThisBuyer(nil))
     }
 
     func testTheDateLineIsThePagesOwnWhenItSendsOne() throws {

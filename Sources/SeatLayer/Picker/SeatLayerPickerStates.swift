@@ -153,18 +153,25 @@ public struct SeatLayerPickerAccessPanel: View {
     private let spinSeconds = 0.9
 }
 
-/// The tray statement that says sales have ended, in the buyer's own words.
+/// Why tickets can not be bought now, said once, where the tickets would have
+/// been, with the event's own date under it.
 public struct SeatLayerPickerSalesClosedStatement: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
+    @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
 
     public init() {}
 
     public var body: some View {
+        let words = SeatLayerPickerSalesClosedWords(
+            controller.snapshot,
+            tickets: presentation.confirmedCartTotals.quantity,
+            strings: style.strings
+        )
         SeatLayerPickerStatementCard(
-            heading: style.strings.text(.salesClosed),
-            copy: style.strings.text(.salesClosedCopy),
+            heading: words.title,
+            copy: words.sentence,
             date: eventDateLine,
             palette: resolveSeatLayerPickerPalette(
                 style: style,
@@ -182,7 +189,7 @@ public struct SeatLayerPickerSalesClosedStatement: View {
     }
 }
 
-/// A fact about the event on its own quiet card: that sales have ended, or
+/// A fact about the event on its own quiet card: why sales are closed, or
 /// what the buyer is waiting for.
 struct SeatLayerPickerStatementCard: View {
     let heading: String

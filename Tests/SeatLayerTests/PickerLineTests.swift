@@ -301,7 +301,7 @@ final class PickerLineTests: XCTestCase {
         XCTAssertTrue(controller.lineShape.speaks)
         XCTAssertEqual(seatLayerPickerInventoryStatus(closed, lineSpeaks: true), .availableOrUnknown)
         XCTAssertEqual(seatLayerPickerInventoryStatus(closed), .salesClosed)
-        XCTAssertFalse(seatLayerPickerSalesClosedWithNoHold(closed, lineSpeaks: true))
+        XCTAssertFalse(seatLayerPickerClosedForThisBuyer(closed, lineSpeaks: true))
         XCTAssertTrue(seatLayerPickerFinderAllowed(closed, lineSpeaks: true))
         XCTAssertTrue(presentation.canMutateInventory, "choosing works while waiting")
 

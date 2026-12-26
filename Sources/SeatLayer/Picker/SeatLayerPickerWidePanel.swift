@@ -98,11 +98,16 @@ struct SeatLayerPickerWidePanel: View {
             .padding(.horizontal, SeatLayerPickerSizeTokens.widePanelPadX)
             .frame(maxHeight: 190)
         }
-        SeatLayerPickerPanelHeading(
-            style.strings.text(.yourSeats),
-            palette: palette,
-            top: SeatLayerPickerSizeTokens.widePanelSeatsHeadingPadTop
-        )
+        if SeatLayerPickerPanelModel.headsSeats(
+            salesClosed: controller.saysSalesClosed,
+            tickets: presentation.confirmedCartLines.count
+        ) {
+            SeatLayerPickerPanelHeading(
+                style.strings.text(.yourSeats),
+                palette: palette,
+                top: SeatLayerPickerSizeTokens.widePanelSeatsHeadingPadTop
+            )
+        }
         if SeatLayerPickerPanelModel.offersBestSeats(
             salesClosed: controller.saysSalesClosed,
             tickets: presentation.confirmedCartLines.count
@@ -131,6 +136,7 @@ struct SeatLayerPickerWidePanel: View {
 
     private var foot: some View {
         VStack(spacing: SeatLayerPickerSizeTokens.footTotalGap) {
+            if controller.saysSalesClosed { SeatLayerPickerSalesClosedStatement() }
             SeatLayerPickerPanelTotalLine(palette: palette)
             SeatLayerPickerPartHost(.checkoutBar) {
                 SeatLayerPickerCheckoutBar(onCheckout: onCheckout)

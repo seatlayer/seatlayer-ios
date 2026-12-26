@@ -451,7 +451,10 @@ turn. In your own screen observe `controller.waitingLine`, whose `line` has a
 It changes once a second during a countdown, so observe it only where you draw
 it. When `button.joins` is true, a press calls `controller.joinLine()`. While
 the line speaks for a sale that has not opened, `snapshot.event.salesClosed`
-can be true: print the line's words and not "sales closed".
+can be true: print the line's words and not "sales closed". Without a line
+`snapshot.event.salesState` says why sales are closed: `setup` or `testable`
+before they open, `paused` or `live` once online sales have closed (with
+`venueSelling` where the box office sells on), and `ended` after the event.
 `controller.notices` has the page's short messages ("It's your turn"), and
 `controller.selectionLimits` the ticket limit when a tap runs into it.
 
@@ -528,7 +531,7 @@ is composed from the same public surface.
 | `checkoutBar` | `SeatLayerPickerCheckoutBar` | Quantity, total, Continue, or the waiting line's words |
 | `loading` | `SeatLayerPickerLoadingView` | From the start until the map has its place |
 | `error` | `SeatLayerPickerErrorView` | A page or a venue that did not load, with "Try again" |
-| `empty` | `SeatLayerPickerEmptyView` | Empty, sold-out, sales-closed truth |
+| `empty` | `SeatLayerPickerEmptyView` | Sold-out truth over the map |
 | `accessPanel` | `SeatLayerPickerAccessPanel` | Expired or unavailable access, with its one action |
 | `bookedOverlay` | `SeatLayerPickerBookedOverlay` | "You're all set" once a hand-off is booked |
 | `toast` | `SeatLayerPickerToastBand` | Short notices on the map, with their action, and the page's own messages |
