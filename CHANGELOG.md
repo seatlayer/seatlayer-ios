@@ -23,6 +23,9 @@
 
 **Fixed**
 
+- **The card of a table that is sold whole says what all of its guests cost.** It gave
+  the price of one guest, and the cart then the whole amount. The price of one stands
+  under it.
 - **The close button closes the picker, at once and from everywhere.** It took one step
   back instead, out of the section or the open cart, and in a venue without zones or
   while the map was loading it did nothing at all. If your app counted on the step
