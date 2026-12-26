@@ -66,6 +66,8 @@ final class PickerMapChromeModelTests: XCTestCase {
             inset + SeatLayerPickerSizeTokens.viewModeControlHeight + gap + 34 + gap
         )
         XCTAssertEqual(SeatLayerPickerAnchorPlan().testBadgeTop(floorStripHeight: 34), inset + 34 + gap)
+        // The scene's way back stands under it, so it does not step down for that.
+        XCTAssertEqual(SeatLayerPickerAnchorPlan(backPillHeight: 44).testBadgeTop(floorStripHeight: nil), inset)
     }
 
     func testTheFloorRailStepsBelowTheMapAnd3DControlOnTheSameLine() {

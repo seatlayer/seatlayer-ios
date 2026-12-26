@@ -61,6 +61,8 @@
   lower half of the map lay behind its own card, without its light.
 - **The ticket that flies into the cart can be seen.** It was almost
   see-through all the way, and flew beside its path.
+- **"Test mode" stands clear of "Back to venue" in 3D,** on the line of the
+  Map | 3D control as on the map.
 - **Colour-blind-safe colours in 3D.** The venue in 3D takes the ticket colours of
   the map when the setting is on.
 - **The whole venue is as large as the map lets it be.** The picker kept 56 points

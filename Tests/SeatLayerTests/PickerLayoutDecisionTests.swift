@@ -153,6 +153,25 @@ final class PickerLayoutDecisionTests: XCTestCase {
         )
     }
 
+    func testTheScenesWayBackStartsUnderTheTestBadge() throws {
+        let live = SeatLayerPickerLayoutDecision(makeContext(snapshot: try makeSnapshot()))
+        let test = SeatLayerPickerLayoutDecision(makeContext(snapshot: try makeSnapshot(mode: "test")))
+        // Under the Map | 3D control it stands clear of the badge already.
+        XCTAssertEqual(live.sceneTopLine, live.primaryChromeHeight + 6)
+        XCTAssertEqual(test.sceneTopLine, live.sceneTopLine)
+
+        // With nothing else on the top line, the badge alone makes the room.
+        let bare = SeatLayerPickerLayoutDecision(makeContext(
+            snapshot: try makeSnapshot(mode: "test"),
+            options: SeatLayerPickerOptions(chrome: SeatLayerPickerChromeOptions(priceLegend: false, map3D: false))
+        ))
+        XCTAssertEqual(bare.primaryChromeHeight, 0)
+        XCTAssertGreaterThanOrEqual(
+            bare.sceneTopLine,
+            bare.anchorPlan.testBadgeTop(floorStripHeight: nil) + SeatLayerPickerSizeTokens.testChipHeight
+        )
+    }
+
     func testAPhonesLevelsStandInTheCornerAndTakeNoBandOfTheMap() throws {
         let decision = SeatLayerPickerLayoutDecision(
             makeContext(snapshot: try makeSnapshot(floors: ["Stalls", "Circle"]))

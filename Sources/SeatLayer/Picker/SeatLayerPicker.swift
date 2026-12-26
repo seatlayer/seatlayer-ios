@@ -494,11 +494,7 @@ private struct SeatLayerPickerReadyLayout: View {
             if chromeVisibility.venue3D, style.options.chrome.venue3D {
                 SeatLayerPickerPartHost(.venue3D) {
                     SeatLayerVenue3D(
-                        topInset: primaryChromeHeight
-                            + (truthBandVisibleAtTop
-                                ? SeatLayerPickerReadyMetrics.truthBandHeight
-                                : 0)
-                            + 6,
+                        topInset: decision.sceneTopLine,
                         bottomInset: bottomOverlayControlInset,
                         showsMapBackControl: !showsBuyerViewControl,
                         showsSceneControls: !decision.sceneControls
@@ -953,7 +949,6 @@ private struct SeatLayerPickerReadyLayout: View {
 
     private var isTestMode: Bool { decision.isTestMode }
 
-    private var truthBandVisibleAtTop: Bool { decision.truthBandVisibleAtTop }
 
     private var bottomOverlayControlInset: Double { decision.bottomOverlayControlInset }
 

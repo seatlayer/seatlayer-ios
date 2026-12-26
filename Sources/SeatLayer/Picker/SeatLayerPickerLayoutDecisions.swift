@@ -197,6 +197,9 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
     let truthBandVisibleAtTop: Bool
     let primaryChromeHeight: Double
     let topChromeHeight: Double
+    /// Where the 3D scene's own top line starts, with its way back: under the
+    /// Map | 3D control and the test badge, which share the line above it.
+    let sceneTopLine: Double
     let bottomChromeHeight: Double
     let viewportInsets: SeatLayerPickerViewportInsets
     let viewportInsetKey: String
@@ -343,6 +346,9 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
             top += SeatLayerPickerReadyMetrics.truthBandHeight
         }
         topChromeHeight = top
+        sceneTopLine = 6 + max(primary, truthBandVisibleAtTop
+            ? SeatLayerPickerSizeTokens.mapAnchorInset + SeatLayerPickerSizeTokens.testChipHeight
+            : 0)
 
         // ONE surface absorbs the bottom safe inset (§2.5). The cart sheet's
         // own container carries it where the sheet is drawn; the dock carries
