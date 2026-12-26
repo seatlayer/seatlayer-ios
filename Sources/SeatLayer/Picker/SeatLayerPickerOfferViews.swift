@@ -70,6 +70,45 @@ struct SeatLayerPickerOfferMark: View {
     }
 }
 
+/// The mark of an offer as a picture, to stand in a line of text.
+func seatLayerPickerOfferMarkImage(
+    earlyBird: Bool,
+    ink: Color,
+    palette: SeatLayerPickerPalette,
+    size: CGFloat
+) -> UIImage {
+    UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { drawing in
+        let context = drawing.cgContext
+        let box = CGFloat(
+            earlyBird ? SeatLayerPickerOfferArt.earlyBirdBox : SeatLayerPickerOfferArt.tagBox
+        )
+        context.scaleBy(x: size / box, y: size / box)
+        guard earlyBird else {
+            context.addPath(SeatLayerPickerOfferArt.tag)
+            context.setStrokeColor(UIColor(ink).cgColor)
+            context.setLineWidth(CGFloat(SeatLayerPickerOfferArt.tagStroke))
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+            context.strokePath()
+            return
+        }
+        let colors = [UIColor(palette.offerGoldDeep).cgColor, UIColor(palette.offerGold).cgColor]
+        guard let gold = CGGradient(
+            colorsSpace: CGColorSpaceCreateDeviceRGB(),
+            colors: colors as CFArray,
+            locations: nil
+        ) else { return }
+        context.addPath(SeatLayerPickerOfferArt.earlyBird)
+        context.clip()
+        context.drawLinearGradient(
+            gold,
+            start: SeatLayerPickerOfferArt.earlyBirdFrom,
+            end: SeatLayerPickerOfferArt.earlyBirdTo,
+            options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]
+        )
+    }.withRenderingMode(.alwaysOriginal)
+}
+
 /// The mark and the name of an offer in one line, where it says that a price
 /// is on offer.
 struct SeatLayerPickerOfferBadge: View {

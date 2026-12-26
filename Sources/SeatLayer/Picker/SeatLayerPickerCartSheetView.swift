@@ -81,7 +81,13 @@ public struct SeatLayerPickerCartSheet: View {
         }
         .onPreferenceChange(SeatLayerPickerCartContentHeightKey.self) { value in
             guard value.isFinite else { return }
-            contentHeight = value
+            // Lower with the place of a ticket that closes, and at once as high
+            // as a new one needs.
+            withAnimation(value < contentHeight && hasTickets
+                ? seatLayerPickerAnimation(.sheet, reduceMotion: reduceMotion)
+                : nil) {
+                contentHeight = value
+            }
         }
         .onPreferenceChange(SeatLayerPickerOfferHeightKey.self) { value in
             guard value.isFinite else { return }
@@ -579,7 +585,12 @@ public struct SeatLayerPickerCartTotalLine: View {
                 seatLayerPickerEventDateLine($0.event, locale: style.strings.resolvedLocale)
             }
         }
-        let line = seatLayerPickerCartSeatsLine(presentation.confirmedCartLines)
+        let strings = style.strings
+        let selection = controller.snapshot?.selection ?? []
+        let line = seatLayerPickerCartSeatsLine(presentation.confirmedCartLines) { line in
+            let seat = selection.first { $0.label == line.label }
+            return seat.map { seatLayerPickerRowWord($0, strings: strings) } ?? strings.text(.rowWord)
+        }
         return line.isEmpty ? nil : line
     }
 }

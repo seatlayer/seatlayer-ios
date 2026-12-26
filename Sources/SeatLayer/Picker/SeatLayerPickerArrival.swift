@@ -78,26 +78,29 @@ struct SeatLayerPickerArrivalPop: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var landed = false
 
+    // One view for every index. The index goes back to -1 as soon as another
+    // row comes or goes, and a second branch for that made a new view of a row
+    // that was only moving up: it jumped to its new place.
     func body(content: Content) -> some View {
-        if let arrival = plan {
-            content
-                .opacity(landed ? 1 : 0)
-                .scaleEffect(landed ? 1 : 0.94, anchor: .leading)
-                .onAppear {
-                    withAnimation(
-                        .timingCurve(
-                            SeatLayerPickerCurveTokens.easeEnter.x1,
-                            SeatLayerPickerCurveTokens.easeEnter.y1,
-                            SeatLayerPickerCurveTokens.easeEnter.x2,
-                            SeatLayerPickerCurveTokens.easeEnter.y2,
-                            duration: arrival.duration
-                        ).delay(arrival.delay)
-                    ) {
-                        landed = true
-                    }
-                }
-        } else {
-            content
+        let waiting = !landed && plan != nil
+        content
+            .opacity(waiting ? 0 : 1)
+            .scaleEffect(waiting ? 0.94 : 1, anchor: .leading)
+            .onAppear(perform: land)
+    }
+
+    private func land() {
+        guard !landed, let arrival = plan else { return }
+        withAnimation(
+            .timingCurve(
+                SeatLayerPickerCurveTokens.easeEnter.x1,
+                SeatLayerPickerCurveTokens.easeEnter.y1,
+                SeatLayerPickerCurveTokens.easeEnter.x2,
+                SeatLayerPickerCurveTokens.easeEnter.y2,
+                duration: arrival.duration
+            ).delay(arrival.delay)
+        ) {
+            landed = true
         }
     }
 

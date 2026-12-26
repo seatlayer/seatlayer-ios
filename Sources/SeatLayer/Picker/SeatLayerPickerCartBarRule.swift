@@ -36,24 +36,39 @@ enum SeatLayerPickerCartBar {
 
 /// The seats under the count, as the hosted map writes them: the section once
 /// when every ticket shares it, then each seat as row-seat ("Dress Circle ·
-/// C-6, C-7"). A table booked as one, a booth or a standing area is its own
-/// name, and the same place stands once. So does a suite, which is never
-/// written as its seats.
-func seatLayerPickerCartSeatsLine(_ lines: [SeatLayerPickerCartLine]) -> String {
+/// C-6, C-7"). Seats that share their row too say it once as well ("Dress
+/// Circle · Row C · 6, 7"), with `rowWord` giving each line's word for a row.
+/// A table booked as one, a booth or a standing area is its own name, and the
+/// same place stands once. So does a suite, which is never written as its
+/// seats.
+func seatLayerPickerCartSeatsLine(
+    _ lines: [SeatLayerPickerCartLine],
+    rowWord: (SeatLayerPickerCartLine) -> String
+) -> String {
     func trimmed(_ value: String?) -> String {
         (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    func row(_ line: SeatLayerPickerCartLine) -> String {
+        trimmed(seatLayerPickerRowLabel(line.rowLabel, section: line.sectionLabel))
     }
     let sections = Set(lines.map { trimmed($0.sectionLabel) })
     let hasSuite = lines.contains { $0.suite != nil }
     let one = sections.count == 1 && !hasSuite ? trimmed(lines.first?.sectionLabel) : ""
+    if let first = lines.first, lines.count > 1, sections.count == 1, !hasSuite, !row(first).isEmpty,
+       lines.allSatisfy({ row($0) == row(first) && !trimmed($0.seatNumber).isEmpty }) {
+        let seats = lines.map { trimmed($0.seatNumber) }
+            .sorted { seatLayerPickerSeatOrder($0, $1) == .orderedAscending }
+        let named = [rowWord(first), row(first)].filter { !$0.isEmpty }.joined(separator: " ")
+        return [one, named, seats.joined(separator: ", ")]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+    }
     var seen = Set<String>()
     let places: [String] = lines.compactMap { line in
         if let suite = line.suite {
             return seen.insert(suite.name).inserted ? suite.name : nil
         }
         let section = trimmed(line.sectionLabel)
-        let row = trimmed(seatLayerPickerRowLabel(line.rowLabel, section: line.sectionLabel))
-        let seat = [row, trimmed(line.seatNumber)].filter { !$0.isEmpty }.joined(separator: "-")
+        let seat = [row(line), trimmed(line.seatNumber)].filter { !$0.isEmpty }.joined(separator: "-")
         let place = !seat.isEmpty ? seat : (!trimmed(line.displayLabel).isEmpty
             ? trimmed(line.displayLabel) : trimmed(line.label))
         let named = ((one.isEmpty && !section.isEmpty) ? "\(section) " : "") + place
