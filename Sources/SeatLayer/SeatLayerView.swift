@@ -188,8 +188,12 @@ public final class SeatLayerView: UIView {
                 let consume = canConsumePrewarmedPage
                     && webHost.requestedPageURL == pageURL
                     && prewarmedState
+                    && seatLayerPickerPrewarmCanAnswer(
+                        loadedAt: webHost.loadedAt,
+                        now: ProcessInfo.processInfo.systemUptime
+                    )
                 canConsumePrewarmedPage = false
-                webHost.armMessageDelivery()
+                webHost.armMessageDelivery(replay: consume)
                 if !consume { webHost.load(pageURL) }
             }
         } onCancel: {

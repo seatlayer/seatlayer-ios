@@ -24,6 +24,8 @@ final class SeatLayerWebHost: NSObject {
     private var allowedPageURL: URL?
     private var clearing = false
     private(set) var requestedPageURL: URL?
+    /// When the page was asked for, on the clock that never jumps.
+    private(set) var loadedAt: TimeInterval?
     private(set) var navigationState: NavigationState = .idle
 
     override init() {
@@ -52,10 +54,13 @@ final class SeatLayerWebHost: NSObject {
         self.target = target
     }
 
-    func armMessageDelivery() {
+    /// Deliver to the view from now on. With `replay`, what the page said
+    /// before comes first. A page that is about to be loaded again has nothing
+    /// to say: its greeting, or its giving up, is the old document's.
+    func armMessageDelivery(replay: Bool) {
         guard !messageDeliveryArmed else { return }
         messageDeliveryArmed = true
-        let messages = bufferedMessages
+        let messages = replay ? bufferedMessages : []
         bufferedMessages.removeAll(keepingCapacity: false)
         for message in messages {
             target?.receive(message.body, from: message.frame)
@@ -72,6 +77,7 @@ final class SeatLayerWebHost: NSObject {
         }
         clearing = false
         requestedPageURL = pageURL
+        loadedAt = ProcessInfo.processInfo.systemUptime
         allowedPageURL = pageURL
         navigationState = .loading
         if pageURL.isFileURL {
