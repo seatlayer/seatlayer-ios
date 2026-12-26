@@ -32,7 +32,12 @@ public final class SeatLayerPickerController: ObservableObject {
     var lastFailure: (error: SeatLayerError, failure: SeatLayerPickerActionFailure)?
     @Published public internal(set) var availabilityOutcome: SeatLayerPickerAvailabilityOutcome?
     @Published public internal(set) var holdLapse: SeatLayerPickerHoldLapse?
-    @Published public internal(set) var generalAdmissionCandidate: GAArea?
+    @Published public internal(set) var generalAdmissionCandidate: GAArea? {
+        didSet { if generalAdmissionCandidate?.id != oldValue?.id { chosenPlaces = nil } }
+    }
+    /// What the buyer has set on the card of that area. The card is drawn anew
+    /// where the layout changes, and goes on from here.
+    var chosenPlaces: SeatLayerPickerChosenPlaces?
     /// The suite without a price that the buyer has pressed, whose card is up,
     /// or nil.
     ///

@@ -50,8 +50,7 @@ private struct SeatLayerPickerAreaCard: View {
     /// The area as it was pressed.
     let asked: GAArea
 
-    @State private var wanted = 1
-    @State private var tierId: String?
+    @State private var chosen = SeatLayerPickerChosenPlaces()
     /// What the card said when its button was pressed. It says that until it is
     /// gone: the places it asks for are no longer free by then.
     @State private var sent: SeatLayerPickerPlacesQuestion?
@@ -61,8 +60,8 @@ private struct SeatLayerPickerAreaCard: View {
         let area = seatLayerLiveStandingArea(asked, snapshot: controller.snapshot)
         let question = sent ?? seatLayerPickerAreaQuestion(
             area,
-            wanted: wanted,
-            tierId: tierId,
+            wanted: chosen.count,
+            tierId: chosen.tierId,
             snapshot: controller.snapshot,
             strings: style.strings,
             money: { seatLayerPickerMoney($0, currency: $1, style: style) }
@@ -76,14 +75,21 @@ private struct SeatLayerPickerAreaCard: View {
             refused: refused,
             onStep: { step in
                 let amounts = seatLayerStandingAmounts(area, snapshot: controller.snapshot)
-                wanted = (amounts?.nearest(to: wanted) ?? wanted) + step
+                chosen.count = (amounts?.nearest(to: chosen.count) ?? chosen.count) + step
             },
             onAnswer: { hold(question, area: area) },
             onClose: { close() }
         ) { palette in
             ticketTypes(of: area, palette: palette)
         }
+        .onAppear {
+            if asks, let kept = controller.chosenPlaces { chosen = kept }
+        }
+        .onChange(of: chosen) { if asks { controller.chosenPlaces = $0 } }
     }
+
+    /// Whether the open question is about this area.
+    private var asks: Bool { controller.generalAdmissionCandidate?.id == asked.id }
 
     /// The types to choose from. One alone is no choice: only what it has to say
     /// for itself is said.
@@ -95,8 +101,8 @@ private struct SeatLayerPickerAreaCard: View {
                 tiers: tiers,
                 fallbackCurrency: area.currency ?? controller.snapshot?.currency ?? "USD",
                 selection: Binding(
-                    get: { seatLayerPickerAreaTier(area, chosen: tierId)?.id },
-                    set: { tierId = $0 }
+                    get: { seatLayerPickerAreaTier(area, chosen: chosen.tierId)?.id },
+                    set: { chosen.tierId = $0 }
                 ),
                 enabled: sent == nil,
                 offers: offers(of: area)
@@ -136,7 +142,7 @@ private struct SeatLayerPickerAreaCard: View {
                 try await presentation.takePlaces(
                     in: area,
                     quantity: question.row.count,
-                    tierId: seatLayerPickerAreaTier(area, chosen: tierId)?.id
+                    tierId: seatLayerPickerAreaTier(area, chosen: chosen.tierId)?.id
                 )
                 // The card that goes says what it said. One that a layout of the
                 // app's own keeps asks again.

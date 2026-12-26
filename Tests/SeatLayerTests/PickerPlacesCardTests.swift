@@ -211,6 +211,22 @@ final class PickerPlacesCardTests: XCTestCase {
         XCTAssertNil(controller.generalAdmissionCandidate)
     }
 
+    /// The card is drawn anew where the layout changes, with what the buyer had
+    /// set on it. The next question starts anew.
+    func testWhatIsSetOnTheCardLastsAsLongAsItsQuestion() {
+        let (controller, _) = asking(PickerPageTransport())
+        let set = SeatLayerPickerChosenPlaces(count: 4, tierId: "student")
+        controller.chosenPlaces = set
+        controller.accept(snapshot: PickerPage.snapshot(revision: 2))
+        controller.accept(generalAdmissionCandidate: lawn)
+        XCTAssertEqual(controller.chosenPlaces, set)
+        controller.accept(generalAdmissionCandidate: GAArea(id: "pit"))
+        XCTAssertNil(controller.chosenPlaces)
+        controller.chosenPlaces = set
+        controller.dismissGeneralAdmissionCandidate()
+        XCTAssertNil(controller.chosenPlaces)
+    }
+
     // MARK: - Fixtures
 
     private let lawn = GAArea(
