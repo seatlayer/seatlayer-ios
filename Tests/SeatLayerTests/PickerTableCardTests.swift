@@ -42,6 +42,41 @@ final class PickerTableCardTests: XCTestCase {
         XCTAssertEqual(try most(4, others: 3), 2, "never less than the table takes")
     }
 
+    /// With no room for another guest the table still asks for them: both keys are
+    /// off, and the limit of the order says why.
+    func testAFullOrderLeavesTheRowWithItsReason() throws {
+        let full = try decoded(cart(2, others: 8))
+        let party = seatLayerPickerTableParty(try table(), snapshot: full, had: 2)
+        XCTAssertEqual([party.guests, party.most], [2, 2])
+        guard case .guests(let row) = seatLayerPickerTablePart(
+            try table(), party: party, snapshot: full, strings: strings
+        ) else { return XCTFail("it is not sold whole") }
+        XCTAssertTrue(row.chooses)
+        XCTAssertEqual([row.canTakeFewer, row.canTakeMore], [false, false])
+        XCTAssertEqual(row.detail, "You can select up to 10 tickets for this order.")
+        XCTAssertEqual(
+            seatLayerPickerTableAnswer(party, inCart: true, strings: strings), "Keep 2 guests"
+        )
+        XCTAssertTrue(seatLayerPickerGuestsCanChange(try table(), snapshot: full))
+    }
+
+    func testOnlyATableThatIsSoldWholeSaysSo() throws {
+        func part(_ more: [String: JSONValue]) throws -> SeatLayerPickerTablePart {
+            seatLayerPickerTablePart(
+                try table(more), party: nil, snapshot: nil, strings: strings
+            )
+        }
+        XCTAssertEqual(try part(["bookingMode": "whole", "quantity": 6]), .whole(guests: 6))
+        XCTAssertEqual(try part(["minOccupancy": 6, "quantity": 6]), .whole(guests: 6))
+        // After the sale nobody asks for another number, and it is no whole table.
+        guard case .guests(let row) = try part(["quantity": 3]) else {
+            return XCTFail("it is not sold whole")
+        }
+        XCTAssertFalse(row.chooses)
+        XCTAssertEqual(row.count, 3)
+        XCTAssertNil(row.detail)
+    }
+
     func testAChosenNumberIsKeptInsideWhatTheOrderTakes() throws {
         let party = seatLayerPickerTableParty(
             try table(), snapshot: try decoded(cart(2, limit: 3)), chosen: 5

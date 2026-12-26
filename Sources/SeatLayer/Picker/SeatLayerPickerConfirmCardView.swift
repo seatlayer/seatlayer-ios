@@ -373,19 +373,19 @@ struct SeatLayerPickerConfirmationCard: View {
     /// How many come to a table, or that one that is sold whole is nobody else's.
     @ViewBuilder
     private func tablePart(palette: SeatLayerPickerPalette) -> some View {
-        if let party, party.chooses {
+        switch seatLayerPickerTablePart(
+            seat, party: party, snapshot: controller.snapshot, strings: style.strings
+        ) {
+        case .guests(let row):
             SeatLayerPickerCardCountRow(
-                row: seatLayerPickerGuestRow(
-                    party, snapshot: controller.snapshot, strings: style.strings
-                ),
+                row: row,
                 identifier: "seatlayer-places",
                 palette: palette,
                 onStep: busy ? nil : {
                     presentation.stepGuests(of: seat, by: $0, inCart: removing)
                 }
             )
-        } else {
-            let guests = party?.guests ?? seatLayerPickerGuests(of: seat)
+        case .whole(let guests):
             SeatLayerPickerCardBox(
                 words: style.strings.text(.wholeTable),
                 detail: style.strings.text(.wholeTableNote, replacing: [
