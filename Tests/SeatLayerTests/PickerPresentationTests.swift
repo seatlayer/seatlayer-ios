@@ -408,6 +408,90 @@ final class PickerPresentationTests: XCTestCase {
         XCTAssertEqual(presentation.confirmedCartLines.map(\.label), ["A-1"])
     }
 
+    /// A buyer is quicker than the page: the second ticket goes after the first.
+    func testTicketsTakenOutQuicklyAfterEachOtherAllGo() async throws {
+        let transport = PresentationTransportSpy(
+            responseSequences: ["picker.removeCartLine": [
+                ["snapshot": snapshot(revision: 2, labels: ["A-2", "A-3"], seatIds: ["2", "3"])],
+                ["snapshot": snapshot(revision: 3, labels: ["A-3"], seatIds: ["3"])],
+                ["snapshot": snapshot(revision: 4, labels: [])],
+            ]],
+            delayNanoseconds: 100_000_000
+        )
+        let controller = readyController(
+            transport: transport, commands: ["picker.removeCartLine", "picker.setTableQuantity"]
+        )
+        let presentation = SeatLayerPickerPresentationModel(
+            controller: controller, options: .init(confirmSelection: false)
+        )
+        controller.accept(snapshot: snapshot(
+            revision: 1, labels: ["A-1", "A-2", "A-3"], seatIds: ["1", "2", "3"]
+        ))
+
+        async let first: Void = presentation.removeCartLines(["A-1"])
+        while !presentation.actionInFlight { await Task.yield() }
+        async let second: Void = presentation.removeCartLines(["A-2"])
+        async let third: Void = presentation.removeCartLine("A-3")
+        // A ticket that is gone by then is what was asked for.
+        async let again: Void = presentation.removeCartLine("A-1")
+        do {
+            try await presentation.setTableQuantity(label: "A-2", quantity: 2)
+            XCTFail("only removals wait")
+        } catch let error as SeatLayerError {
+            XCTAssertEqual(error.code, "busy")
+        }
+        _ = try await (first, second, third, again)
+
+        let calls = await transport.recordedCalls()
+        XCTAssertEqual(
+            Set(calls.compactMap { $0.payload?["label"]?.stringValue }), ["A-1", "A-2", "A-3"]
+        )
+        XCTAssertEqual(calls.count, 3)
+        XCTAssertTrue(presentation.confirmedCartLines.isEmpty)
+        XCTAssertFalse(presentation.actionInFlight)
+    }
+
+    /// One that waits is asked for after a refusal too, and never in another event.
+    func testARemovalThatWaitsOutlivesARefusalAndEndsWithItsEvent() async throws {
+        let refusal = SeatLayerError.bridge(.init(code: "conflict", message: "taken"))
+        let transport = PresentationTransportSpy(
+            responseSequences: [
+                "picker.removeCartLine": [["snapshot": snapshot(revision: 2, labels: ["A-1"])]],
+            ],
+            failOnce: ["picker.removeCartLine": refusal],
+            delayNanoseconds: 100_000_000
+        )
+        let controller = readyController(transport: transport, commands: ["picker.removeCartLine"])
+        let presentation = SeatLayerPickerPresentationModel(
+            controller: controller, options: .init(confirmSelection: false)
+        )
+        controller.accept(snapshot: snapshot(revision: 1, labels: ["A-1", "A-2"]))
+        async let first: Void = presentation.removeCartLine("A-1")
+        while !presentation.actionInFlight { await Task.yield() }
+        try await presentation.removeCartLine("A-2")
+        do {
+            try await first
+            XCTFail("the page refused it")
+        } catch let error as SeatLayerError {
+            XCTAssertEqual(error.code, "conflict")
+        }
+        XCTAssertEqual(presentation.confirmedCartLines.map(\.label), ["A-1"])
+
+        async let last: Void = presentation.removeCartLine("A-1")
+        while !presentation.actionInFlight { await Task.yield() }
+        async let late: Void = presentation.removeCartLines(["A-1"])
+        try await Task.sleep(nanoseconds: 20_000_000)
+        var other = try XCTUnwrap(snapshot(revision: 1, labels: ["A-1"]).objectValue)
+        other["sessionId"] = "session-other"
+        controller.beginLoading()
+        controller.accept(snapshot: .object(other))
+        _ = try? await last
+        try await late
+        let calls = await transport.recordedCalls()
+        XCTAssertEqual(calls.compactMap { $0.payload?["label"]?.stringValue }, ["A-1", "A-2", "A-1"])
+        XCTAssertFalse(presentation.actionInFlight)
+    }
+
     /// A card whose ticket stays says why.
     func testARemovalThatIsRefusedOnTheCardIsSaid() async throws {
         let controller = readyController(
@@ -1276,8 +1360,8 @@ private actor PresentationTransportSpy: SeatLayerPickerCommandTransport {
 
     func command(_ name: String, payload: JSONValue?) async throws -> JSONValue {
         calls.append(.init(name: name, payload: payload))
-        if let failure = failOnce.removeValue(forKey: name) { throw failure }
         if delayNanoseconds > 0 { try await Task.sleep(nanoseconds: delayNanoseconds) }
+        if let failure = failOnce.removeValue(forKey: name) { throw failure }
         if let sequence = responseSequences[name] {
             let offset = responseOffsets[name, default: 0]
             if offset < sequence.count {

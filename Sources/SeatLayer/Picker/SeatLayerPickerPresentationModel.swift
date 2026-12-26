@@ -151,6 +151,10 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// Where the add choreography has got to, or nil when nothing is landing.
     @Published public private(set) var cartLanding: SeatLayerPickerCartLanding?
     private var longestLanding: Task<Void, Never>?
+    /// Whether tickets are on their way out of the cart.
+    private var removalRuns = false
+    /// The removals that wait for that, in the order they were asked for.
+    private var waitingRemovals: [CheckedContinuation<Void, Never>] = []
     /// Whether the buyer came back from a checkout handoff and may keep
     /// choosing seats against the hold they already have.
     @Published public private(set) var resumedAfterCheckout = false
@@ -570,18 +574,16 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
 
     /// Remove confirmed cart inventory through the serialized controller and
     /// publish only after the runtime accepts the mutation.
+    ///
+    /// Tickets that are asked for while others are on their way out wait for
+    /// those, and go after them.
     public func removeCartLines(_ labels: [String]) async throws {
         var seen: Set<String> = []
         let labels = labels.filter { !$0.isEmpty && seen.insert($0).inserted }
         guard !labels.isEmpty else { return }
-        let lines = labels.compactMap { label in
-            confirmedCartLines.first { $0.label == label }
-        }
-        try requireCartMutation(of: lines)
         let sessionId = try currentSessionId()
-        guard lines.count == labels.count else { throw cartLineUnavailable() }
-        actionInFlight = true
-        defer { actionInFlight = false }
+        guard let lines = try await linesToRemove(labels, sessionId: sessionId) else { return }
+        defer { endRemoval() }
         // One label takes a whole suite off, and seats that are sold together.
         var gone: Set<String> = []
         var asked: [(line: SeatLayerPickerCartLine, leaving: [String])] = []
@@ -616,12 +618,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// seats that a holder sells together gives back all of those.
     public func removeCartLine(_ label: String) async throws {
         guard !label.isEmpty else { return }
-        let found = confirmedCartLines.first { $0.label == label }
-        try requireCartMutation(of: [found].compactMap { $0 })
         let sessionId = try currentSessionId()
-        guard let line = found else { throw cartLineUnavailable() }
-        actionInFlight = true
-        defer { actionInFlight = false }
+        guard let line = try await linesToRemove([label], sessionId: sessionId)?.first else { return }
+        defer { endRemoval() }
         let leaving = labelsLeaving(with: label)
         _ = try await controller.removeCartLine(label: label)
         leaving.forEach { seatRemovalSubject.send($0) }
@@ -638,6 +637,45 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             controller.record((error as? SeatLayerError) ?? .transport(error.localizedDescription))
             return false
         }
+    }
+
+    /// Starts a removal, once those before it are done: the lines of `labels`
+    /// that are still there, or nil where nothing is left to do. A removal that
+    /// started ends with `endRemoval()`.
+    private func linesToRemove(
+        _ labels: [String],
+        sessionId: String
+    ) async throws -> [SeatLayerPickerCartLine]? {
+        func lines() -> [SeatLayerPickerCartLine] {
+            labels.compactMap { label in confirmedCartLines.first { $0.label == label } }
+        }
+        let asked = lines()
+        try requireCartMutation(of: asked, afterRemovals: true)
+        guard asked.count == labels.count else { throw cartLineUnavailable() }
+        guard removalRuns else {
+            removalRuns = true
+            actionInFlight = true
+            return asked
+        }
+        await withCheckedContinuation { waitingRemovals.append($0) }
+        // The one before may have taken these along, and the picker may have
+        // opened another event meanwhile.
+        let left = runtimeSessionId == sessionId ? lines() : []
+        do {
+            if !left.isEmpty { try requireCartMutation(of: left, afterRemovals: true) }
+        } catch {
+            endRemoval()
+            throw error
+        }
+        if left.isEmpty { endRemoval() }
+        return left.isEmpty ? nil : left
+    }
+
+    /// Hands over to the removal that waits next. Nothing else gets in between.
+    private func endRemoval() {
+        guard waitingRemovals.isEmpty else { return waitingRemovals.removeFirst().resume() }
+        removalRuns = false
+        actionInFlight = false
     }
 
     /// `label`, and those of the seats that are sold only with that one.
@@ -1245,11 +1283,16 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         }
     }
 
-    /// - Parameter lines: what is to change. A ticket chosen since the hold was
-    ///   made is not on it, and stays the buyer's to change also where the app
-    ///   owns that hold.
-    private func requireCartMutation(of lines: [SeatLayerPickerCartLine]) throws {
-        if actionInFlight {
+    /// - Parameters:
+    ///   - lines: what is to change. A ticket chosen since the hold was made is
+    ///     not on it, and stays the buyer's to change also where the app owns
+    ///     that hold.
+    ///   - afterRemovals: whether it may wait for tickets that are on their way out.
+    private func requireCartMutation(
+        of lines: [SeatLayerPickerCartLine],
+        afterRemovals: Bool = false
+    ) throws {
+        if actionInFlight, !(afterRemovals && removalRuns) {
             throw SeatLayerError.bridge(.init(code: "busy", message: "a picker action is already in progress"))
         }
         guard controller.isReady else {
