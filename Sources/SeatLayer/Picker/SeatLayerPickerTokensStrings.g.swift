@@ -75,6 +75,40 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     case fewerSeats
     /// {price} each
     case priceEach
+    /// How many tickets?
+    case howManyTickets
+    /// Add {count} ticket · {price}
+    case addTicketsForOne
+    /// Add {count} tickets · {price}
+    case addTicketsForOther
+    /// Book the whole area
+    case bookWholeArea
+    /// Book
+    case bookWord
+    /// {price} per guest
+    case perGuestPrice
+    /// Add table
+    case addTable
+    /// Add table for {count}
+    case addTableFor
+    /// {min} to {max} at this table
+    case atThisTable
+    /// The whole table
+    case wholeTable
+    /// {guests}. Nobody else sits here.
+    case wholeTableNote
+    /// Keep {guests}
+    case keepGuests
+    /// Change to {guests}
+    case changeGuests
+    /// Remove table
+    case removeTable
+    /// Change
+    case changeWord
+    /// {count} guest
+    case guestCountOne
+    /// {count} guests
+    case guestCountOther
     /// Add {count} seat
     case addSeatsOne
     /// Add {count} seats
@@ -613,6 +647,10 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     /// The key this string carries in the translated dictionaries.
     public var localeKey: String {
         switch self {
+        case .addTicketsForOne: return "addTicketsFor.one"
+        case .addTicketsForOther: return "addTicketsFor.other"
+        case .guestCountOne: return "guestCount.one"
+        case .guestCountOther: return "guestCount.other"
         case .addSeatsOne: return "addSeats.one"
         case .addSeatsOther: return "addSeats.other"
         case .removeSeatsOne: return "removeSeats.one"
@@ -681,6 +719,16 @@ public struct SeatLayerPickerPluralKey: Sendable, Equatable {
 
 /// Every string that has singular and plural wordings.
 public enum SeatLayerPickerPluralKeys {
+    /// `addTicketsFor`
+    public static let addTicketsFor = SeatLayerPickerPluralKey(
+        one: .addTicketsForOne,
+        other: .addTicketsForOther
+    )
+    /// `guestCount`
+    public static let guestCount = SeatLayerPickerPluralKey(
+        one: .guestCountOne,
+        other: .guestCountOther
+    )
     /// `addSeats`
     public static let addSeats = SeatLayerPickerPluralKey(
         one: .addSeatsOne,
@@ -828,6 +876,23 @@ public enum SeatLayerPickerStringTokens {
         .moreSeats: "More seats",
         .fewerSeats: "Fewer seats",
         .priceEach: "{price} each",
+        .howManyTickets: "How many tickets?",
+        .addTicketsForOne: "Add {count} ticket · {price}",
+        .addTicketsForOther: "Add {count} tickets · {price}",
+        .bookWholeArea: "Book the whole area",
+        .bookWord: "Book",
+        .perGuestPrice: "{price} per guest",
+        .addTable: "Add table",
+        .addTableFor: "Add table for {count}",
+        .atThisTable: "{min} to {max} at this table",
+        .wholeTable: "The whole table",
+        .wholeTableNote: "{guests}. Nobody else sits here.",
+        .keepGuests: "Keep {guests}",
+        .changeGuests: "Change to {guests}",
+        .removeTable: "Remove table",
+        .changeWord: "Change",
+        .guestCountOne: "{count} guest",
+        .guestCountOther: "{count} guests",
         .addSeatsOne: "Add {count} seat",
         .addSeatsOther: "Add {count} seats",
         .removeSeatsOne: "Remove {count} seat",

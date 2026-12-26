@@ -125,6 +125,37 @@ final class SeatCardGoldenTests: XCTestCase {
         try assertGolden(name: "suite-request-card", colorScheme: .dark, view, settle: 0.4)
     }
 
+    /// The card of a standing area, a sheet on the foot of the screen: what it
+    /// is and costs, its ticket types, and how many.
+    func testCardOfAStandingAreaGolden() throws {
+        let stage = SeatCardStage(asks: false)
+        stage.controller.accept(generalAdmissionCandidate: GAArea(
+            id: "floor",
+            label: "floor-1",
+            available: 600,
+            categoryKey: "standard",
+            currency: "EUR",
+            tiers: [
+                CategoryTier(id: "adult", name: "Adult", price: 50),
+                CategoryTier(id: "student", name: "Student", price: 35),
+            ],
+            wheelchairPlaces: 8,
+            wheelchairAvailable: 6,
+            displayLabel: "Dance Floor",
+            displayType: "Standing",
+            entrance: "Gate B"
+        ))
+        let prompt = try XCTUnwrap(stage.presentation.activePrompt)
+        let view = SeatLayerPickerPlacesLayer(
+            prompt: prompt, topInset: 0, bottomInset: 0, screenFoot: 0
+        )
+        .environmentObject(stage.controller)
+        .environmentObject(stage.presentation)
+        .transaction { $0.disablesAnimations = true }
+        try assertGolden(name: "standing-card", colorScheme: .light, view, settle: 0.4)
+        try assertGolden(name: "standing-card", colorScheme: .dark, view, settle: 0.4)
+    }
+
     /// The card's buttons as they are drawn: side by side while the words of
     /// both can be read there, and one under the other where they can not.
     func testTheButtonsStackOnlyWhereTheyDoNotFit() throws {

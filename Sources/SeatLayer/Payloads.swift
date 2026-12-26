@@ -631,6 +631,12 @@ public struct GAArea: Codable, Sendable, Equatable {
     /// The area's wheelchair places, and how many of them are free.
     public var wheelchairPlaces: Int?
     public var wheelchairAvailable: Int?
+    /// The name buyers read, where it is not `label`: "Dance Floor".
+    public var displayLabel: String?
+    /// What the area is, in the organizer's words: "Standing".
+    public var displayType: String?
+    /// The way in: "Gate B".
+    public var entrance: String?
 }
 
 /// One floor of a multi-floor venue.

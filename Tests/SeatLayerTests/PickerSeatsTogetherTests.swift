@@ -95,10 +95,11 @@ final class PickerSeatsTogetherTests: XCTestCase {
         await picker.ask(for: 3)
         let asked = await picker.row.asked
         XCTAssertEqual(asked, [1, 2])
-        let count = try XCTUnwrap(picker.together)
-        XCTAssertFalse(count.canTakeMore)
-        XCTAssertTrue(count.canTakeFewer)
-        XCTAssertFalse(SeatLayerPickerTogetherCount(count: 1, most: 2).canTakeFewer)
+        let strings = SeatLayerPickerStrings()
+        let row = try XCTUnwrap(picker.together).row(strings: strings)
+        XCTAssertFalse(row.canTakeMore)
+        XCTAssertTrue(row.canTakeFewer)
+        XCTAssertFalse(SeatLayerPickerTogetherCount(count: 1, most: 2).row(strings: strings).canTakeFewer)
     }
 
     /// Presses that come quicker than the card is drawn again: each is a step

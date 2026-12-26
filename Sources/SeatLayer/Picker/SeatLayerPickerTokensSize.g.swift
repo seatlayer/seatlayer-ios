@@ -208,6 +208,8 @@ public enum SeatLayerPickerSizeTokens {
     public static let confirmLookPadX: Double = 14
     /// `8`
     public static let confirmViewInset: Double = 8
+    /// `56`
+    public static let confirmTableLight: Double = 56
     /// `44`
     public static let confirmCloseSize: Double = 44
     /// `18`
@@ -594,6 +596,7 @@ public enum SeatLayerPickerSizeTokens {
         "confirmLookGap": confirmLookGap,
         "confirmLookPadX": confirmLookPadX,
         "confirmViewInset": confirmViewInset,
+        "confirmTableLight": confirmTableLight,
         "confirmCloseSize": confirmCloseSize,
         "confirmCloseIconSize": confirmCloseIconSize,
         "confirmSightFont": confirmSightFont,

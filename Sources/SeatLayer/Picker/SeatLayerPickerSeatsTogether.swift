@@ -86,6 +86,14 @@ struct SeatLayerPickerTogetherCount: Equatable {
     /// How many there can be.
     let most: Int
 
-    var canTakeFewer: Bool { count > 1 }
-    var canTakeMore: Bool { count < most }
+    /// "Seats together", as the card's row that counts.
+    func row(strings: SeatLayerPickerStrings) -> SeatLayerPickerCountRow {
+        SeatLayerPickerCountRow(
+            title: strings.text(.seatsTogether),
+            count: count,
+            most: most,
+            fewer: strings.text(.fewerSeats),
+            more: strings.text(.moreSeats)
+        )
+    }
 }

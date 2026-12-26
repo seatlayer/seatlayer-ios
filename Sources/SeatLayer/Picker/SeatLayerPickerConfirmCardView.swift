@@ -338,10 +338,10 @@ struct SeatLayerPickerConfirmationCard: View {
             .accessibilityIdentifier("seatlayer-confirmation-own-words")
         }
         if let count = subject.together {
-            SeatLayerPickerSeatsTogetherRow(
-                count: count,
+            SeatLayerPickerCardCountRow(
+                row: count.row(strings: style.strings),
+                identifier: "seatlayer-confirmation",
                 palette: palette,
-                strings: style.strings,
                 onStep: busy ? nil : { presentation.stepSeatsTogether(seat, by: $0) }
             )
         }

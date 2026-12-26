@@ -108,6 +108,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// How many seats the buyer has asked for on the open card, until the page
     /// has said which they are.
     @Published var askedSeats: Int?
+    /// Whether the answer to the prompt that is up is on its way. The prompt
+    /// stays until it has come.
+    @Published var answeringPrompt = false
     /// The last of those requests.
     var askingForSeats: Task<Void, Never>?
     /// Buyer-authored tier choice for the current pending seat. It deliberately
@@ -314,8 +317,12 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         seatLayerPickerAskedSuite(controller, options: options)
     }
 
+    /// Whether a prompt may be up: there is something to choose, or its answer
+    /// is on its way.
+    var mayAskPrompt: Bool { canMutateInventory || answeringPrompt }
+
     public var activePrompt: SeatLayerPickerPrompt? {
-        guard canMutateInventory else { return nil }
+        guard mayAskPrompt else { return nil }
         if let area = controller.generalAdmissionCandidate {
             return .generalAdmission(area)
         }
@@ -861,14 +868,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         let step = nextBackStep
         switch step {
         case .prompt:
-            switch activePrompt {
-            case .generalAdmission:
-                controller.dismissGeneralAdmissionCandidate()
-            case .table:
-                _ = await cancelTable()
-            case nil:
-                break
-            }
+            await leavePrompt()
         case .cart:
             sheetDetent = .peek
         case .confirmation:

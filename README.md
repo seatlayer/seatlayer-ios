@@ -515,7 +515,7 @@ is composed from the same public surface.
 | `bestAvailable` | `SeatLayerBestSeatsForm` | Quantity/category/zone request |
 | `seatConfirmation` | `SeatLayerPickerSeatConfirmation` | Seat/tier decision on a tablet |
 | `confirmCard` | `SeatLayerConfirmCard` | Seat/tier decision on a phone |
-| `generalAdmissionPrompt` | `SeatLayerPickerGeneralAdmissionPrompt` | GA quantity decision |
+| `generalAdmissionPrompt` | `SeatLayerPickerGeneralAdmissionPrompt` | The card of a standing area: ticket type and number |
 | `tablePrompt` | `SeatLayerPickerTablePrompt` | Variable-table quantity decision |
 | `suiteRequest` | `SeatLayerSuiteRequestCard` | A suite sold on request, and the form that asks for it |
 | `cartList` | `SeatLayerPickerCartList` | Confirmed lines, a whole suite as one, and removal |

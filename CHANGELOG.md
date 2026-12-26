@@ -27,6 +27,10 @@
   Where your app has the hold, only the seats on it have the lock, and the new ones can
   be swiped out of the cart again. It needs a map page that names `cart-line-held-v1`. In
   your own cart: `held` on a cart line.
+- **Standing tickets have the seat card.** It says what the place is and costs, and how
+  many tickets are left, and the button carries the number and the total: "Add 2 tickets ·
+  €50". An area that is sold to one party asks for its guests. The words come from the
+  page: `displayLabel`, `displayType` and `entrance` of `GAArea`.
 - **Standing tickets that are the same are one line in the cart:** "Dance Floor · 2
   tickets · Standard €50", with one × that takes them off together. With a map page that
   names `cart-lines-remove-v1` they leave with one command. The list after the booking
