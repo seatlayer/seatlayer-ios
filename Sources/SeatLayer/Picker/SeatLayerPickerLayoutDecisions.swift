@@ -213,6 +213,9 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
     let inventoryStatus: SeatLayerPickerInventoryStatus
     let statusOverlayVisible: Bool
     let interactionBlocked: Bool
+    /// Whether the controls over the 3D scene take no press. They take them
+    /// beside a seat's card: the way back from its view is one press.
+    let sceneBlocked: Bool
     /// Whether a host opted into the section dock AND it is drawn right now.
     let dockMounted: Bool
     /// What the map's anchor regions measure against.
@@ -435,6 +438,7 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
             statusOverlayVisible = status != .availableOrUnknown
         }
         interactionBlocked = decisionVisible || statusOverlayVisible
+        sceneBlocked = context.hasActivePrompt || statusOverlayVisible
 
         // Only a mounted dock lifts the bottom anchors, and it lifts them by
         // its own height plus the same safe inset it absorbed. With no dock —

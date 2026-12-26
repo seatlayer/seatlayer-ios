@@ -57,6 +57,15 @@ func seatLayerPickerWordButtonWidth(whole: Double, room: Double, others: Double)
     return width < whole ? width : nil
 }
 
+/// How many lines its words take in `room`, on one line `text` wide: a second
+/// one where they would have to be drawn too small.
+func seatLayerPickerWordButtonLines(text: Double, room: Double) -> Int {
+    text * seatLayerPickerWordButtonLeastScale > room ? 2 : 1
+}
+
+/// The smallest the words of such a button are drawn.
+let seatLayerPickerWordButtonLeastScale: Double = 0.7
+
 /// Under this width a shrunk word is too small to read, and the row scrolls.
 let seatLayerPickerWordButtonLeastWidth: Double = 112
 

@@ -92,10 +92,10 @@ public enum SeatLayerPickerSelectionFlight {
                 )
             }
         }
-        let lift = min(112, max(44, safeHeight * 0.12))
+        // Straight there, so that the spring goes past the cart on the same line.
         let control = SeatLayerPickerSelectionFlightPoint(
             x: (start.x + end.x) / 2,
-            y: max(12, min(start.y, end.y) - lift)
+            y: (start.y + end.y) / 2
         )
         return .init(
             start: start,
@@ -112,7 +112,14 @@ public enum SeatLayerPickerSelectionFlight {
         at progress: Double,
         in plan: SeatLayerPickerSelectionFlightPlan
     ) -> SeatLayerPickerSelectionFlightPoint {
-        let t = min(1, max(0, progress))
+        place(at: min(1, max(0, progress)), in: plan)
+    }
+
+    /// The same, also past the end, where the spring takes the chip on its way.
+    static func place(
+        at t: Double,
+        in plan: SeatLayerPickerSelectionFlightPlan
+    ) -> SeatLayerPickerSelectionFlightPoint {
         let inverse = 1 - t
         return .init(
             x: inverse * inverse * plan.start.x
@@ -124,10 +131,37 @@ public enum SeatLayerPickerSelectionFlight {
         )
     }
 
-    /// How big the chip is at `progress`, and how much of it is there.
+    /// How much of the way the chip has made at `time`, both from 0 to 1: the
+    /// value of `motion.curve.spring`. It is at the cart after two fifths of
+    /// the time, goes a tenth past it and comes back.
+    static func way(at time: Double) -> Double {
+        let t = min(1, max(0, time))
+        func bezier(_ first: Double, _ second: Double, _ part: Double) -> Double {
+            let rest = 1 - part
+            return 3 * rest * rest * part * first + 3 * rest * part * part * second + part * part * part
+        }
+        var low = 0.0
+        var high = 1.0
+        for _ in 0 ..< 24 {
+            let middle = (low + high) / 2
+            if bezier(SeatLayerPickerCurveTokens.spring.x1, SeatLayerPickerCurveTokens.spring.x2, middle) < t {
+                low = middle
+            } else {
+                high = middle
+            }
+        }
+        return bezier(
+            SeatLayerPickerCurveTokens.spring.y1,
+            SeatLayerPickerCurveTokens.spring.y2,
+            (low + high) / 2
+        )
+    }
+
+    /// How big the chip is at `progress` of its time, and how much of it is
+    /// there.
     ///
-    /// It appears at just over half size, reaches full size a fifth of the way
-    /// along, and shrinks as it lands.
+    /// It appears at just over half size, reaches full size after a fifth, and
+    /// shrinks until the count takes over.
     public static func scaleAndOpacity(
         at progress: Double
     ) -> (scale: Double, opacity: Double) {
@@ -220,7 +254,8 @@ struct SeatLayerPickerSelectionFlightOverlay: View {
     /// with it, and must not move the path.
     @State private var origin: CGPoint?
     @State private var target: CGPoint?
-    @State private var progress = 0.0
+    /// How much of the flight's time is over.
+    @State private var time = 0.0
     @State private var visible = true
 
     init(
@@ -262,7 +297,7 @@ struct SeatLayerPickerSelectionFlightOverlay: View {
                         .padding(.horizontal, 7)
                         .frame(minWidth: 24, minHeight: 24)
                         .background(Capsule().fill(color))
-                        .modifier(SeatLayerPickerFlightStep(progress: progress, plan: plan))
+                        .modifier(SeatLayerPickerFlightStep(time: time, plan: plan))
                 }
             }
         }
@@ -276,17 +311,13 @@ struct SeatLayerPickerSelectionFlightOverlay: View {
     @MainActor
     private func fly(_ plan: SeatLayerPickerSelectionFlightPlan) async {
         if !plan.skipped {
-            progress = 0
+            time = 0
             visible = true
             await Task.yield()
-            withAnimation(.timingCurve(
-                SeatLayerPickerCurveTokens.spring.x1,
-                SeatLayerPickerCurveTokens.spring.y1,
-                SeatLayerPickerCurveTokens.spring.x2,
-                SeatLayerPickerCurveTokens.spring.y2,
-                duration: Double(plan.durationMilliseconds) / 1000
-            )) {
-                progress = 1
+            // The spring is worked out in every step: as the animation's own
+            // curve it stopped at the cart, and the ticket stood there faint.
+            withAnimation(.linear(duration: Double(plan.durationMilliseconds) / 1000)) {
+                time = 1
             }
             try? await Task.sleep(nanoseconds: UInt64(plan.durationMilliseconds) * 1_000_000)
             guard !Task.isCancelled else { return }
@@ -314,17 +345,20 @@ func seatLayerPickerFlyingInk(_ fill: Color) -> Color {
 /// is there. Worked out for every frame, so it is seen whole on the way and not
 /// only between its two ends.
 private struct SeatLayerPickerFlightStep: ViewModifier, Animatable {
-    var progress: Double
+    var time: Double
     let plan: SeatLayerPickerSelectionFlightPlan
 
     var animatableData: Double {
-        get { progress }
-        set { progress = newValue }
+        get { time }
+        set { time = newValue }
     }
 
     func body(content: Content) -> some View {
-        let point = SeatLayerPickerSelectionFlight.point(at: progress, in: plan)
-        let figure = SeatLayerPickerSelectionFlight.scaleAndOpacity(at: progress)
+        let point = SeatLayerPickerSelectionFlight.place(
+            at: SeatLayerPickerSelectionFlight.way(at: time),
+            in: plan
+        )
+        let figure = SeatLayerPickerSelectionFlight.scaleAndOpacity(at: time)
         content
             .scaleEffect(figure.scale)
             .opacity(figure.opacity)

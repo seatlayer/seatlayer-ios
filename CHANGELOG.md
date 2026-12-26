@@ -7,11 +7,21 @@
 - **A message on a phone's map stands over the level button.** It covered the
   button's words.
 - **The cart's number answers the ticket as it lands.** It grew half a second later.
+- **The growing number stays clear of the button.** A long amount grew into it.
+- **The ticket springs into the cart.** It stood still there, faint, for a third of a
+  second before the number answered. It flies straight now, goes a little past the cart
+  and comes back, as in the other SDKs.
 - **In 3D the pressed seat stays in view over its card,** with a map page that names
   `seat-over-card-3d-v1`. A seat low in the view was covered by its own card. For a
   card of your own there is `seatOverCard3D(_:covered:)` with `supportsSeatOverCard3D`.
 - **A long connection message in 3D stands under "Back to venue".** It covered the
   button's words.
+- **"Back to venue" is one press while a seat card is open.** The first press closed the
+  card and gave the seat back. Now it goes back, and the card stays.
+- **A long name on a button in 3D takes a second line.** "360°-Ansicht des
+  Veranstaltungsorts" was cut.
+- **An offer stands beside the name of its ticket type,** as in the other SDKs. It took
+  a line of its own, also where there was room.
 
 ## 0.9.0
 

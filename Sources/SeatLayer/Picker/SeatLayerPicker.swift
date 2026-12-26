@@ -503,8 +503,8 @@ private struct SeatLayerPickerReadyLayout: View {
                     )
                 }
                 .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
-                .allowsHitTesting(!chromeBlocked)
-                .accessibilityHidden(chromeBlocked)
+                .allowsHitTesting(!sceneBlocked)
+                .accessibilityHidden(sceneBlocked)
                 // A seat card sends away the controls at the foot of the
                 // scene, which know that themselves.
                 .opacity(presentation.activePrompt == nil ? 1 : 0)
@@ -1016,6 +1016,8 @@ private struct SeatLayerPickerReadyLayout: View {
     /// The chrome on the map takes no press while any card is up. The map takes
     /// them still beside a suite's card, which covers nothing.
     private var chromeBlocked: Bool { interactionBlocked || suiteIsAsked }
+
+    private var sceneBlocked: Bool { decision.sceneBlocked || suiteIsAsked }
 
     private var immersiveInspectionVisible: Bool { decision.immersiveInspectionVisible }
 

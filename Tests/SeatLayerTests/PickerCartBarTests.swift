@@ -64,6 +64,14 @@ final class PickerCartBarTests: XCTestCase {
         XCTAssertEqual(seatLayerPickerCartBarTotal(count: 80, total: 400, room: 120).scale, 0.5)
     }
 
+    func testTheWordsNeverGrowPastTheirRoom() {
+        // Plenty of room, a little, none, and the total on its own line.
+        XCTAssertEqual(seatLayerPickerCartBarTotal(count: 60, total: 40, room: .infinity).swell, 1.3)
+        XCTAssertEqual(seatLayerPickerCartBarTotal(count: 60, total: 43, room: 121).swell, 1.1, accuracy: 0.001)
+        XCTAssertEqual(seatLayerPickerCartBarTotal(count: 60, total: 53, room: 120).swell, 1)
+        XCTAssertEqual(seatLayerPickerCartBarTotal(count: 80, total: 60, room: 120).swell, 1)
+    }
+
     private func widths(_ words: [Double], gap: Double = 4) -> SeatLayerPickerCartBarWidths {
         .init(whole: words.reduce(0, +) + gap * Double(max(0, words.count - 1)), parts: words)
     }
