@@ -129,9 +129,11 @@ final class PickerSeatLiftEdgeTests: XCTestCase {
     }
 
     func testAMapPutBackByItsOwnRefitAfterItArrived() async {
-        mapOf(from: 500, edge: 0)
+        // The last ask waits long enough to come after the refit on a slow runner too.
+        mapOf(from: 500, edge: 0, settle: [0.02, 0.3])
         await show()
-        await wait(0.03)
+        await waitUntil { self.map.asked.count > 1 }
+        XCTAssertLessThan(map.at, 400)
         map.at = 500
         await rest()
         XCTAssertLessThan(map.at, 400)
