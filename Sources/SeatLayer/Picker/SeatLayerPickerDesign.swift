@@ -6,19 +6,19 @@ import SwiftUI
 /// Hash of the canonical cross-platform picker token input used to generate
 /// this file. Flutter and React Native publish the same hash.
 public let seatLayerPickerTokenSourceSHA256 =
-    "9398e24dae7f0b5b1f0f87d60731480e6f74ff88f364647f9d2dc4f3cae68b73"
+    "cb69d0edc6e3c24fd13f3f2ec2412eee024329119f946f74bdc246214d76e51a"
 
 /// Hash of the canonical locale input used by the native picker strings.
 public let seatLayerPickerLocaleSourceSHA256 =
-    "3ccfb595ba12b67befb01bac38379f42155f6358472559bf33134c20c18ce243"
+    "79ee07b0a15dacf0a6cc9b1728ea3418ce87b17750c5ecf4027c6e4ea734e83e"
 
 /// Hash of the platform-neutral picker component catalogue.
 public let seatLayerPickerComponentSourceSHA256 =
-    "3abdd9b41fe4a77ac9158ff371572349ebce4de910133c7b69c527d975c3a37e"
+    "4193ab29bdaaf3b91051598626a4209101d73291cd1dc8622f580d2e5bf2ea09"
 
 /// Hash of the platform-neutral picker specification.
 public let seatLayerPickerSpecSourceSHA256 =
-    "0d8b9fabdfc32a141a7f79abb4d076176992d9e84ce7468e5bcef457832b2dbe"
+    "5fde7c9c0cd0058ce5b11764af4accb76eae6a9f4b2364195ee7d2c0fd5778e9"
 
 // Every number the native chrome draws now enters Swift through
 // `SeatLayerPickerTokens*.g.swift`, generated from `Design/tokens.json`. This

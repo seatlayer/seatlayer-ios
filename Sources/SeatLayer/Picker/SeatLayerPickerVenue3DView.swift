@@ -124,8 +124,10 @@ public struct SeatLayerVenue3D: View {
         targeted: Bool
     ) -> some View {
         HStack(spacing: SeatLayerPickerSizeTokens.mapAnchorGap) {
-            if targeted {
-                backPill()
+            if targeted || snapshot.map.view3DReturnsTo != nil {
+                backPill(style.strings.text(
+                    snapshot.map.view3DReturnsTo == nil ? .backToVenue : .back
+                ))
             } else if showsMapBackControl {
                 chip(
                     symbol: "map",
@@ -157,7 +159,7 @@ public struct SeatLayerVenue3D: View {
     }
 
     /// Top-left, only while sitting in an exact seat.
-    private func backPill() -> some View {
+    private func backPill(_ label: String) -> some View {
         Button { execute(.back) } label: {
             HStack(spacing: 6) {
                 Image(systemName: "chevron.backward")
@@ -165,7 +167,7 @@ public struct SeatLayerVenue3D: View {
                         size: SeatLayerPickerSizeTokens.immersiveBackIconSize,
                         weight: .bold
                     )
-                Text(style.strings.text(.backToVenue))
+                Text(label)
                     .seatLayerPickerFont(
                         size: SeatLayerPickerSizeTokens.immersiveBackFontSize,
                         weight: .heavy
@@ -181,7 +183,7 @@ public struct SeatLayerVenue3D: View {
         }
         .buttonStyle(.plain)
         .disabled(busy)
-        .accessibilityLabel(style.strings.text(.backToVenue))
+        .accessibilityLabel(label)
         .accessibilityIdentifier("seatlayer-venue-3d-back")
     }
 

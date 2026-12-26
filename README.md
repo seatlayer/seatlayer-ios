@@ -494,7 +494,7 @@ is composed from the same public surface.
 | `dockBar` | `SeatLayerPickerDockBar` | Focused section and cart entry, with `SeatLayerPickerChromeOptions(dock: true)` |
 | `accessibilityFilters` | `SeatLayerPickerAccessibilityFilters` | Runtime-authored access needs |
 | `map` | `SeatLayerPickerMap` | The single renderer-owned venue surface |
-| `mapControls` | `SeatLayerPickerMapControls` | Fit, overview, zoom, access, Map/3D |
+| `mapControls` | `SeatLayerPickerMapControls` | Fit, overview, zoom, access, Map/3D/List |
 | `bestAvailable` | `SeatLayerBestSeatsForm` | Quantity/category/zone request |
 | `seatConfirmation` | `SeatLayerPickerSeatConfirmation` | Seat/tier decision on a tablet |
 | `confirmCard` | `SeatLayerConfirmCard` | Seat/tier decision on a phone |

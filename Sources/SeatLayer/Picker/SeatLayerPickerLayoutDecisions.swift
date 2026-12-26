@@ -280,14 +280,14 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
             && !(snapshot?.categories.filter { !$0.notForSale }.isEmpty ?? true)
 
         var buyerViewControl = false
-        if chrome.mapControls,
-           chrome.map3D,
-           options.enable3D,
-           !visibility.panorama,
-           let snapshot {
-            buyerViewControl = ["map", "venue3d"].contains(snapshot.map.buyerView)
-                && snapshot.capabilities.contains("venue3d")
-                && context.supportsVenue3D
+        if chrome.mapControls, !visibility.panorama {
+            buyerViewControl = SeatLayerPickerBuyerViews(
+                snapshot: snapshot,
+                options: options,
+                supportsVenue3D: context.supportsVenue3D,
+                supportsSeatList: context.bundle?.supports(capability: "seat-list-v1") == true
+                    && context.bundle?.supports(command: "picker.setBuyerView") == true
+            ).any
         }
         showsBuyerViewControl = buyerViewControl
 

@@ -273,6 +273,10 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     case interactive3dVenueView
     /// Venue view
     case venueView
+    /// List
+    case listView
+    /// Choose seats from a list
+    case chooseFromList
     /// Ticket removed
     case seatRemoved
     /// Loading seat map…
@@ -533,6 +537,8 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     case confirmedAndOnWay
     /// Back to map
     case backToMap
+    /// Back
+    case back
     /// The seat map didn’t load
     case mapDidNotLoad
     /// Check your connection and try again.
@@ -921,6 +927,8 @@ public enum SeatLayerPickerStringTokens {
         .flat2dMap: "Flat 2D map",
         .interactive3dVenueView: "Interactive 3D venue view",
         .venueView: "Venue view",
+        .listView: "List",
+        .chooseFromList: "Choose seats from a list",
         .seatRemoved: "Ticket removed",
         .loading: "Loading seat map…",
         .errorMessage: "The seat map didn’t load",
@@ -1051,6 +1059,7 @@ public enum SeatLayerPickerStringTokens {
         .allSetTitle: "You’re all set",
         .confirmedAndOnWay: "confirmed. A confirmation is on its way.",
         .backToMap: "Back to map",
+        .back: "Back",
         .mapDidNotLoad: "The seat map didn’t load",
         .checkConnection: "Check your connection and try again.",
         .offline: "You’re offline",

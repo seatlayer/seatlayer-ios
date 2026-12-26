@@ -35,10 +35,12 @@ extension SeatLayerPickerController {
         mapButtonsUp = enabled
     }
 
-    /// Whether VoiceOver finds buttons in the map now. 3D and the view from a
-    /// seat have none.
+    /// Whether VoiceOver finds buttons in the map now. The list of seats always
+    /// has them; 3D and the view from a seat have none.
     var mapIsReadable: Bool {
-        mapButtonsUp && snapshot?.map.isVenue3D != true && seatView?.hasContent != true
+        (mapButtonsUp || snapshot?.map.isList == true)
+            && snapshot?.map.isVenue3D != true
+            && seatView?.hasContent != true
     }
 
     /// Whether the map is one named element. A canvas has nothing to go into.

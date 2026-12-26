@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+**Added**
+
+- **Choose from a list.** With a map page that names `seat-list-v1` the Map | 3D control
+  has a third part, List: the sections, the rows of the one that is open, and a button for
+  every free seat. It is for a buyer who knows the row already, and for one who gets on
+  better with a list than with a map. The seat card, the filters and the cart are the ones
+  of the map, and VoiceOver goes into the list. In your own layout:
+  `setBuyerView("list")`, `supportsSeatList` and `snapshot.map.isList`.
+
 **Fixed**
 
 - **The close button closes the picker.** It took one step back instead, out of the
