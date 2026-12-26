@@ -3,9 +3,11 @@ import Foundation
 /// The cards of the cart: the seats of one row together, where the first of
 /// them stood, and every other ticket on its own.
 ///
-/// The seats of a row stand in the order of their numbers.
+/// The seats of a row stand in the order of their numbers. Those that the host
+/// holds and those that it does not stand on two cards.
 func seatLayerPickerCartCards<Ticket>(
     _ tickets: [Ticket],
+    held: (Ticket) -> Bool = { _ in false },
     words: (Ticket) -> SeatLayerPickerCartCardText
 ) -> [[Ticket]] {
     var cards: [[(ticket: Ticket, number: String)]] = []
@@ -16,7 +18,7 @@ func seatLayerPickerCartCards<Ticket>(
             cards.append([(ticket, "")])
             continue
         }
-        let key = [text.name, row.text]
+        let key = [text.name, row.text, held(ticket) ? "held" : ""]
         if let index = rows[key] {
             cards[index].append((ticket, number))
         } else {
@@ -104,4 +106,26 @@ func seatLayerPickerCartChipLines(
     }
     if start < widths.count { lines.append(start..<widths.count) }
     return lines
+}
+
+/// Where a chip stands: its line, counted from 0, and how far from the line's
+/// start.
+struct SeatLayerPickerCartChipPlace: Equatable {
+    let line: Int
+    let start: Double
+}
+
+/// The places of chips of `widths` that stand in `lines`, `gap` apart.
+func seatLayerPickerCartChipPlaces(
+    _ widths: [Double],
+    gap: Double,
+    lines: [Range<Int>]
+) -> [SeatLayerPickerCartChipPlace] {
+    lines.enumerated().flatMap { line, chips -> [SeatLayerPickerCartChipPlace] in
+        var start = 0.0
+        return chips.map { chip in
+            defer { start += widths[chip] + gap }
+            return SeatLayerPickerCartChipPlace(line: line, start: start)
+        }
+    }
 }

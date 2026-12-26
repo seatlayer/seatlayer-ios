@@ -182,6 +182,12 @@ public struct SeatLayerPickerCartLine: Sendable, Equatable {
     /// The suite this line is a part of, or nil for a ticket of its own. A
     /// suite has one line per seat, and each carries a part of its price.
     public internal(set) var suite: SeatLayerPickerSeatSuite?
+    /// While a hold runs, whether this line is on it. A seat the buyer chose
+    /// since is not, and nobody keeps it for them until the next hold.
+    ///
+    /// Nil without a hold, and with a map page that does not name
+    /// `cart-line-held-v1`: every line counts as held there.
+    public internal(set) var held: Bool?
 
     public var total: Double { unitPrice * Double(quantity) }
 }

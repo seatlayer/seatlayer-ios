@@ -325,7 +325,8 @@ private func decodeCartLine(
         sectionLabel: item["sectionLabel"]?.stringValue,
         rowLabel: item["rowLabel"]?.stringValue,
         seatNumber: item["seatNumber"]?.stringValue,
-        suite: decodeSeatLayerPickerLineSuite(item, label: label)
+        suite: decodeSeatLayerPickerLineSuite(item, label: label),
+        held: item["held"]?.boolValue
     )
 }
 

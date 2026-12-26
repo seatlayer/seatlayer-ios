@@ -12,13 +12,17 @@ struct SeatLayerPickerCartContentHeightKey: PreferenceKey {
 /// One card of the list: the seats of one row, or one ticket.
 private struct SeatLayerPickerCartListCard: Identifiable {
     let seats: [SeatLayerPickerCartSeat]
+    /// Whether the seats are on a hold that has been handed to the host.
+    let held: Bool
+    /// Whether they stand beside a card of held ones, chosen since.
+    let since: Bool
 
     /// A row keeps its card while seats join and leave it.
     var id: String {
         guard let words = seats.first?.ticket.words, let row = words.row else {
             return seats.first?.id ?? ""
         }
-        return "row:\(words.name)\u{1f}\(row.text)"
+        return "row:\(words.name)\u{1f}\(row.text)\(since ? "\u{1f}since" : "")"
     }
 }
 
@@ -68,26 +72,27 @@ public struct SeatLayerPickerCartList: View {
         // into its detent when the list is built, so a row below the fold
         // of a box that had not finished opening was never built and never
         // asked for again. Two tickets drew one card and a card-shaped hole.
-        VStack(spacing: SeatLayerPickerSizeTokens.cartCardGap) {
+        let landing = self.landing
+        return VStack(spacing: SeatLayerPickerSizeTokens.cartCardGap) {
             ForEach(cardsOfRows) { card in
                 if card.seats.count > 1 {
                     SeatLayerPickerCartRowCard(
                         seats: card.seats,
-                        held: held,
+                        held: card.held,
                         removing: removing,
-                        arrivals: arrivals,
+                        arrivals: landing,
                         onRemove: { remove($0) }
                     )
                     .transition(.seatLayerPickerCartPlace)
                 } else if let seat = card.seats.first {
                     SeatLayerPickerCartCard(
                         line: seat.ticket.line,
-                        held: held,
+                        held: card.held,
                         removing: removing.contains(seat.id),
                         suite: seat.ticket.suite,
                         onRemove: { remove(seat.id) }
                     )
-                    .seatLayerPickerArrivalPop(index: arrivals[seat.id] ?? -1)
+                    .seatLayerPickerArrivalPop(index: landing[seat.id] ?? -1)
                     .transition(.seatLayerPickerCartPlace)
                 }
             }
@@ -120,7 +125,15 @@ public struct SeatLayerPickerCartList: View {
             : seatLayerPickerAnimation(.sheet, reduceMotion: reduceMotion)
     }
 
-    /// Works out which cards are new, so the next redraw lands them in order.
+    /// Where each card stands in the order they land in. New ones are counted
+    /// while the list draws them: noted only afterwards, they stood there for a
+    /// moment before they came in.
+    private var landing: [String: Int] {
+        let keys = rows.map(\.id)
+        return seen == Set(keys) ? arrivals : seatLayerPickerArrivals(keys: keys, seen: seen)
+    }
+
+    /// Notes which cards were new, so that the next redraw knows them.
     ///
     /// The order is taken once, from the list, and kept against the card's own
     /// key: a removal that renumbered the rows would otherwise restart the
@@ -149,15 +162,17 @@ public struct SeatLayerPickerCartList: View {
                 style: style
             ))
         }
-        return seatLayerPickerCartCards(seats) { $0.ticket.words }
-            .map(SeatLayerPickerCartListCard.init(seats:))
-    }
-
-    /// A held card is inventory the HOST has already been handed. The picker's
-    /// own hold is not a lock: those tickets are still the buyer's to change.
-    private var held: Bool {
-        controller.snapshot?.hold.active == true
+        // A held card is inventory the HOST has already been handed. The picker's
+        // own hold is not a lock: those tickets are still the buyer's to change.
+        let handed = controller.snapshot?.hold.active == true
             && controller.snapshot?.hold.owner == "host"
+        func held(_ seat: SeatLayerPickerCartSeat) -> Bool {
+            handed && seat.ticket.line.held != false
+        }
+        return seatLayerPickerCartCards(seats, held: held) { $0.ticket.words }.map { seats in
+            let held = seats.first.map(held) ?? false
+            return SeatLayerPickerCartListCard(seats: seats, held: held, since: handed && !held)
+        }
     }
 
     /// Removal is optimistic and silent: the line fades and its × goes inert
