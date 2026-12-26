@@ -167,6 +167,12 @@ final class PickerProjectionTests: XCTestCase {
         XCTAssertNil(SeatLayerPickerOptions(enable3D: false).bridgeConfig["prepare3D"])
     }
 
+    func testBridgeOptionsNameTheSizeAHallOpensIn3DFrom() {
+        XCTAssertEqual(SeatLayerPickerOptions(open3DFromSeats: 500).bridgeConfig["open3DFromSeats"], .int(500))
+        XCTAssertNil(SeatLayerPickerOptions().bridgeConfig["open3DFromSeats"])
+        XCTAssertNil(SeatLayerPickerOptions(enable3D: false, open3DFromSeats: 500).bridgeConfig["open3DFromSeats"])
+    }
+
     func testBridgeOptionsLeaveSlow3DOnlyWhereTheAppAsksForIt() {
         XCTAssertEqual(SeatLayerPickerOptions(leaveSlow3D: true).bridgeConfig["leaveSlow3D"], .bool(true))
         XCTAssertNil(SeatLayerPickerOptions().bridgeConfig["leaveSlow3D"])

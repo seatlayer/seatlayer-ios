@@ -294,7 +294,9 @@ zones, each zone with what it starts at.
 
 **Opens in 3D.** A chart whose author chose "Opens in 3D" in the Designer opens in
 3D. Set `initialBuyerView: .map` or `.venue3D` in `SeatLayerPickerOptions` to
-decide it in the app. Where 3D cannot be shown the map stays. `leaveSlow3D: true`
+decide it in the app. `open3DFromSeats: 500` opens a chart left on Automatic in 3D
+from 500 seats on; it needs a page that names `first-view-by-size-v1`. Where 3D cannot
+be shown the map stays. `leaveSlow3D: true`
 takes a picker that opened in 3D back to the map, with a message, on a device that
 draws 3D too slowly; it needs a page that names `leave-slow-3d-v1`.
 
