@@ -84,11 +84,8 @@ final class ChromeGoldenTests: XCTestCase {
         try film("line", from: seats(all, note: true), to: seats(all.filter { $0 != "Stalls A 12" }, note: true))
         try film("wrap", from: seats((1...7).map { "Stalls A \($0 + 10)" } + ["Stalls B 5"]),
                  to: seats((2...7).map { "Stalls A \($0 + 10)" } + ["Stalls B 5"]))
-        // Which way an offset goes where one reads from the right.
-        let probe = ZStack { Color.white; Color.red.frame(width: 40, height: 40).offset(x: -100) }
-            .environment(\.layoutDirection, .rightToLeft)
-        let picture = try XCTUnwrap(GoldenRenderer.image(of: probe, colorScheme: .light))
-        try picture.pngData()?.write(to: GoldenStore.url(for: "film-rtl"))
+        try film("arrive", from: seats(Array(all.prefix(4))), to: seats(all))
+        try film("arrivechip", from: seats(["Stalls A 11", "Stalls A 12"]), to: seats(["Stalls A 11", "Stalls A 12", "Stalls A 13", "Stalls A 14"]))
     }
 
     private func film(
