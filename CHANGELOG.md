@@ -10,13 +10,16 @@
   better with a list than with a map. The seat card, the filters and the cart are the ones
   of the map, and VoiceOver goes into the list. In your own layout:
   `setBuyerView("list")`, `supportsSeatList` and `snapshot.map.isList`.
+- **`initialBuyerView: .list` opens the picker in the list,** with a map page that
+  names `first-view-list-v1`. An older page opens on the map.
 
 **Fixed**
 
-- **The close button closes the picker.** It took one step back instead, out of the
-  section or the open cart, and in a venue without zones or while the map was loading
-  it did nothing at all. `handleBack()` goes one step at a time as before, and closes
-  in such a venue too.
+- **The close button closes the picker, at once and from everywhere.** It took one step
+  back instead, out of the section or the open cart, and in a venue without zones or
+  while the map was loading it did nothing at all. If your app counted on the step
+  back, it will notice this. `handleBack()` goes one step at a time as before, and
+  closes in such a venue too.
 - **A message on a phone's map stands over the level button.** It covered the
   button's words.
 - **The test badge never runs into the Map | 3D control.** On a very narrow phone with

@@ -303,6 +303,9 @@ public enum SeatLayerInitialBuyerView: String, Sendable, Equatable {
     /// The venue in 3D, whatever the chart says. Where 3D cannot be shown the
     /// map stays.
     case venue3D = "venue3d"
+    /// The list of sections, rows and seats. A page that does not name
+    /// `first-view-list-v1` opens on the map.
+    case list
 }
 
 /// How fingers move the 3D venue.
@@ -322,9 +325,9 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
     public var confirmSelection: Bool
     public var enableBestAvailable: Bool
     public var enable3D: Bool
-    /// What the picker opens on: the view the chart's author chose, the map, or
-    /// the venue in 3D. The map is drawn first, and the buyer can always go
-    /// back to it. A page without `first-view-v1` opens on the map.
+    /// What the picker opens on: the view the chart's author chose, the map, the
+    /// venue in 3D, or the list of seats. The buyer can always go to the map. A
+    /// page without `first-view-v1` opens on the map.
     public var initialBuyerView: SeatLayerInitialBuyerView
     public var enableSeatView: Bool
     public var holdTtlMs: Int?
@@ -444,7 +447,9 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
             "hideEventDetails": .bool(hideEventDetails),
             "panelCollapsed": .bool(panelInitiallyCollapsed),
         ]
-        if enable3D { config["initialBuyerView"] = .string(initialBuyerView.rawValue) }
+        if enable3D || initialBuyerView == .list {
+            config["initialBuyerView"] = .string(initialBuyerView.rawValue)
+        }
         if let normalizedHoldTtlMs { config["holdTtlMs"] = .int(normalizedHoldTtlMs) }
         if let normalizedInitialHoldId { config["initialHoldId"] = .string(normalizedInitialHoldId) }
         if let normalizedMax3DSeats { config["max3DSeats"] = .int(normalizedMax3DSeats) }
