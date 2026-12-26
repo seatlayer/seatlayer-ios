@@ -26,6 +26,7 @@ final class SeatLayerWebHost: NSObject {
     private(set) var requestedPageURL: URL?
     /// When the page was asked for, on the clock that never jumps.
     private(set) var loadedAt: TimeInterval?
+    private var prepared = SeatLayerPickerPreparedPage()
     private(set) var navigationState: NavigationState = .idle
 
     override init() {
@@ -67,8 +68,29 @@ final class SeatLayerWebHost: NSObject {
         }
     }
 
-    func beginPrewarm(pageURL: URL) {
+    func beginPrewarm(pageURL: URL, event: JSONValue?) {
+        prepared = SeatLayerPickerPreparedPage(event: event)
         load(pageURL)
+    }
+
+    /// Ask the page for this event too, or instead of the one before.
+    func prepare(event: JSONValue?) {
+        tell(prepared.name(event))
+    }
+
+    /// Whether a view can take the page as it stands, without loading it again.
+    var canAnswer: Bool {
+        seatLayerPickerPrewarmCanAnswer(
+            loadedAt: loadedAt,
+            now: ProcessInfo.processInfo.systemUptime,
+            waits: prepared.waits
+        )
+    }
+
+    private func tell(_ envelope: Envelope?) {
+        guard let envelope else { return }
+        let channel = WebViewChannel(webView: webView)
+        Task { await channel.send(envelope) }
     }
 
     func load(_ pageURL: URL) {
@@ -137,6 +159,11 @@ final class SeatLayerWebHost: NSObject {
 
     fileprivate func receive(_ body: Any, frame: WKFrameInfo) {
         guard messageDeliveryArmed else {
+            if frame.isMainFrame, let envelope = Envelope.decode(foundation: body) {
+                let (heard, answer) = prepared.hear(envelope)
+                tell(answer)
+                if heard == .drop { return }
+            }
             // A healthy prewarm emits only the handshake. Keep a small bound so
             // a malformed page cannot grow a detached host indefinitely.
             if bufferedMessages.count == 32 { bufferedMessages.removeFirst() }

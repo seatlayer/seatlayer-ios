@@ -4,8 +4,9 @@ import UIKit
 import SwiftUI
 #endif
 
-/// UIKit-accessible prewarm surface. Prewarming loads only the pinned page;
-/// event configuration and credentials are supplied after one-time transfer.
+/// UIKit-accessible prewarm surface. Prewarming loads the pinned page, and with
+/// a `configuration` the map of an event with a public key. Everything else,
+/// a buyer's own access above all, is supplied after one-time transfer.
 @MainActor
 public enum SeatLayerPickerPrewarming {
     public static func prewarm(
@@ -13,6 +14,20 @@ public enum SeatLayerPickerPrewarming {
         ttl: TimeInterval = seatLayerPickerPrewarmDefaultTTL
     ) async throws {
         try await SeatLayerPickerPrewarmPool.shared.prewarm(pageURL: pageURL, ttl: ttl)
+    }
+
+    /// Prepare the picker for the event of `configuration`. Its map comes in
+    /// advance too, for an event with a public key and with a page that names
+    /// `page-prepare-v1`.
+    public static func prewarm(
+        configuration: SeatLayerConfiguration,
+        ttl: TimeInterval = seatLayerPickerPrewarmEventTTL
+    ) async throws {
+        try await SeatLayerPickerPrewarmPool.shared.prewarm(
+            pageURL: configuration.resolvedPageURL,
+            ttl: ttl,
+            event: configuration.preparePayload
+        )
     }
 
     public static func cancelPrewarm() {
@@ -31,6 +46,15 @@ public extension SeatLayerPicker {
         ttl: TimeInterval = seatLayerPickerPrewarmDefaultTTL
     ) async throws {
         try await SeatLayerPickerPrewarming.prewarm(pageURL: pageURL, ttl: ttl)
+    }
+
+    /// Prepare the picker for the event of `configuration`. See
+    /// ``SeatLayerPickerPrewarming/prewarm(configuration:ttl:)``.
+    static func prewarm(
+        configuration: SeatLayerConfiguration,
+        ttl: TimeInterval = seatLayerPickerPrewarmEventTTL
+    ) async throws {
+        try await SeatLayerPickerPrewarming.prewarm(configuration: configuration, ttl: ttl)
     }
 
     static func cancelPrewarm() {
@@ -71,7 +95,7 @@ final class SeatLayerPickerPrewarmPool {
         })
     }
 
-    func prewarm(pageURL: URL, ttl: TimeInterval) async throws {
+    func prewarm(pageURL: URL, ttl: TimeInterval, event: JSONValue? = nil) async throws {
         guard let ttl = normalizedSeatLayerPickerPrewarmTTL(ttl) else {
             throw SeatLayerError.decoding("prewarm TTL must be a positive finite interval")
         }
@@ -81,8 +105,9 @@ final class SeatLayerPickerPrewarmPool {
         case .reuse(let generation):
             guard let hosted, hosted.generation == generation else {
                 _ = ledger.cancel()
-                return try await prewarm(pageURL: pageURL, ttl: ttl)
+                return try await prewarm(pageURL: pageURL, ttl: ttl, event: event)
             }
+            hosted.host.prepare(event: event)
             try await hosted.host.waitUntilNavigationFinished()
 
         case .replace(let previousGeneration, let entry):
@@ -92,7 +117,7 @@ final class SeatLayerPickerPrewarmPool {
             }
             expiryTask?.cancel()
             let host = SeatLayerWebHost()
-            host.beginPrewarm(pageURL: pageURL)
+            host.beginPrewarm(pageURL: pageURL, event: event)
             hosted = (entry.generation, host)
             status = .loading
             scheduleExpiry(entry)

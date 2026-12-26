@@ -67,6 +67,53 @@ final class PickerPrewarmTests: XCTestCase {
         XCTAssertLessThan(seatLayerPickerPrewarmAnswerWindow, 10)
     }
 
+    private let event: JSONValue = ["event": "ev_1", "publicKey": "pk_live_1"]
+    private let opening = Envelope(kind: .evt, type: "page.opening")
+
+    private func hello(_ capabilities: [JSONValue]) -> Envelope {
+        Envelope(kind: .hello, type: "hello", payload: ["capabilities": .array(capabilities)])
+    }
+
+    /// Once beside its scripts, and once more to make it wait.
+    func testAPreparedPageIsToldItsEventTwice() {
+        var page = SeatLayerPickerPreparedPage(event: event)
+        let prepare = Envelope(kind: .cmd, type: "page.prepare", payload: event)
+
+        let first = page.hear(opening)
+        XCTAssertEqual(first.heard, .drop)
+        XCTAssertEqual(first.answer, prepare)
+        XCTAssertFalse(page.waits)
+
+        let second = page.hear(hello(["page-prepare-v1"]))
+        XCTAssertEqual(second.heard, .keep)
+        XCTAssertEqual(second.answer, prepare)
+        XCTAssertTrue(page.waits)
+        XCTAssertTrue(seatLayerPickerPrewarmCanAnswer(loadedAt: 100, now: 400, waits: page.waits))
+    }
+
+    func testAPageThatDoesNotKnowTheMessageIsToldNothing() {
+        var page = SeatLayerPickerPreparedPage(event: event)
+        let heard = page.hear(hello(["first-view-v1"]))
+        XCTAssertEqual(heard.heard, .keep)
+        XCTAssertNil(heard.answer)
+        XCTAssertFalse(page.waits)
+    }
+
+    func testAPageWithoutAnEventWaitsAndTakesALaterOne() {
+        var page = SeatLayerPickerPreparedPage()
+        XCTAssertNil(page.hear(opening).answer)
+        XCTAssertNil(page.name(nil))
+        XCTAssertEqual(
+            page.hear(hello(["page-prepare-v1"])).answer,
+            Envelope(kind: .cmd, type: "page.prepare", payload: [:])
+        )
+        XCTAssertEqual(
+            page.name(event),
+            Envelope(kind: .cmd, type: "page.prepare", payload: event)
+        )
+        XCTAssertNil(page.name(event))
+    }
+
     func testPrewarmTTLNormalizationRejectsInvalidAndBoundsHugeIntervals() {
         XCTAssertNil(normalizedSeatLayerPickerPrewarmTTL(0))
         XCTAssertNil(normalizedSeatLayerPickerPrewarmTTL(-1))

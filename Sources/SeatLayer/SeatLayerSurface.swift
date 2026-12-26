@@ -9,8 +9,14 @@ protocol SeatLayerSurfaceLoading: Sendable {
     var handshakeTimeout: TimeInterval { get }
     var buyerAccessTokenProvider: BuyerAccessTokenProvider? { get }
     func initPayload(protocolRange: ProtocolRange) -> JSONValue
+    /// What the page can ask for while its scripts load, or nil.
+    var preparePayload: JSONValue? { get }
     /// Why the loaded page cannot serve this configuration, or nil.
     func compatibilityProblem(with bundle: BundleInfo) -> String?
+}
+
+extension SeatLayerSurfaceLoading {
+    var preparePayload: JSONValue? { nil }
 }
 
 extension SeatLayerConfiguration: SeatLayerSurfaceLoading {

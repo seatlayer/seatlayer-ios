@@ -3,6 +3,10 @@ import Foundation
 /// How long an unused renderer host remains transferable by default.
 public let seatLayerPickerPrewarmDefaultTTL: TimeInterval = 30
 
+/// How long a picker prepared for an event is kept by default: long enough to
+/// read the event screen. A memory warning lets it go at once.
+public let seatLayerPickerPrewarmEventTTL: TimeInterval = 300
+
 /// How long a prepared page can still be opened as it stands.
 ///
 /// The page gives up when nobody answers it within ten seconds of its start.
@@ -11,9 +15,62 @@ public let seatLayerPickerPrewarmDefaultTTL: TimeInterval = 30
 /// answer to a page taken at the last moment still arrives in time.
 let seatLayerPickerPrewarmAnswerWindow: TimeInterval = 6
 
-func seatLayerPickerPrewarmCanAnswer(loadedAt: TimeInterval?, now: TimeInterval) -> Bool {
+/// `waits` is a page that was told to wait: it has no such limit.
+func seatLayerPickerPrewarmCanAnswer(
+    loadedAt: TimeInterval?,
+    now: TimeInterval,
+    waits: Bool = false
+) -> Bool {
     guard let loadedAt else { return false }
-    return now - loadedAt < seatLayerPickerPrewarmAnswerWindow
+    return waits || now - loadedAt < seatLayerPickerPrewarmAnswerWindow
+}
+
+/// What a prepared page is told while no view has taken it.
+///
+/// It is told twice. The first time its scripts are still coming, and the event
+/// can come beside them. The second time it has said hello, and from then on it
+/// waits for a view until it is let go.
+struct SeatLayerPickerPreparedPage: Sendable, Equatable {
+    /// The capability of a page that takes `page.prepare`.
+    static let capability = "page-prepare-v1"
+
+    /// The event to ask for beforehand, or nil when only the page is prepared.
+    private(set) var event: JSONValue?
+    private(set) var waits = false
+
+    enum Heard: Equatable {
+        /// Nothing the page has to be told. The view that takes it hears it.
+        case keep
+        /// The view that takes the page has nothing to answer to it any more.
+        case drop
+    }
+
+    init(event: JSONValue? = nil) {
+        self.event = event
+    }
+
+    /// What to do with a message, and what to tell the page.
+    mutating func hear(_ envelope: Envelope) -> (heard: Heard, answer: Envelope?) {
+        if envelope.kind == .evt, envelope.type == "page.opening" {
+            return (.drop, event == nil ? nil : prepare)
+        }
+        if envelope.kind == .hello, BundleInfo(envelope.payload).supports(capability: Self.capability) {
+            waits = true
+            return (.keep, prepare)
+        }
+        return (.keep, nil)
+    }
+
+    /// Name another event. Answers what to tell the page, if anything.
+    mutating func name(_ other: JSONValue?) -> Envelope? {
+        guard let other, other != event else { return nil }
+        event = other
+        return waits ? prepare : nil
+    }
+
+    private var prepare: Envelope {
+        Envelope(kind: .cmd, type: "page.prepare", payload: event ?? .object([:]))
+    }
 }
 
 /// Detached page ownership is deliberately short lived. The upper bound also

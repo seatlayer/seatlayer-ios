@@ -188,10 +188,7 @@ public final class SeatLayerView: UIView {
                 let consume = canConsumePrewarmedPage
                     && webHost.requestedPageURL == pageURL
                     && prewarmedState
-                    && seatLayerPickerPrewarmCanAnswer(
-                        loadedAt: webHost.loadedAt,
-                        now: ProcessInfo.processInfo.systemUptime
-                    )
+                    && webHost.canAnswer
                 canConsumePrewarmedPage = false
                 webHost.armMessageDelivery(replay: consume)
                 if !consume { webHost.load(pageURL) }
@@ -858,7 +855,7 @@ public final class SeatLayerView: UIView {
 }
 
 /// native→web over `callAsyncJavaScript`.
-private final class WebViewChannel: BridgeChannel, @unchecked Sendable {
+final class WebViewChannel: BridgeChannel, @unchecked Sendable {
     private weak var webView: WKWebView?
 
     init(webView: WKWebView) {
