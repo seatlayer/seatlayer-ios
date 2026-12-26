@@ -428,25 +428,25 @@ final class PickerPresentationTests: XCTestCase {
             revision: 1, labels: ["A-1", "A-2", "A-3"], seatIds: ["1", "2", "3"]
         ))
 
-        async let first: Void = presentation.removeCartLines(["A-1"])
+        // Tasks of the main actor start in the order they were made.
+        let removals = [
+            Task { try await presentation.removeCartLines(["A-1"]) },
+            Task { try await presentation.removeCartLines(["A-2"]) },
+            Task { try await presentation.removeCartLine("A-3") },
+            // A ticket that is gone by then is what was asked for.
+            Task { try await presentation.removeCartLine("A-1") },
+        ]
         while !presentation.actionInFlight { await Task.yield() }
-        async let second: Void = presentation.removeCartLines(["A-2"])
-        async let third: Void = presentation.removeCartLine("A-3")
-        // A ticket that is gone by then is what was asked for.
-        async let again: Void = presentation.removeCartLine("A-1")
         do {
             try await presentation.setTableQuantity(label: "A-2", quantity: 2)
             XCTFail("only removals wait")
         } catch let error as SeatLayerError {
             XCTAssertEqual(error.code, "busy")
         }
-        _ = try await (first, second, third, again)
+        for removal in removals { try await removal.value }
 
         let calls = await transport.recordedCalls()
-        XCTAssertEqual(
-            Set(calls.compactMap { $0.payload?["label"]?.stringValue }), ["A-1", "A-2", "A-3"]
-        )
-        XCTAssertEqual(calls.count, 3)
+        XCTAssertEqual(calls.compactMap { $0.payload?["label"]?.stringValue }, ["A-1", "A-2", "A-3"])
         XCTAssertTrue(presentation.confirmedCartLines.isEmpty)
         XCTAssertFalse(presentation.actionInFlight)
     }
