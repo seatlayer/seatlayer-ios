@@ -1,8 +1,9 @@
 #if canImport(SwiftUI) && canImport(UIKit)
 import SwiftUI
 
-/// The card of a standing area in the ready-made layout, and what is drawn over
-/// the map behind it.
+/// The card of a standing area in the ready-made layout, or the prompt of a table
+/// where the seat card does not ask about it, and what is drawn over the map
+/// behind it.
 ///
 /// On a phone it is the seat card's sheet on the foot of the screen, over the
 /// same veil. An area has no one place on the map, so the veil has no hole.

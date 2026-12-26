@@ -111,6 +111,19 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// Whether the answer to the prompt that is up is on its way. The prompt
     /// stays until it has come.
     @Published var answeringPrompt = false
+    /// How many guests the buyer has set on the card of a table, until that
+    /// question goes.
+    @Published var chosenGuests: Int?
+    /// The party that the page is being told. The card says it until the answer
+    /// has come.
+    @Published var sentParty: SeatLayerPickerTableParty?
+    /// Which card asks for the guests of a table.
+    private(set) var tableAsker = SeatLayerPickerTableAsker.undecided
+    /// Whether the seat card has taken that question on itself, in a layout that
+    /// has not said who asks. A table prompt can take it over there.
+    var seatCardTookTables = false
+    /// Stands for the `SeatLayerPickerTablePrompt` of a layout while it is there.
+    weak var tablePromptMark: AnyObject?
     /// The last of those requests.
     var askingForSeats: Task<Void, Never>?
     /// Buyer-authored tier choice for the current pending seat. It deliberately
@@ -435,7 +448,10 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     func addPending(tierId: String?, keepsReceipt: Bool = false) async -> [SelectedSeat]? {
         guard !actionInFlight, let asked = pendingSeat else { return nil }
         actionInFlight = true
-        defer { actionInFlight = false }
+        defer {
+            actionInFlight = false
+            sentParty = nil
+        }
         // A press on "+" and one on the button right after it: these are the
         // seats the page answers with, not the ones from before.
         await askingForSeats?.value
@@ -452,13 +468,23 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
                     tierId: selectedTierId
                 )
             }
+            // The table is the buyer's once the page knows how many come to it.
+            let party = tableParty(of: pending)
+            if let party {
+                sentParty = party
+                _ = try await controller.setTableQuantity(
+                    label: party.label,
+                    quantity: party.guests
+                )
+            }
             let taken = seatsAskedAbout(with: pending).map {
                 confirmedSeat($0, preferredTierId: selectedTierId)
             }
             if keepsReceipt {
                 receipt = SeatLayerPickerCardReceipt(
                     seats: taken,
-                    most: together(on: pending)?.most ?? 1
+                    most: together(on: pending)?.most ?? 1,
+                    party: party
                 )
             } else {
                 publishSelectionFlight(for: pending)
@@ -660,6 +686,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// been agreed to yet simply re-opens the add card.
     func acceptRetap(_ seat: SelectedSeat) {
         guard !options.readOnly, controller.isReady else { return }
+        // The prompt of a table is asking about it already.
+        guard pendingTable?.label != seat.label else { return }
         let isAnswered = seatLayerPickerIsAnswered(
             seat,
             in: controller.snapshot?.selection ?? [],
@@ -686,6 +714,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// Put a card over a seat the buyer tapped a second time, asking whether
     /// to take it back out of the cart.
     public func askAboutRemoving(_ seat: SelectedSeat) {
+        chosenGuests = nil
         candidateSeat = seat
         cardIntent = .remove
         if sheetDetent == .open { sheetDetent = .mini }
@@ -695,6 +724,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// agreed to is still selected in the runtime; answering is the chrome's
     /// job, and `cancelPending()` is what removes it.
     public func dismissCandidate() {
+        if cardIntent == .remove { chosenGuests = nil }
         candidateSeat = nil
         cardIntent = .add
         if sheetDetent == .mini { sheetDetent = .peek }
@@ -1024,20 +1054,43 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         return seatLayerPickerNextQuestion(
             in: snapshot.selection,
             answered: answered,
-            together: snapshot.together
+            together: snapshot.together,
+            tables: tableAsker == .card
         )
     }
 
     private func nextTable(in snapshot: SeatLayerPickerSnapshot?) -> SelectedSeat? {
         guard let snapshot,
               !options.readOnly,
+              // Without the seat card's question the prompt still has to ask: a
+              // table is nothing to buy before its guests are known.
+              tableAsker != .card || !options.confirmSelection,
               !snapshot.hold.active || snapshot.hold.owner != "host" else { return nil }
-        return snapshot.selection.reversed().first { seat in
-            guard seat.objectType?.rawValue == "table",
-                  seat.bookingMode == "variable",
-                  let identity = identity(of: seat) else { return false }
-            return !answered.contains(identity)
+        return snapshot.selection.reversed().first {
+            seatLayerPickerAsksForParty($0) && !isAnswered($0)
         }
+    }
+
+    /// Says which card asks for the guests of a table, and hands the question
+    /// that is open to that one.
+    func letTablesBeAsked(by asker: SeatLayerPickerTableAsker) {
+        guard tableAsker != asker else { return }
+        tableAsker = asker
+        setPendingSeat(nextPending(in: controller.snapshot))
+        pendingTable = nextTable(in: controller.snapshot)
+    }
+
+    /// The same for a layout that has not been drawn yet, where no question has to
+    /// change hands for it. It changes nothing on the screen, so a view may say it
+    /// while it is drawn.
+    func startTables(askedBy asker: SeatLayerPickerTableAsker) {
+        guard tableAsker == .undecided, asker == .prompt || pendingTable == nil else { return }
+        tableAsker = asker
+    }
+
+    /// Whether the buyer has answered for `seat`, and has it in the cart.
+    func isAnswered(_ seat: SelectedSeat) -> Bool {
+        identity(of: seat).map { answered.contains($0) } ?? true
     }
 
     private func identity(of seat: SelectedSeat) -> String? {
@@ -1079,7 +1132,10 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     private func setPendingSeat(_ next: SelectedSeat?) {
         let previousIdentity = pendingSeat.flatMap(identity)
         let nextIdentity = next.flatMap(identity)
-        if previousIdentity != nextIdentity { forgetAskedSeats() }
+        if previousIdentity != nextIdentity {
+            forgetAskedSeats()
+            chosenGuests = nil
+        }
         pendingSeat = next
         guard let next else {
             pendingTierId = nil

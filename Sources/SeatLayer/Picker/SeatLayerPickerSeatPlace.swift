@@ -49,19 +49,17 @@ func seatLayerPickerSeatPlace(
     _ seat: SelectedSeat,
     suite: SeatLayerPickerSuite? = nil,
     strings: SeatLayerPickerStrings,
-    sectionCode: String?,
-    inCart: Bool = false
+    sectionCode: String?
 ) -> SeatLayerPickerSeatPlace {
     if let suite {
         let guests = seatLayerPickerSuiteGuests(suite, strings: strings)
         return SeatLayerPickerSeatPlace(section: suite.name, facts: guests.isEmpty ? [] : [guests])
     }
     let section = seat.sectionLabel?.trimmingCharacters(in: .whitespaces) ?? ""
-    if let table = seatLayerPickerTableIdentity(seat, strings: strings, inCart: inCart) {
-        return SeatLayerPickerSeatPlace(
-            section: section,
-            facts: table.map { "\($0.word) \($0.value)" }
-        )
+    if seatLayerPickerIsWholeTable(seat) {
+        let guests = seatLayerPickerTableGuests(seat).map { "\(strings.text(.guestsWord)) \($0)" }
+        let table = seatLayerPickerTableTitle(seatLayerPickerTableName(seat), strings: strings)
+        return SeatLayerPickerSeatPlace(section: section, facts: [guests, table].compactMap { $0 })
     }
     let row = seatLayerPickerRowLabel(
         seat.rowLabel,

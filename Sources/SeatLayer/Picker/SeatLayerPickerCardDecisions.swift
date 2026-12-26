@@ -199,10 +199,10 @@ public func seatLayerPickerCartCardWords(
     if line.objectType == "table" {
         let tableName = row ?? seatLayerPickerFirstWord(line.displayLabel, seat?.displayLabel)
             ?? buyerFacing
-        var parts = ["\(strings.text(.guestsWord)) \(line.quantity)"]
+        var parts = [seatLayerPickerGuestCount(line.quantity, strings: strings)]
         if !type.isEmpty { parts.append(type) }
         return SeatLayerPickerCartCardWords(
-            name: "\(strings.text(.tableWord)) \(tableName)",
+            name: seatLayerPickerTableTitle(tableName, strings: strings),
             position: parts.joined(separator: " · ")
         )
     }
@@ -383,43 +383,21 @@ public let seatLayerPickerConfirmSectionShortMax = 6
 
 // MARK: - What the card prints
 
-/// A table booked as one (`objectType` table with a `bookingMode`): its party
-/// size and its name, "Guests 4" and "Table T2", or nil for anything else. A
-/// party table gives its range ("Guests 2–6"); in the cart (`inCart`), the
-/// party it carries ("Guests 3"). Before the buyer chooses, the runtime sends
-/// the least as the count, so only a line in the cart names one.
-///
-/// The runtime sends such a table with its name as the row and no seat
-/// number, so a row and a seat would print the name twice. The name is
-/// given with or without a section.
-func seatLayerPickerTableIdentity(
-    _ seat: SelectedSeat,
-    strings: SeatLayerPickerStrings,
-    inCart: Bool = false
-) -> [(word: String, value: String)]? {
-    let mode = seat.bookingMode?.trimmingCharacters(in: .whitespaces) ?? ""
-    guard seat.objectType?.rawValue == "table", !mode.isEmpty else { return nil }
-    let guests: String?
-    if inCart, mode == "variable", let party = seat.quantity, party > 0,
-       party >= (seat.minOccupancy ?? party), party <= (seat.maxOccupancy ?? party) {
-        guests = "\(party)"
-    } else if mode == "variable", let min = seat.minOccupancy, let max = seat.maxOccupancy {
-        guests = min == max ? "\(min)" : "\(min)–\(max)"
-    } else {
-        guests = seat.capacity.map { "\($0)" }
+/// How many guests a table that is sold as one is for: "6", or "2–6" where a
+/// party of any size may take it. Nil where the page does not say.
+func seatLayerPickerTableGuests(_ seat: SelectedSeat) -> String? {
+    if seatLayerPickerAsksForParty(seat), let min = seat.minOccupancy, let max = seat.maxOccupancy {
+        return min == max ? "\(min)" : "\(min)–\(max)"
     }
-    var parts: [(word: String, value: String)] = []
-    if let guests { parts.append((strings.text(.guestsWord), guests)) }
-    parts.append((strings.text(.tableWord), seatLayerPickerTableName(seat)))
-    return parts
+    return seat.capacity.map { "\($0)" }
 }
 
 /// How many guests a selected place is paid for: a table booked as one has its
 /// price for each of them, and everything else is one ticket.
 func seatLayerPickerGuests(of seat: SelectedSeat) -> Int {
-    let mode = seat.bookingMode?.trimmingCharacters(in: .whitespaces) ?? ""
-    guard seat.objectType?.rawValue == "table", !mode.isEmpty else { return 1 }
-    return max(1, seat.quantity ?? (mode == "variable" ? seat.minOccupancy : seat.capacity) ?? 1)
+    guard seatLayerPickerIsWholeTable(seat) else { return 1 }
+    let least = seatLayerPickerAsksForParty(seat) ? seat.minOccupancy : seat.capacity
+    return max(1, seat.quantity ?? least ?? 1)
 }
 
 /// A table's name as the runtime sends it: the row, else its display label.
@@ -427,23 +405,6 @@ func seatLayerPickerTableName(_ seat: SelectedSeat) -> String {
     [seat.rowLabel, seat.displayLabel]
         .map { $0?.trimmingCharacters(in: .whitespaces) ?? "" }
         .first { !$0.isEmpty } ?? seat.buyerFacingLabel
-}
-
-/// The guest prompt's summary, in the seat card's words: the section where the
-/// table has one, the guests chosen so far, then the table's name.
-func seatLayerPickerTablePromptCells(
-    _ table: SelectedSeat,
-    guests: Int,
-    strings: SeatLayerPickerStrings
-) -> [(word: String, value: String)] {
-    var cells: [(word: String, value: String)] = []
-    if let label = table.sectionLabel {
-        let section = label.trimmingCharacters(in: .whitespaces)
-        cells.append((strings.text(.sectionWord), section.isEmpty ? "—" : section))
-    }
-    cells.append((strings.text(.guestsWord), String(guests)))
-    cells.append((strings.text(.tableWord), seatLayerPickerTableName(table)))
-    return cells
 }
 
 /// The metre figure as the runtime rounded it.
@@ -456,8 +417,3 @@ func seatLayerPickerSightlineFigure(_ metres: Double) -> String {
         : String(metres)
 }
 
-/// Whether a decision prompt `content` points tall scrolls in `room` points:
-/// only when it is taller, so a prompt that fits never moves under a thumb.
-func seatLayerPickerPromptScrolls(content: Double, room: Double) -> Bool {
-    content > room + 0.5
-}

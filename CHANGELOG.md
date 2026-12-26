@@ -31,6 +31,18 @@
   many tickets are left, and the button carries the number and the total: "Add 2 tickets ·
   €50". An area that is sold to one party asks for its guests. The words come from the
   page: `displayLabel`, `displayType` and `entrance` of `GAArea`.
+- **A table that is sold as one has the whole seat card,** with the view from it. "Guests"
+  asks how many come, "2 to 6 at this table", the price is the one of them all, and the
+  button says "Add table for 4". A table sold whole says that nobody else sits there.
+- **The guests of a table can be changed in the cart.** "Table V6 · 4 guests · Change"
+  opens the card again, with "Keep 4 guests", "Change to 5 guests" and "Remove table"; a
+  second press on the table does the same. In a cart of your own,
+  `SeatLayerPickerCartList(changesGuests: true)` puts "Change" there where
+  `SeatLayerConfirmCard` stands too.
+- **`SeatLayerConfirmCard` asks about a table of any size.** A layout of your own needs no
+  `SeatLayerPickerTablePrompt` beside it, and where that is up, the card leaves the table
+  to it. The ready-made picker uses the prompt where you replace the seat card or give a
+  `tablePrompt`.
 - **Standing tickets that are the same are one line in the cart:** "Dance Floor · 2
   tickets · Standard €50", with one × that takes them off together. With a map page that
   names `cart-lines-remove-v1` they leave with one command. The list after the booking

@@ -148,44 +148,31 @@ final class PickerCardDecisionTests: XCTestCase {
             "Gallery · Guests 4 · Table T2"
         )
         // No section: the table's name still shows.
-        XCTAssertEqual(tablePlace(party), "Guests 2–6 · Table T3")
+        XCTAssertEqual(
+            seatLayerPickerSeatPlace(party, strings: strings, sectionCode: nil).sentence,
+            "Guests 2–6 · Table T3"
+        )
         // A chair of a table, or a seat, keeps row and seat.
         let chair = try seat(
             #"{"id":"c1","label":"T2-1","objectType":"seat","rowLabel":"T2","seatNumber":"1"}"#
         )
-        XCTAssertNil(seatLayerPickerTableIdentity(chair, strings: strings))
+        XCTAssertEqual(
+            seatLayerPickerSeatPlace(chair, strings: strings, sectionCode: nil).sentence,
+            "Row T2 · Seat 1"
+        )
     }
 
-    /// A party table asked about from the cart names the party it carries,
-    /// not its range; a count outside the range is no party the buyer chose.
-    func testAPartyTableInTheCartNamesItsParty() throws {
-        let chosen = try seat(
-            #"{"id":"c1","label":"T3","objectType":"table","bookingMode":"variable","minOccupancy":2,"maxOccupancy":6,"capacity":6,"quantity":3,"rowLabel":"T3"}"#
-        )
-        XCTAssertEqual(tablePlace(chosen, inCart: true), "Guests 3 · Table T3")
-        let outside = try seat(
-            #"{"id":"c1","label":"T3","objectType":"table","bookingMode":"variable","minOccupancy":2,"maxOccupancy":6,"quantity":9,"rowLabel":"T3"}"#
-        )
-        XCTAssertEqual(tablePlace(outside, inCart: true), "Guests 2–6 · Table T3")
-        let whole = try seat(
-            #"{"id":"c1","label":"T2","objectType":"table","bookingMode":"whole","capacity":4,"quantity":1,"rowLabel":"T2"}"#
-        )
-        XCTAssertEqual(tablePlace(whole, inCart: true), "Guests 4 · Table T2")
-    }
-
-    /// At the first tap the runtime sends a party table with quantity =
-    /// minOccupancy, before the buyer chooses: every card that is not asking
-    /// about a cart line, and the 3D caption, keep the range.
+    /// At the first tap the page sends a party table with its least number as the
+    /// quantity, before the buyer chooses: the 3D caption keeps the range.
     func testAPartyTableBeforeTheBuyerChoosesKeepsItsRange() throws {
         let pending = try seat(
             #"{"id":"c1","label":"T3","objectType":"table","bookingMode":"variable","minOccupancy":2,"maxOccupancy":6,"quantity":2,"rowLabel":"T3"}"#
         )
-        XCTAssertEqual(tablePlace(pending), "Guests 2–6 · Table T3")
-        XCTAssertEqual(seatLayerPickerTableIdentity(pending, strings: strings)?.first?.value, "2–6")
-    }
-
-    private func tablePlace(_ table: SelectedSeat, inCart: Bool = false) -> String {
-        seatLayerPickerSeatPlace(table, strings: strings, sectionCode: nil, inCart: inCart).sentence
+        XCTAssertEqual(
+            seatLayerPickerSeatPlace(pending, strings: strings, sectionCode: nil).sentence,
+            "Guests 2–6 · Table T3"
+        )
+        XCTAssertEqual(seatLayerPickerTableGuests(pending), "2–6")
     }
 
     /// Some languages write the word for a place in capitals, as a heading.
@@ -306,35 +293,6 @@ final class PickerCardDecisionTests: XCTestCase {
         )
         XCTAssertEqual(seatLayerPickerTableName(named), "T3")
         XCTAssertEqual(seatLayerPickerTableName(unnamed), unnamed.buyerFacingLabel)
-    }
-
-    /// The guest prompt reads as the seat card: "Section | Guests | Table", and
-    /// a table with no section gives no section cell.
-    func testTheGuestPromptReadsAsTheSeatCard() throws {
-        let gallery = try seat(
-            #"{"id":"c1","label":"T3","objectType":"table","bookingMode":"variable","rowLabel":"T3","sectionLabel":"Gallery"}"#
-        )
-        let bare = try seat(
-            #"{"id":"c1","label":"T3","objectType":"table","bookingMode":"variable","rowLabel":"T3"}"#
-        )
-        let blank = try seat(
-            #"{"id":"c1","label":"T3","objectType":"table","bookingMode":"variable","rowLabel":"T3","sectionLabel":" "}"#
-        )
-        func words(_ table: SelectedSeat) -> [String] {
-            seatLayerPickerTablePromptCells(table, guests: 4, strings: strings).map { "\($0.word) \($0.value)" }
-        }
-        let section = strings.text(.sectionWord)
-        let guests = strings.text(.guestsWord)
-        let tableWord = strings.text(.tableWord)
-        XCTAssertEqual(words(gallery), ["\(section) Gallery", "\(guests) 4", "\(tableWord) T3"])
-        XCTAssertEqual(words(bare), ["\(guests) 4", "\(tableWord) T3"])
-        XCTAssertEqual(words(blank), ["\(section) —", "\(guests) 4", "\(tableWord) T3"])
-    }
-
-    /// A prompt taller than its room scrolls; one that fits does not.
-    func testAPromptScrollsOnlyWhenTallerThanItsRoom() {
-        XCTAssertFalse(seatLayerPickerPromptScrolls(content: 400, room: 400))
-        XCTAssertTrue(seatLayerPickerPromptScrolls(content: 401, room: 400))
     }
 
     // MARK: - The push down

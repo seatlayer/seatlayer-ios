@@ -39,7 +39,7 @@ extension SeatLayerPickerPresentationModel {
             controller.dismissGeneralAdmissionCandidate()
             return true
         case .table:
-            return await cancelTable()
+            return await giveBackTable()
         case nil:
             return false
         }

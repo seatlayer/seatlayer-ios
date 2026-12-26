@@ -17,22 +17,28 @@ public struct SeatLayerPickerCartCard: View {
     private let held: Bool
     private let removing: Bool
     private let suite: SeatLayerPickerSuite?
+    private let onChange: ((SelectedSeat) -> Void)?
     private let onRemove: () -> Void
 
-    /// - Parameter suite: the whole suite the card stands for, with `line` the
-    ///   first of its lines (see `SeatLayerPickerSnapshot.suite(of:)`), or nil
-    ///   for one ticket.
+    /// - Parameters:
+    ///   - suite: the whole suite the card stands for, with `line` the first of
+    ///     its lines (see `SeatLayerPickerSnapshot.suite(of:)`), or nil for one
+    ///     ticket.
+    ///   - onChange: asks about the table on the card again. With it, a table that
+    ///     takes a number of guests has "Change" behind them.
     public init(
         line: SeatLayerPickerCartLine,
         held: Bool,
         removing: Bool,
         suite: SeatLayerPickerSuite? = nil,
+        onChange: ((SelectedSeat) -> Void)? = nil,
         onRemove: @escaping () -> Void
     ) {
         self.line = line
         self.held = held
         self.removing = removing
         self.suite = suite
+        self.onChange = onChange
         self.onRemove = onRemove
     }
 
@@ -48,6 +54,7 @@ public struct SeatLayerPickerCartCard: View {
             snapshot: controller.snapshot,
             style: style
         )
+        let change = change(of: ticket)
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) {
                 HStack(
@@ -74,11 +81,23 @@ public struct SeatLayerPickerCartCard: View {
                             )
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: change == nil ? .infinity : nil, alignment: .leading)
                 }
                 .padding(.leading, SeatLayerPickerSizeTokens.cartCardPadX)
                 .padding(.vertical, SeatLayerPickerSizeTokens.cartCardPadY)
-                .padding(.trailing, SeatLayerPickerSizeTokens.cartCardMarkGap)
+                .padding(.trailing, change == nil ? SeatLayerPickerSizeTokens.cartCardMarkGap : 0)
+                // Before the room behind "Change": the words take what they need.
+                .layoutPriority(1)
+                if let change {
+                    SeatLayerPickerCartChange(
+                        words: style.strings.text(.changeWord),
+                        label: ticket.changeLabel ?? "",
+                        palette: palette,
+                        action: change
+                    )
+                    .disabled(removing)
+                    Spacer(minLength: 0)
+                }
                 SeatLayerPickerCartAmount(text: ticket.amount, palette: palette)
                     .fixedSize()
                 if let open = ticket.openView(
@@ -124,6 +143,11 @@ public struct SeatLayerPickerCartCard: View {
         // The rotor reaches the removal without hunting for the ×.
         .accessibilityAction(named: Text(ticket.removeWords)) { onRemove() }
         .accessibilityIdentifier("seatlayer-cart-card")
+    }
+
+    private func change(of ticket: SeatLayerPickerCartTicket) -> (() -> Void)? {
+        guard let onChange, ticket.changeLabel != nil, let table = ticket.seat else { return nil }
+        return { onChange(table) }
     }
 }
 

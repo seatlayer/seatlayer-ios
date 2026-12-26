@@ -127,6 +127,8 @@ public struct SeatLayerPickerBuilders {
     /// Phone layout only: the card at the foot of the map.
     public var confirmCard: SeatLayerPickerPartBuilder?
     public var generalAdmissionPrompt: SeatLayerPickerPartBuilder?
+    /// The question how many guests come to a table. The ready-made seat card asks
+    /// it itself; with a builder here, or a seat card of your own, this part does.
     public var tablePrompt: SeatLayerPickerPartBuilder?
     public var suiteRequest: SeatLayerPickerPartBuilder?
     public var cartList: SeatLayerPickerPartBuilder?

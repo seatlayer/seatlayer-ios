@@ -138,7 +138,8 @@ public struct SeatLayerPickerSeatCardLayer: View {
                     pressed: seatPoint,
                     others: subject.others.compactMap {
                         seatLayerPickerSeatPoint(of: $0, controller: controller)
-                    }
+                    },
+                    table: seatLayerPickerIsWholeTable(subject.seat)
                 ),
                 tint: slots.scrim,
                 sheetTop: ownSheetHeight > 0 ? Double(area.height) - ownSheetHeight : nil,

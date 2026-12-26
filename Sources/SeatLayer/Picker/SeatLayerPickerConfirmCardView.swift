@@ -15,7 +15,9 @@ public enum SeatLayerPickerConfirmationAction: Sendable, Equatable {
 /// It is read top to bottom as one question: how it looks from there, where the
 /// seat is, what it is called and what it costs, what there is to know about
 /// it, and then the answer. It can ask about several seats beside each other
-/// too, where the page can find them.
+/// too, where the page can find them, and how many come to a table that is sold
+/// as one. Where a `SeatLayerPickerTablePrompt` stands in the same layout, it
+/// leaves such a table to that.
 ///
 /// The same card asks the opposite question over a seat the buyer taps a second
 /// time. Deliberately not a separate surface: a buyer taps a seat and expects
@@ -58,6 +60,7 @@ public struct SeatLayerPickerSeatConfirmation: View {
             )
             // A card asking about a second seat is a second card.
             .id(subject.id)
+            .onAppear { presentation.seatCardStands() }
         }
     }
 }
@@ -76,6 +79,8 @@ struct SeatLayerPickerCardSubject: Equatable {
     /// How many seats beside each other there are and can be; nil where the
     /// card can ask about one alone.
     var together: SeatLayerPickerTogetherCount?
+    /// Who comes, where it is a table that takes a number of guests.
+    var party: SeatLayerPickerTableParty?
     /// Whether they are in the cart already, and the card only still says so.
     var added = false
 
@@ -127,12 +132,13 @@ func seatLayerPickerCardQuestion(
             together: offersMore && receipt.most > 1
                 ? SeatLayerPickerTogetherCount(count: receipt.seats.count, most: receipt.most)
                 : nil,
+            party: receipt.party,
             added: true
         )
     }
     let seat: SelectedSeat
     var question = SeatLayerPickerCardQuestion.add
-    if let pending = presentation.pendingSeat {
+    if let pending = presentation.pendingSeat ?? presentation.tableForSeatCard {
         seat = pending
     } else if let candidate = presentation.candidateSeat {
         seat = candidate
@@ -151,7 +157,8 @@ func seatLayerPickerCardQuestion(
             seat: leaving.first ?? seat,
             question: .remove,
             others: Array(leaving.dropFirst()),
-            suite: snapshot?.suite(of: seat)
+            suite: snapshot?.suite(of: seat),
+            party: presentation.tableParty(of: seat, inCart: true)
         )
     }
     let seats = presentation.seatsAskedAbout(with: seat)
@@ -169,7 +176,8 @@ func seatLayerPickerCardQuestion(
                     most: together.most
                 )
                 : nil
-        }
+        },
+        party: presentation.tableParty(of: seat)
     )
 }
 
@@ -214,10 +222,11 @@ struct SeatLayerPickerConfirmationCard: View {
                 strings: style.strings
             ),
             identifier: "seatlayer-confirmation",
-            answerLabels: [primaryLabel, style.strings.text(.added)],
+            answerLabels: answerLabels,
             onAnswer: answer,
             onClose: busy ? nil : { await cancel() },
             look: look,
+            other: removeTable,
             hasView: source != nil
         ) {
             if let source { view(from: source, palette: palette) }
@@ -238,7 +247,7 @@ struct SeatLayerPickerConfirmationCard: View {
                 label: added ? style.strings.text(.added) : primaryLabel,
                 palette: palette,
                 style: slots.primaryButton,
-                quiet: removing,
+                quiet: removing && !changesGuests,
                 added: added && !reduceMotion,
                 answering: answering,
                 action: busy ? nil : { answer() }
@@ -297,6 +306,19 @@ struct SeatLayerPickerConfirmationCard: View {
         )
     }
 
+    /// The way out of the cart for a table whose guests the card asks about.
+    private var removeTable: SeatLayerPickerCardLook? {
+        guard changesGuests else { return nil }
+        let words = style.strings.text(.removeTable)
+        return SeatLayerPickerCardLook(
+            symbol: nil,
+            label: words,
+            name: words,
+            identifier: "seatlayer-confirmation-remove-table",
+            action: busy ? nil : { remove() }
+        )
+    }
+
     private var hasPhotograph: Bool {
         controller.supportsSeatViewThumbnails && seat.usableSeatViewThumb != nil
     }
@@ -337,6 +359,7 @@ struct SeatLayerPickerConfirmationCard: View {
             )
             .accessibilityIdentifier("seatlayer-confirmation-own-words")
         }
+        if isTable { tablePart(palette: palette) }
         if let count = subject.together {
             SeatLayerPickerCardCountRow(
                 row: count.row(strings: style.strings),
@@ -344,6 +367,33 @@ struct SeatLayerPickerConfirmationCard: View {
                 palette: palette,
                 onStep: busy ? nil : { presentation.stepSeatsTogether(seat, by: $0) }
             )
+        }
+    }
+
+    /// How many come to a table, or that one that is sold whole is nobody else's.
+    @ViewBuilder
+    private func tablePart(palette: SeatLayerPickerPalette) -> some View {
+        if let party, party.chooses {
+            SeatLayerPickerCardCountRow(
+                row: seatLayerPickerGuestRow(
+                    party, snapshot: controller.snapshot, strings: style.strings
+                ),
+                identifier: "seatlayer-places",
+                palette: palette,
+                onStep: busy ? nil : {
+                    presentation.stepGuests(of: seat, by: $0, inCart: removing)
+                }
+            )
+        } else {
+            let guests = party?.guests ?? seatLayerPickerGuests(of: seat)
+            SeatLayerPickerCardBox(
+                words: style.strings.text(.wholeTable),
+                detail: style.strings.text(.wholeTableNote, replacing: [
+                    "guests": seatLayerPickerGuestCount(guests, strings: style.strings),
+                ]),
+                palette: palette
+            )
+            .accessibilityIdentifier("seatlayer-confirmation-whole-table")
         }
     }
 
@@ -391,6 +441,15 @@ struct SeatLayerPickerConfirmationCard: View {
     private var removing: Bool { subject.question == .remove }
 
     private var added: Bool { subject.added }
+
+    /// Whether it is a table that is sold as one.
+    private var isTable: Bool { suite == nil && seatLayerPickerIsWholeTable(seat) }
+
+    /// Who comes to it, where the buyer says how many.
+    private var party: SeatLayerPickerTableParty? { subject.party }
+
+    /// Whether the card is about a table in the cart whose guests can be others.
+    private var changesGuests: Bool { removing && isTable && party?.chooses == true }
 
     /// Every seat the card asks about, the pressed one first.
     private var seats: [SelectedSeat] { subject.seats }
@@ -456,6 +515,7 @@ struct SeatLayerPickerConfirmationCard: View {
             seats,
             suite: suite,
             tierId: subject.tierId,
+            guests: party?.guests,
             fallbackCurrency: controller.snapshot?.currency
         )
     }
@@ -481,25 +541,42 @@ struct SeatLayerPickerConfirmationCard: View {
         return disclosure
     }
 
-    private var primaryLabel: String {
-        seats.count > 1
-            ? style.strings.text(
+    private var primaryLabel: String { answerLabels[0] }
+
+    /// The words of the button now, and then every other that it can come to show
+    /// on this card.
+    private var answerLabels: [String] {
+        let strings = style.strings
+        let now: [String]
+        if seats.count > 1 {
+            now = [strings.text(
                 removing ? SeatLayerPickerPluralKeys.removeSeats : SeatLayerPickerPluralKeys.addSeats,
                 count: seats.count
-            )
-            : seatLayerPickerCardPrimaryWords(
+            )]
+        } else if isTable {
+            now = seatLayerPickerTableAnswers(party, inCart: removing, strings: strings)
+        } else {
+            now = [seatLayerPickerCardPrimaryWords(
                 seat,
                 suite: suite,
                 question: subject.question,
-                strings: style.strings
-            )
+                strings: strings
+            )]
+        }
+        return now + [strings.text(.added)]
     }
 
     // MARK: - Answering
 
     private func answer() {
         guard !busy else { return }
-        removing ? remove() : confirm()
+        if changesGuests {
+            keepGuests()
+        } else if removing {
+            remove()
+        } else {
+            confirm()
+        }
     }
 
     /// Take the seat, and with it every other the card asks about.
@@ -537,6 +614,16 @@ struct SeatLayerPickerConfirmationCard: View {
                 )
             }
             presentation.dismissCandidate()
+        }
+    }
+
+    /// Leave a table in the cart with the number of guests on the card. It is
+    /// neither a new ticket nor one that goes, so the app hears of neither.
+    private func keepGuests() {
+        answering = true
+        controller.emitHaptic(.seatConfirmed)
+        Task { @MainActor in
+            if await !presentation.keepGuests(of: seat) { answering = false }
         }
     }
 

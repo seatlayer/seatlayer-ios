@@ -26,6 +26,19 @@ private struct SeatLayerPickerCartListCard: Identifiable {
     }
 }
 
+private struct SeatLayerPickerChangesGuestsKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Whether a seat card stands beside the cart that can ask for the guests of a
+    /// table again, as the ready-made one does.
+    var seatLayerPickerChangesGuests: Bool {
+        get { self[SeatLayerPickerChangesGuestsKey.self] }
+        set { self[SeatLayerPickerChangesGuestsKey.self] = newValue }
+    }
+}
+
 /// One card per row of seats, per other ticket, per whole suite and for the
 /// standing tickets of an area that are the same, scrolling inside whatever
 /// height the sheet gives it.
@@ -37,6 +50,8 @@ public struct SeatLayerPickerCartList: View {
     @Environment(\.seatLayerPickerWideLayout) private var pickerWide
     @Environment(\.seatLayerPickerPanelScrolls) private var panelScrolls
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.seatLayerPickerChangesGuests) private var readyMade
+    private let changesGuests: Bool
     /// Lines the buyer has dropped and the runtime has not answered for yet.
     @State private var removing: Set<String> = []
     /// Lines that were already on screen the last time the list was measured.
@@ -44,7 +59,13 @@ public struct SeatLayerPickerCartList: View {
     /// Where each newly arrived line sits in the order they land in.
     @State private var arrivals: [String: Int] = [:]
 
-    public init() {}
+    /// - Parameter changesGuests: whether a table that takes a number of guests
+    ///   has "Change" behind them, which opens its seat card again. For a layout
+    ///   of your own in which `SeatLayerConfirmCard` stands too. The ready-made
+    ///   layout needs no word of it.
+    public init(changesGuests: Bool = false) {
+        self.changesGuests = changesGuests
+    }
 
     public var body: some View {
         Group {
@@ -91,6 +112,10 @@ public struct SeatLayerPickerCartList: View {
                         held: card.held,
                         removing: removing.contains(seat.id),
                         suite: seat.ticket.suite,
+                        onChange: (changesGuests || readyMade)
+                            && presentation.mayChangeGuests(held: card.held)
+                            ? { presentation.askAboutRemoving($0) }
+                            : nil,
                         onRemove: { remove(seat.id) }
                     )
                     .seatLayerPickerArrivalPop(index: landing[seat.id] ?? -1)

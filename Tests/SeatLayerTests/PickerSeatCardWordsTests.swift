@@ -117,7 +117,8 @@ final class PickerSeatCardWordsTests: XCTestCase {
         XCTAssertEqual(names(general.only).title, "GA-1")
     }
 
-    /// Its party stands with where it is, and its name is the headline.
+    /// Its name is the headline. How many come is a question of the card's own,
+    /// further down, and is not said beside its place too.
     func testATableBookedAsOneIsNamedAsATable() throws {
         let party = try seat(#"""
         {"id":"c1","label":"T3","objectType":"table","bookingMode":"variable","minOccupancy":2,
@@ -125,9 +126,12 @@ final class PickerSeatCardWordsTests: XCTestCase {
         """#)
         XCTAssertEqual(
             names(party.only, category: nil),
-            SeatLayerPickerSeatCardNames(place: "Gallery · Guests 2–6", title: "Table T3")
+            SeatLayerPickerSeatCardNames(place: "Gallery", title: "Table T3")
         )
-        XCTAssertEqual(names(party.only, category: nil, inCart: true).place, "Gallery · Guests 3")
+        XCTAssertEqual(names(party.only, category: "Dinner", inCart: true).place, "Gallery · Dinner")
+        var named = party
+        named.rowLabel = "Table 5"
+        XCTAssertEqual(names(named.only).title, "Table 5", "the word is not said twice")
     }
 
     func testASuiteIsNamedAsTheSuiteAndNeverAsItsSeat() throws {

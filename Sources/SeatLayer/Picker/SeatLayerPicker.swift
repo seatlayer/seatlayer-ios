@@ -213,6 +213,7 @@ private struct SeatLayerPickerReadyLayout: View {
             colorScheme: colorScheme,
             snapshot: controller.snapshot
         )
+        let _ = presentation.startTables(askedBy: tableAsker)
         VStack(spacing: 0) {
             if style.options.chrome.header {
                 SeatLayerPickerPartHost(.header) {
@@ -257,6 +258,7 @@ private struct SeatLayerPickerReadyLayout: View {
             // taller than the room it is given.
             .environment(\.seatLayerPickerMapHeight, mapHeight)
             .environment(\.seatLayerPickerWideLayout, usesWideLayout)
+            .environment(\.seatLayerPickerChangesGuests, seatCardIsReadyMade)
             .background {
                 GeometryReader { geometry in
                     Color.clear
@@ -710,10 +712,12 @@ private struct SeatLayerPickerReadyLayout: View {
         }
     }
 
-    /// The card of a standing area. A page that has failed has nothing to ask
-    /// about.
+    /// The card of a standing area, or of a table that the seat card does not ask
+    /// about. A page that has failed has nothing to ask about.
     private var placesLayer: some View {
-        let prompt = presentation.activePrompt.flatMap { asksItself($0) ? nil : $0 }
+        let prompt = presentation.activePrompt.flatMap {
+            asksItself($0) || seatCardAsks($0) ? nil : $0
+        }
         return SeatLayerPickerPlacesLayer(
             prompt: statusOverlayVisible ? nil : prompt,
             topInset: topChromeHeight,
@@ -723,14 +727,36 @@ private struct SeatLayerPickerReadyLayout: View {
         .environment(\.seatLayerPickerOwnSheetHeight, ownSheetHeight)
         .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
         .accessibilitySortPriority(100)
+        .onAppear { presentation.letTablesBeAsked(by: tableAsker) }
+        .onChange(of: tableAsker) { presentation.letTablesBeAsked(by: $0) }
     }
 
-    /// Whether `prompt` has a shape of its own and stands on the map as it is:
-    /// a part of the app's, and the sheet of a table.
+    /// Whether the seat card here is the ready-made one, on every width.
+    private var seatCardIsReadyMade: Bool {
+        style.options.chrome.confirmCard
+            && builders[.confirmCard] == nil && builders[.seatConfirmation] == nil
+    }
+
+    private var tableAsker: SeatLayerPickerTableAsker {
+        seatLayerPickerTableAsker(
+            readyMadeSeatCard: seatCardIsReadyMade,
+            confirmSelection: style.options.confirmSelection,
+            ownTablePrompt: builders[.tablePrompt] != nil
+        )
+    }
+
+    /// Whether `prompt` is about to be the seat card's question.
+    private func seatCardAsks(_ prompt: SeatLayerPickerPrompt) -> Bool {
+        guard case .table = prompt else { return false }
+        return tableAsker == .card
+    }
+
+    /// Whether `prompt` is a part of the app's, with a shape of its own, and stands
+    /// on the map as it is.
     private func asksItself(_ prompt: SeatLayerPickerPrompt) -> Bool {
         switch prompt {
         case .generalAdmission: return builders[.generalAdmissionPrompt] != nil
-        case .table: return true
+        case .table: return builders[.tablePrompt] != nil
         }
     }
 

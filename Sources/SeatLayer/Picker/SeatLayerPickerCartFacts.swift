@@ -75,8 +75,10 @@ func seatLayerPickerCartCardText(
         facts = [SeatLayerPickerCartFact(word: strings.ticketCount(line.quantity))]
     case "table":
         let table = row ?? seatLayerPickerFirstWord(line.displayLabel, seat?.displayLabel) ?? label
-        name = "\(strings.text(.tableWord)) \(table)"
-        facts = [SeatLayerPickerCartFact(word: strings.text(.guestsWord), value: "\(line.quantity)")]
+        name = seatLayerPickerTableTitle(table, strings: strings)
+        facts = [SeatLayerPickerCartFact(
+            word: seatLayerPickerGuestCount(line.quantity, strings: strings)
+        )]
     default:
         name = section ?? (category.isEmpty ? label : category)
         facts = []

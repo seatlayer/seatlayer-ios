@@ -11,6 +11,8 @@ struct SeatLayerPickerCardReceipt: Equatable {
     /// How many there could have been. The page has no more to say about them,
     /// and the card keeps its shape until it goes.
     let most: Int
+    /// Who comes, where it is a table that takes a number of guests.
+    var party: SeatLayerPickerTableParty?
 }
 
 @MainActor

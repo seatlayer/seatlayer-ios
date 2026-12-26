@@ -423,7 +423,7 @@ The canonical 29 parts are:
 | `seatConfirmation` | `SeatLayerPickerSeatConfirmation` | Wide only | The buyer is asked about a seat |
 | `confirmCard` | `SeatLayerConfirmCard` | Phone only | The buyer is asked about a seat |
 | `generalAdmissionPrompt` | `SeatLayerPickerGeneralAdmissionPrompt` | Both | The buyer pressed a standing area |
-| `tablePrompt` | `SeatLayerPickerTablePrompt` | Both | The buyer pressed a table that takes a number of guests |
+| `tablePrompt` | `SeatLayerPickerTablePrompt` | Both | The buyer pressed a table that takes a number of guests, and the seat card is one of your own, switched off, or not asked for (`confirmSelection: false`). The ready-made seat card asks for the guests itself, unless you give this builder |
 | `suiteRequest` | `SeatLayerSuiteRequestCard` | Both | The buyer pressed a suite sold on request |
 | `cartList` | `SeatLayerPickerCartList` | Both | There are tickets in the cart |
 | `cartSheet` | `SeatLayerPickerCartSheet` | Phone only | On the map. The wide layout has the side panel, whose parts have builders of their own |

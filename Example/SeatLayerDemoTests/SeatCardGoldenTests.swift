@@ -156,6 +156,23 @@ final class SeatCardGoldenTests: XCTestCase {
         try assertGolden(name: "standing-card", colorScheme: .dark, view, settle: 0.4)
     }
 
+    /// A table that takes a number of guests: their number, what all of them cost,
+    /// and in the cart the two answers beside each other.
+    func testCardOfATableGolden() throws {
+        let fixture = makeFixture(table: true)
+        fixture.presentation.letTablesBeAsked(by: .card)
+        let table = try XCTUnwrap(fixture.presentation.pendingSeat)
+        try renderBothSchemes(named: "table-card", fixture: fixture) {
+            SeatLayerPickerSeatConfirmation()
+        }
+        fixture.presentation.confirmPending(animateToCart: false)
+        fixture.presentation.askAboutRemoving(table)
+        fixture.presentation.stepGuests(of: table, by: 1, inCart: true)
+        try renderBothSchemes(named: "table-card-in-cart", fixture: fixture) {
+            SeatLayerPickerSeatConfirmation()
+        }
+    }
+
     /// The card's buttons as they are drawn: side by side while the words of
     /// both can be read there, and one under the other where they can not.
     func testTheButtonsStackOnlyWhereTheyDoNotFit() throws {
@@ -243,7 +260,8 @@ final class SeatCardGoldenTests: XCTestCase {
         confirmSelection: Bool = true,
         notes: Bool = false,
         photograph: Bool = false,
-        immersive: Bool = false
+        immersive: Bool = false,
+        table: Bool = false
     ) -> Fixture {
         var options = SeatLayerPickerOptions()
         options.confirmSelection = confirmSelection
@@ -260,8 +278,10 @@ final class SeatCardGoldenTests: XCTestCase {
                     "venue-3d-v1",
                     seatLayerSeatViewThumbnailCapability,
                     seatLayerScreenPointCapability,
+                    "table-quantity-v1",
                 ].map(JSONValue.string)),
                 "commands": .array([
+                    "picker.setTableQuantity",
                     "picker.openSeatView",
                     "picker.setBuyerView",
                     "picker.setSelectionFocus",
@@ -287,7 +307,8 @@ final class SeatCardGoldenTests: XCTestCase {
         controller.accept(snapshot: snapshot(
             notes: notes,
             photograph: photograph,
-            immersive: immersive
+            immersive: immersive,
+            table: table
         ))
 
         var style = SeatLayerPickerStyleEnvironment()
@@ -298,7 +319,8 @@ final class SeatCardGoldenTests: XCTestCase {
     private func snapshot(
         notes: Bool,
         photograph: Bool,
-        immersive: Bool
+        immersive: Bool,
+        table: Bool
     ) -> JSONValue {
         var seat: [String: JSONValue] = [
             "id": "seat-1",
@@ -337,17 +359,27 @@ final class SeatCardGoldenTests: XCTestCase {
                 "modeledTarget": "Row A, eye height 1.2 m",
             ]
         }
+        if table {
+            seat["objectType"] = "table"
+            seat["bookingMode"] = "variable"
+            seat["rowLabel"] = "V6"
+            seat["seatNumber"] = .null
+            seat["minOccupancy"] = 2
+            seat["maxOccupancy"] = 6
+            seat["capacity"] = 6
+            seat["quantity"] = 4
+        }
         let seats: [JSONValue] = [.object(seat)]
         let items: [JSONValue] = [
             .object([
                 "lineKey": "line-1",
                 "label": "A-11",
                 "objectId": "row-a",
-                "objectType": "seat",
+                "objectType": table ? "table" : "seat",
                 "categoryKey": "standard",
                 "unitPrice": 45,
                 "currency": "EUR",
-                "quantity": 1,
+                "quantity": .int(table ? 4 : 1),
                 "seatId": "seat-1",
             ]),
         ]

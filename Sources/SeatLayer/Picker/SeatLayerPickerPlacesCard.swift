@@ -51,7 +51,8 @@ struct SeatLayerPickerPlacesCard<Choices: View>: View {
             answerLabels: answerLabels,
             onAnswer: onAnswer,
             onClose: answering ? nil : { await close() },
-            look: other,
+            look: nil,
+            other: other,
             hasView: false
         ) {
             EmptyView()

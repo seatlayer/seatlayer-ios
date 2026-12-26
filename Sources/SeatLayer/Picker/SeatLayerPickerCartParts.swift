@@ -34,6 +34,9 @@ struct SeatLayerPickerCartTicket {
     let notes: [SeatLayerSeatNote]
     /// The words of its ×.
     let removeWords: String
+    /// What a screen reader says for "Change" on a table that takes a number of
+    /// guests; nil for every other ticket.
+    let changeLabel: String?
     /// Whether the picker holds other tickets of the cart and not this one: the
     /// buyer chose it after the hold. With a hold of the host's the lock says
     /// which tickets are on it, and the others need no mark.
@@ -80,6 +83,12 @@ struct SeatLayerPickerCartTicket {
         offer = snapshot?.priceOffer(of: line)
         // A suite says nothing about one of its seats.
         notes = suite == nil ? seat.map { seatLayerCartNotes(for: $0, strings: strings) } ?? [] : []
+        if suite == nil, let seat, seatLayerPickerGuestsCanChange(seat, snapshot: snapshot) {
+            changeLabel = strings.text(.changeWord) + ": "
+                + ([words.name] + words.facts.map(\.text)).joined(separator: ", ")
+        } else {
+            changeLabel = nil
+        }
         let together = suite == nil ? seat?.soldTogetherCount ?? 1 : 1
         if together > 1 {
             removeWords = strings.text(SeatLayerPickerPluralKeys.removeSeats, count: together)
@@ -381,6 +390,39 @@ extension SeatLayerPickerCartAction {
             palette: palette,
             action: action
         )
+    }
+}
+
+/// "Change", behind the guests of a table: a small outlined button in the middle
+/// of a whole touch target.
+struct SeatLayerPickerCartChange: View {
+    let words: String
+    let label: String
+    let palette: SeatLayerPickerPalette
+    let action: () -> Void
+
+    /// The room beside it, which takes a press as well.
+    private static let reach: Double = 7
+
+    var body: some View {
+        Button(action: action) {
+            Text(words)
+                .seatLayerPickerFont(
+                    size: SeatLayerPickerTypeTokens.cartText.size - 1,
+                    weight: .semibold
+                )
+                .foregroundColor(palette.text)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .overlay { Capsule().strokeBorder(palette.divider, lineWidth: 1) }
+                .padding(.horizontal, Self.reach)
+                .frame(minHeight: SeatLayerPickerSizeTokens.minimumHitTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .accessibilityLabel(label)
+        .accessibilityIdentifier("seatlayer-cart-card-change")
     }
 }
 

@@ -62,7 +62,7 @@ final class PickerCartFactsTests: XCTestCase {
             section: "Gallery", row: "T2", number: nil, objectType: "table", quantity: 4
         ))
         XCTAssertEqual(text.name, "Table T2")
-        XCTAssertEqual(text.line, "Guests 4")
+        XCTAssertEqual(text.line, "4 guests")
     }
 
     /// A long line wraps between two facts, never inside one.
