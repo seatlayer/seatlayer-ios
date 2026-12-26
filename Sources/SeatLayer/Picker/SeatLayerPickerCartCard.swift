@@ -108,7 +108,7 @@ public struct SeatLayerPickerCartCard: View {
                     .padding(.bottom, SeatLayerPickerSizeTokens.cartCardPadY)
             }
         }
-        .seatLayerPickerCartCardBox(held: held, palette: palette)
+        .seatLayerPickerCartCardBox(held: held, dashed: ticket.unheld, palette: palette)
         .contentShape(Rectangle())
         .onTapGesture { ticket.showOnMap(controller: controller) }
         // A held card is never swiped: those seats belong to a hold the host

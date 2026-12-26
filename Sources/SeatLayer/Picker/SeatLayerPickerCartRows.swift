@@ -3,9 +3,11 @@ import Foundation
 /// The cards of the cart: the seats of one row together, where the first of
 /// them stood, and every other ticket on its own.
 ///
-/// The seats of a row stand in the order of their numbers.
+/// The seats of a row stand in the order of their numbers. Those that the host
+/// holds and those that it does not stand on two cards.
 func seatLayerPickerCartCards<Ticket>(
     _ tickets: [Ticket],
+    held: (Ticket) -> Bool = { _ in false },
     words: (Ticket) -> SeatLayerPickerCartCardText
 ) -> [[Ticket]] {
     var cards: [[(ticket: Ticket, number: String)]] = []
@@ -16,7 +18,7 @@ func seatLayerPickerCartCards<Ticket>(
             cards.append([(ticket, "")])
             continue
         }
-        let key = [text.name, row.text]
+        let key = [text.name, row.text, held(ticket) ? "held" : ""]
         if let index = rows[key] {
             cards[index].append((ticket, number))
         } else {

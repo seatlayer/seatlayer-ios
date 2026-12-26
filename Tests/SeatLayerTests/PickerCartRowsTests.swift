@@ -68,6 +68,25 @@ final class PickerCartRowsTests: XCTestCase {
         )
     }
 
+    /// Back from the app's checkout, the seats it holds and the one chosen since
+    /// stand on two cards.
+    func testTheSeatsOfAHoldOfTheHostHaveACardOfTheirOwn() {
+        let row = [seat("Stalls", "A", "1"), seat("Stalls", "A", "2"), seat("Stalls", "A", "3")]
+        let cards = seatLayerPickerCartCards(row, held: { $0.seatNumber != "2" }) { $0 }
+        XCTAssertEqual(cards.map { $0.map { $0.seatNumber ?? "-" } }, [["1", "3"], ["2"]])
+    }
+
+    /// Whole dashes go round an outline, close to 3 of ink and 2 of gap.
+    func testDashesFitTheLineTheyGoAlong() {
+        for length in [103.0, 5, 712.4] {
+            let step = seatLayerPickerDashes(along: length)
+            let count = length / (step[0] + step[1])
+            XCTAssertEqual(step[0] / step[1], 1.5, accuracy: 0.001)
+            XCTAssertEqual(count, count.rounded(), accuracy: 0.001)
+        }
+        XCTAssertEqual(seatLayerPickerDashes(along: 100), [3, 2])
+    }
+
     private func cards(_ tickets: [SeatLayerPickerCartCardText]) -> [[String]] {
         seatLayerPickerCartCards(tickets) { $0 }.map { $0.map { $0.seatNumber ?? "-" } }
     }

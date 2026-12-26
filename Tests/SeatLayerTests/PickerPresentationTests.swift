@@ -749,6 +749,36 @@ final class PickerPresentationTests: XCTestCase {
         XCTAssertEqual(presentation.pendingCount, 0)
     }
 
+    /// The page knows better than the cart as it was when the hold was first
+    /// seen: a hold that takes the new seats in is still the same hold here.
+    func testAPageThatSaysWhichLinesAreHeldIsCountedByWhatItSays() throws {
+        let controller = readyController(transport: PresentationTransportSpy(), commands: [])
+        let presentation = SeatLayerPickerPresentationModel(controller: controller)
+        func say(_ revision: Int, _ held: [Bool]) throws {
+            var object = try XCTUnwrap(snapshot(
+                revision: revision,
+                labels: held.indices.map { "A-\($0 + 1)" }
+            ).objectValue)
+            var cart = try XCTUnwrap(object["cart"]?.objectValue)
+            cart["items"] = .array(try zip(XCTUnwrap(cart["items"]?.arrayValue), held).map { line, held in
+                var line = try XCTUnwrap(line.objectValue)
+                line["held"] = .bool(held)
+                return .object(line)
+            })
+            object["cart"] = .object(cart)
+            object["hold"] = ["active": true, "ownership": "picker"]
+            controller.accept(snapshot: .object(object))
+        }
+
+        try say(1, [true, false])
+        XCTAssertEqual(controller.snapshot?.cartLines.map(\.held), [true, false])
+        XCTAssertEqual(presentation.pendingCount, 1)
+        try say(2, [true, false, false])
+        XCTAssertEqual(presentation.pendingCount, 2)
+        try say(3, [true, true, true])
+        XCTAssertEqual(presentation.pendingCount, 0)
+    }
+
     func testTheButtonSaysOpeningCheckoutOnlyWhileTheHostIsRunning() async throws {
         let strings = SeatLayerPickerStrings(localeIdentifier: "en")
         let securing = seatLayerCheckoutCtaState(

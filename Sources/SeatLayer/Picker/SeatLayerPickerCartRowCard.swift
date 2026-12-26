@@ -305,11 +305,19 @@ struct SeatLayerPickerCartRowCard: View {
         }
         .frame(width: chipWidth(of: ticket), height: SeatLayerPickerSizeTokens.minimumHitTarget)
         .background(alignment: .leading) {
-            Capsule()
-                .strokeBorder(palette.divider, lineWidth: 1)
-                .background(Capsule().fill(palette.surface))
-                .frame(height: SeatLayerPickerSizeTokens.cartChipHeight)
-                .padding(.trailing, Self.overhang)
+            Group {
+                if ticket.unheld {
+                    SeatLayerPickerDashedOutline(
+                        radius: SeatLayerPickerSizeTokens.cartChipHeight / 2,
+                        color: palette.mutedText
+                    )
+                } else {
+                    Capsule().strokeBorder(palette.divider, lineWidth: 1)
+                }
+            }
+            .background(Capsule().fill(palette.surface))
+            .frame(height: SeatLayerPickerSizeTokens.cartChipHeight)
+            .padding(.trailing, Self.overhang)
         }
         .modifier(SeatLayerPickerCartLeaving(removing: removing.contains(seat.id)))
     }
@@ -325,10 +333,15 @@ struct SeatLayerPickerCartRowCard: View {
         let padY = (SeatLayerPickerSizeTokens.minimumHitTarget
             - SeatLayerPickerSizeTokens.cartLineHeight) / 2
         return VStack(alignment: .leading, spacing: 0) {
-            Rectangle()
-                .fill(palette.divider)
-                .frame(height: 1)
-                .padding(.trailing, SeatLayerPickerSizeTokens.cartCardPadX)
+            Group {
+                if ticket.unheld {
+                    SeatLayerPickerDashedLine(color: palette.mutedText)
+                } else {
+                    Rectangle().fill(palette.divider)
+                }
+            }
+            .frame(height: 1)
+            .padding(.trailing, SeatLayerPickerSizeTokens.cartCardPadX)
             HStack(alignment: .top, spacing: 0) {
                 HStack(
                     alignment: .firstTextBaseline,

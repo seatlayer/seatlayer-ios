@@ -36,6 +36,10 @@ struct SeatLayerPickerCartTicket {
     let notes: [SeatLayerSeatNote]
     /// The words of its ×.
     let removeWords: String
+    /// Whether the picker holds other tickets of the cart and not this one: the
+    /// buyer chose it after the hold. With a hold of the host's the lock says
+    /// which tickets are on it, and the others need no mark.
+    let unheld: Bool
 
     init(
         line: SeatLayerPickerCartLine,
@@ -52,6 +56,7 @@ struct SeatLayerPickerCartTicket {
         self.suite = suite
         self.seat = seat
         self.category = category
+        unheld = line.held == false && snapshot?.hold.owner != "host"
         // From this line's own seat facts: a runtime that keys its cart lines
         // by row gives every seat of the row the same key, so nothing the lines
         // share may decide it.
@@ -421,8 +426,12 @@ struct SeatLayerPickerCartNotes: View {
 
 extension View {
     /// The box of a cart card. A held one has a wash of the accent and a warmer
-    /// border.
-    func seatLayerPickerCartCardBox(held: Bool, palette: SeatLayerPickerPalette) -> some View {
+    /// border. A dashed one is a ticket that nobody keeps for the buyer yet.
+    func seatLayerPickerCartCardBox(
+        held: Bool,
+        dashed: Bool = false,
+        palette: SeatLayerPickerPalette
+    ) -> some View {
         let shape = RoundedRectangle(cornerRadius: SeatLayerPickerSizeTokens.cartCardRadius)
         let ground = held
             ? palette.surface.seatLayerPickerBlended(
@@ -438,7 +447,16 @@ extension View {
             : palette.divider
         return background(ground)
             .clipShape(shape)
-            .overlay { shape.stroke(border, lineWidth: 1) }
+            .overlay {
+                if dashed {
+                    SeatLayerPickerDashedOutline(
+                        radius: SeatLayerPickerSizeTokens.cartCardRadius,
+                        color: palette.mutedText
+                    )
+                } else {
+                    shape.stroke(border, lineWidth: 1)
+                }
+            }
     }
 
     /// Centres this mark on the first line of a cart card's words, in a stack

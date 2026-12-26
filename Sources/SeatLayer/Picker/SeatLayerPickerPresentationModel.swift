@@ -973,10 +973,13 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             adoptedHoldSeats = false
             heldTickets = nil
         }
+        // A page that says which lines are on the hold knows better than what the
+        // cart was when the hold was first seen.
+        let pageSays = snapshot.cartLines.contains { $0.held != nil }
         pendingCount = heldTickets.map { held in
-            seatLayerPickerTicketsWithSuitesAsOne(
-                snapshot.cartLines.filter { !held.contains(seatLayerPickerCartRowIdentity($0)) }
-            )
+            seatLayerPickerTicketsWithSuitesAsOne(snapshot.cartLines.filter {
+                pageSays ? $0.held == false : !held.contains(seatLayerPickerCartRowIdentity($0))
+            })
         } ?? 0
         answered = answered.intersection(present)
         if let candidate = candidateSeat,
