@@ -36,7 +36,7 @@ final class PickerSelectionFlightTests: XCTestCase {
         )
         XCTAssertEqual(plan.start, .init(x: 120, y: 300))
         XCTAssertEqual(plan.end, .init(x: 260, y: 640))
-        XCTAssertLessThan(plan.control.y, 300)
+        XCTAssertEqual(SeatLayerPickerSelectionFlight.point(at: 0.5, in: plan), .init(x: 190, y: 470))
     }
 
     /// It appears at just over half size, reaches full size a fifth of the way
@@ -57,6 +57,28 @@ final class PickerSelectionFlightTests: XCTestCase {
         XCTAssertEqual(landed.opacity, 0.15, accuracy: 0.001)
     }
 
+    /// The ticket springs past the cart and is back on it as its time ends, so
+    /// it never stands still there before the count answers.
+    func testTheTicketSpringsPastTheCartAndComesBack() {
+        let way = SeatLayerPickerSelectionFlight.way(at:)
+        XCTAssertEqual(way(0), 0, accuracy: 0.001)
+        XCTAssertLessThan(way(0.3), 1)
+        XCTAssertEqual(way(0.55), 1.097, accuracy: 0.005)
+        XCTAssertGreaterThan(way(0.9), 1)
+        XCTAssertEqual(way(1), 1, accuracy: 0.001)
+
+        let plan = SeatLayerPickerSelectionFlight.plan(
+            width: 390,
+            height: 700,
+            layout: .phone,
+            reduceMotion: false,
+            origin: .init(x: 100, y: 200),
+            target: .init(x: 200, y: 600)
+        )
+        XCTAssertEqual(SeatLayerPickerSelectionFlight.place(at: 1.1, in: plan).x, 210, accuracy: 0.001)
+        XCTAssertEqual(SeatLayerPickerSelectionFlight.place(at: 1.1, in: plan).y, 640, accuracy: 0.001)
+    }
+
     func testWideFlightTargetsVisibleCartRail() {
         let plan = SeatLayerPickerSelectionFlight.plan(
             width: 1024,
@@ -66,7 +88,6 @@ final class PickerSelectionFlightTests: XCTestCase {
         )
 
         XCTAssertEqual(plan.end.x, 864)
-        XCTAssertLessThan(plan.control.y, min(plan.start.y, plan.end.y))
     }
 
     func testReduceMotionSkipsFlightAndProgressIsClamped() {

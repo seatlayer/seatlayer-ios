@@ -8,6 +8,9 @@
   button's words.
 - **The cart's number answers the ticket as it lands.** It grew half a second later.
 - **The growing number stays clear of the button.** A long amount grew into it.
+- **The ticket springs into the cart.** It stood still there, faint, for a third of a
+  second before the number answered. It flies straight now, goes a little past the cart
+  and comes back, as in the other SDKs.
 - **In 3D the pressed seat stays in view over its card,** with a map page that names
   `seat-over-card-3d-v1`. A seat low in the view was covered by its own card. For a
   card of your own there is `seatOverCard3D(_:covered:)` with `supportsSeatOverCard3D`.
