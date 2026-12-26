@@ -27,6 +27,10 @@
   Where your app has the hold, only the seats on it have the lock, and the new ones can
   be swiped out of the cart again. It needs a map page that names `cart-line-held-v1`. In
   your own cart: `held` on a cart line.
+- **Standing tickets that are the same are one line in the cart:** "Dance Floor · 2
+  tickets · Standard €50", with one × that takes them off together. With a map page that
+  names `cart-lines-remove-v1` they leave with one command. The list after the booking
+  says "Dance Floor × 3". In your own cart: `controller.removeCartLines(…)`.
 - **`SeatLayerPicker.prewarm(configuration:)` prepares the picker of one event.** With a
   map page that names `page-prepare-v1` the event's map is there before the buyer opens
   it. Without a configuration it prepares the page alone, as before.

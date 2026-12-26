@@ -353,6 +353,28 @@ public final class SeatLayerPickerController: ObservableObject {
         return try await mutation("picker.removeCartLine", ["label": .string(label)])
     }
 
+    /// Takes several lines off the cart: with one command where the page has
+    /// `cart-lines-remove-v1`, and with one after the other where it has not.
+    ///
+    /// The first refusal ends it. The lines taken off before it stay off.
+    @discardableResult
+    public func removeCartLines(_ labels: [String]) async throws -> SeatLayerPickerSnapshot? {
+        try validateNonEmpty(labels, named: "labels")
+        if labels.count > 1, removesCartLinesAtOnce {
+            return try await mutation("picker.removeCartLine", [
+                "labels": .array(labels.map(JSONValue.string)),
+            ])
+        }
+        var latest = snapshot
+        for label in labels { latest = try await removeCartLine(label: label) }
+        return latest
+    }
+
+    /// Whether one command takes several lines off the cart.
+    var removesCartLinesAtOnce: Bool {
+        supports(capability: "cart-lines-remove-v1", command: "picker.removeCartLine")
+    }
+
     @discardableResult
     public func setTableQuantity(
         label: String,

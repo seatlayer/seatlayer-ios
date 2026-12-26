@@ -174,7 +174,7 @@ public struct SeatLayerPickerCartLine: Sendable, Equatable {
     public let tierName: String?
     public let unitPrice: Double
     public let currency: String
-    public let quantity: Int
+    public internal(set) var quantity: Int
     public let seatId: String?
     public let sectionLabel: String?
     public let rowLabel: String?

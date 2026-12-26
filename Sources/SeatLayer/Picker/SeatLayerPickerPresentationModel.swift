@@ -549,15 +549,26 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         guard lines.count == labels.count else { throw cartLineUnavailable() }
         actionInFlight = true
         defer { actionInFlight = false }
+        // One label takes a whole suite off, and seats that are sold together.
+        var gone: Set<String> = []
+        var asked: [(line: SeatLayerPickerCartLine, leaving: [String])] = []
+        for line in seatLayerPickerOneLinePerSuite(lines) where !gone.contains(line.label) {
+            let leaving = labelsLeaving(with: line.label)
+            asked.append((line, leaving))
+            gone.formUnion(leaving)
+        }
         var removed: [SeatLayerPickerCartLine] = []
         do {
-            var gone: Set<String> = []
-            for line in seatLayerPickerOneLinePerSuite(lines) where !gone.contains(line.label) {
-                let leaving = labelsLeaving(with: line.label)
-                _ = try await controller.removeCartLine(label: line.label)
-                removed.append(line)
-                gone.formUnion(leaving)
-                leaving.forEach { seatRemovalSubject.send($0) }
+            if asked.count > 1, controller.removesCartLinesAtOnce {
+                _ = try await controller.removeCartLines(asked.map(\.line.label))
+                removed = asked.map(\.line)
+                asked.flatMap(\.leaving).forEach { seatRemovalSubject.send($0) }
+            } else {
+                for (line, leaving) in asked {
+                    _ = try await controller.removeCartLine(label: line.label)
+                    removed.append(line)
+                    leaving.forEach { seatRemovalSubject.send($0) }
+                }
             }
         } catch {
             if !removed.isEmpty { beginRemovalUndo(lines: removed, sessionId: sessionId) }
@@ -599,9 +610,10 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         defer { actionInFlight = false }
         var restored: [SeatLayerPickerCartLine] = []
         do {
-            for line in undo.lines {
+            // The same standing tickets come back with one hold of their number.
+            for line in seatLayerPickerStandingTogether(undo.lines) {
                 try await restoreCartLine(line)
-                restored.append(line)
+                restored += seatLayerPickerStandingLike(line, in: undo.lines)
             }
             clearRemovalUndo()
             return true

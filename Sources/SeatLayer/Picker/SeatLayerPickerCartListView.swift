@@ -26,8 +26,9 @@ private struct SeatLayerPickerCartListCard: Identifiable {
     }
 }
 
-/// One card per row of seats, per other ticket and per whole suite, scrolling
-/// inside whatever height the sheet gives it.
+/// One card per row of seats, per other ticket, per whole suite and for the
+/// standing tickets of an area that are the same, scrolling inside whatever
+/// height the sheet gives it.
 public struct SeatLayerPickerCartList: View {
     @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
     @EnvironmentObject private var controller: SeatLayerPickerController
@@ -185,10 +186,10 @@ public struct SeatLayerPickerCartList: View {
         controller.emitHaptic(.ticketRemoved)
         let leaving = rowsLeaving(with: row)
         removing.formUnion(leaving)
-        let label = row.line.label
+        let labels = row.labels
         runPickerAction(controller) {
             defer { removing.subtract(leaving) }
-            try await presentation.removeCartLine(label)
+            try await presentation.removeCartLines(labels)
         }
     }
 

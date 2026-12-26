@@ -334,8 +334,10 @@ public struct SeatLayerPickerBookedOverlay: View {
                 .multilineTextAlignment(.center)
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 6) {
-                    ForEach(seatLayerPickerBookedNames(handoff.lineItems), id: \.self) { name in
-                        Text(name)
+                    let names = seatLayerPickerBookedNames(handoff.lineItems)
+                    // Two ticket types of one area may have the same words.
+                    ForEach(names.indices, id: \.self) { index in
+                        Text(names[index])
                             .seatLayerPickerFont(size: 12, weight: .bold)
                             .foregroundColor(palette.text)
                             .padding(.horizontal, 12)

@@ -19,6 +19,7 @@ extension SeatLayerPickerController {
             return try await sendNow(command, payload)
         } catch let error as SeatLayerError {
             let label = payload?["label"]?.stringValue
+                ?? payload?["labels"]?.arrayValue?.first?.stringValue
             let line = label.flatMap { label in
                 snapshot?.cartLines.first { $0.label == label }
             }

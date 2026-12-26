@@ -81,9 +81,13 @@ struct SeatLayerPickerCartTicket {
         // A suite says nothing about one of its seats.
         notes = suite == nil ? seat.map { seatLayerCartNotes(for: $0, strings: strings) } ?? [] : []
         let together = suite == nil ? seat?.soldTogetherCount ?? 1 : 1
-        removeWords = together > 1
-            ? strings.text(SeatLayerPickerPluralKeys.removeSeats, count: together)
-            : suite?.removeText ?? strings.text(.removeSeat)
+        if together > 1 {
+            removeWords = strings.text(SeatLayerPickerPluralKeys.removeSeats, count: together)
+        } else if line.objectType == "ga" {
+            removeWords = strings.text(SeatLayerPickerPluralKeys.removeTickets, count: line.quantity)
+        } else {
+            removeWords = suite?.removeText ?? strings.text(.removeSeat)
+        }
     }
 
     /// Whether other seats leave the cart with this one.
