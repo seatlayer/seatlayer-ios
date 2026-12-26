@@ -44,8 +44,11 @@ public struct SeatLayerPickerHeader: View {
             case .nothing:
                 EmptyView()
             case .salesClosed:
+                // Offered the same share as the event's name, so long words
+                // take at most half of the room and end in an ellipsis. The
+                // cart says the same in full.
                 SeatLayerPickerSalesClosedPill()
-                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(1)
             case .hold(let expiry):
                 // Never hidden while the hold lives: a lapse ends the hold, and
                 // the pill goes with it rather than being suppressed under it.
@@ -158,7 +161,7 @@ struct SeatLayerHeaderBar<Pill: View>: View {
     private let headerReadingOrder = 800.0
 }
 
-/// The neutral pill that says an event has stopped selling.
+/// The neutral pill that says why tickets can not be bought now.
 ///
 /// Neutral, never the accent: this is a fact about the event, not a warning
 /// about the buyer's own time.
@@ -177,7 +180,9 @@ public struct SeatLayerPickerSalesClosedPill: View {
         )
         HStack(spacing: 5) {
             Image(systemName: "lock.fill").accessibilityHidden(true)
-            Text(style.strings.text(.salesClosedPill)).lineLimit(1)
+            Text(SeatLayerPickerSalesClosedWords(controller.snapshot, strings: style.strings).pill)
+                .lineLimit(1)
+                .truncationMode(.tail)
         }
         .seatLayerPickerFont(size: 12, weight: .bold)
         .foregroundColor(palette.mutedText)

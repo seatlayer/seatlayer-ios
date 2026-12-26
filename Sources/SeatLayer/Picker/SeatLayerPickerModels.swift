@@ -17,10 +17,17 @@ public struct SeatLayerPickerEventDetails: Sendable, Equatable {
     public let timezone: String?
     public let locale: String?
     public let posterURL: String?
+    /// Whether tickets can not be bought online now.
     public let salesClosed: Bool
     /// The event's date as the page writes it, in its own language and time
     /// zone. Shown when sales are closed.
     public var startsAtLabel: String? = nil
+    /// Why `salesClosed`, in the map's own word: `setup` or `testable` before
+    /// sales have opened, `paused` or `live` once online sales have closed,
+    /// `ended` after the event. Nil when the map does not say.
+    public var salesState: String? = nil
+    /// Whether the box office sells on while `salesClosed` is true.
+    public var venueSelling: Bool = false
 }
 
 public struct SeatLayerPickerBranding: Sendable, Equatable {
