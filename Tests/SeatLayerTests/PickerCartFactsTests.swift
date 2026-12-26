@@ -14,6 +14,23 @@ final class PickerCartFactsTests: XCTestCase {
         XCTAssertEqual(text.facts.map(\.value), ["D", "6"])
     }
 
+    /// Section 6 has a seat 6 as well.
+    func testANumberLikeTheSectionsNameIsStillSaid() {
+        XCTAssertEqual(card(line(section: "6", row: "D", number: "6")).line, "Row D · Seat 6")
+    }
+
+    /// What the card of a row says once, and what each of its seats says.
+    func testANumberedSeatOfARowNamesItsParts() {
+        let seat = card(line(section: "215", row: "215-28", number: "5", tier: "Child"), tierChoices: 2)
+        XCTAssertEqual(seat.row?.text, "Row 28")
+        XCTAssertEqual(seat.seatNumber, "5")
+        XCTAssertEqual(seat.type, "Child")
+        let table = card(line(section: "Gallery", row: "T2", number: nil, objectType: "table", quantity: 4))
+        XCTAssertNil(table.row)
+        XCTAssertNil(table.seatNumber)
+        XCTAssertNil(card(line(section: "Stalls", row: nil, number: "5")).row)
+    }
+
     /// The category leads the card as its dot, so its word is not said again.
     func testTheCategoryIsSaidOnlyWhereThereIsNoSection() {
         XCTAssertFalse(card(line(section: "Stalls D", row: "D", number: "6")).line.contains("Standard"))

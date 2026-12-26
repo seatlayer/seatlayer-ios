@@ -112,8 +112,8 @@ public enum SeatLayerPickerSizeTokens {
     public static let sheetHandleOverhang: Double = 22
     /// `16`
     public static let sheetHeadHeight: Double = 16
-    /// `58`
-    public static let cartCardMinHeight: Double = 58
+    /// `46`
+    public static let cartCardMinHeight: Double = 46
     /// `6`
     public static let cartCardGap: Double = 6
     /// `12`
@@ -124,12 +124,20 @@ public enum SeatLayerPickerSizeTokens {
     public static let cartCardPadY: Double = 8
     /// `8`
     public static let cartCardMarkGap: Double = 8
-    /// `2`
-    public static let cartCardLineGap: Double = 2
-    /// `19`
-    public static let cartNameLineHeight: Double = 19
-    /// `18`
-    public static let cartFactLineHeight: Double = 18
+    /// `20`
+    public static let cartLineHeight: Double = 20
+    /// `10`
+    public static let cartRowPadY: Double = 10
+    /// `6`
+    public static let cartRowGap: Double = 6
+    /// `36`
+    public static let cartChipHeight: Double = 36
+    /// `78`
+    public static let cartChipMinWidth: Double = 78
+    /// `6`
+    public static let cartChipGap: Double = 6
+    /// `16`
+    public static let cartChipIconSize: Double = 16
     /// `18`
     public static let cartActionIconSize: Double = 18
     /// `10`
@@ -544,9 +552,13 @@ public enum SeatLayerPickerSizeTokens {
         "cartCardPadX": cartCardPadX,
         "cartCardPadY": cartCardPadY,
         "cartCardMarkGap": cartCardMarkGap,
-        "cartCardLineGap": cartCardLineGap,
-        "cartNameLineHeight": cartNameLineHeight,
-        "cartFactLineHeight": cartFactLineHeight,
+        "cartLineHeight": cartLineHeight,
+        "cartRowPadY": cartRowPadY,
+        "cartRowGap": cartRowGap,
+        "cartChipHeight": cartChipHeight,
+        "cartChipMinWidth": cartChipMinWidth,
+        "cartChipGap": cartChipGap,
+        "cartChipIconSize": cartChipIconSize,
         "cartActionIconSize": cartActionIconSize,
         "cartTrayPadTop": cartTrayPadTop,
         "cartTrayPadBottom": cartTrayPadBottom,

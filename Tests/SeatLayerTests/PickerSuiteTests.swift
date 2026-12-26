@@ -460,11 +460,11 @@ final class PickerSuiteTests: XCTestCase {
         XCTAssertEqual(rows[1].suite?.detail, "8 guests · Whole suite")
         XCTAssertNil(rows[0].suite)
         XCTAssertEqual(
-            seatLayerPickerCartSeatsLine(snapshot.cartLines),
+            seatLayerPickerCartSeatsLine(snapshot.cartLines) { _ in "Row" },
             "Arena A-1, Stalls D, Arena A-2"
         )
         XCTAssertEqual(
-            seatLayerPickerCartSeatsLine(snapshot.cartLines.filter { $0.suite != nil }),
+            seatLayerPickerCartSeatsLine(snapshot.cartLines.filter { $0.suite != nil }) { _ in "Row" },
             "Stalls D"
         )
     }

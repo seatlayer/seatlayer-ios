@@ -13,8 +13,18 @@
 - **`initialBuyerView: .list` opens the picker in the list,** with a map page that
   names `first-view-list-v1`. An older page opens on the map.
 
+**Improved**
+
+- **The cart takes much less room.** The seats of one row share a card: "215 · Row 28"
+  and "4 × €80" once, and each seat as its number with a × of its own. Seats with
+  different prices stand beside theirs, and seats with a note or a view to open are
+  listed one under the other. A ticket alone in its row is one line instead of two. The
+  line under the total says a shared row once as well: "215 · Row 28 · 5, 6, 10".
+
 **Fixed**
 
+- **A cart card says the seat's number in a section of the same name.** Seat 6 in section
+  6 stood there with its row only.
 - **The close button closes the picker, at once and from everywhere.** It took one step
   back instead, out of the section or the open cart, and in a venue without zones or
   while the map was loading it did nothing at all. If your app counted on the step

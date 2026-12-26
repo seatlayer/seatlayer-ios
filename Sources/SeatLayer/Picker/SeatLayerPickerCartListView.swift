@@ -9,8 +9,21 @@ struct SeatLayerPickerCartContentHeightKey: PreferenceKey {
     }
 }
 
-/// One card per ticket or whole suite, scrolling inside whatever height the
-/// sheet gives it.
+/// One card of the list: the seats of one row, or one ticket.
+private struct SeatLayerPickerCartListCard: Identifiable {
+    let seats: [SeatLayerPickerCartSeat]
+
+    /// A row keeps its card while seats join and leave it.
+    var id: String {
+        guard let words = seats.first?.ticket.words, let row = words.row else {
+            return seats.first?.id ?? ""
+        }
+        return "row:\(words.name)\u{1f}\(row.text)"
+    }
+}
+
+/// One card per row of seats, per other ticket and per whole suite, scrolling
+/// inside whatever height the sheet gives it.
 public struct SeatLayerPickerCartList: View {
     @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
     @EnvironmentObject private var controller: SeatLayerPickerController
@@ -55,15 +68,25 @@ public struct SeatLayerPickerCartList: View {
         // of a box that had not finished opening was never built and never
         // asked for again. Two tickets drew one card and a card-shaped hole.
         VStack(spacing: SeatLayerPickerSizeTokens.cartCardGap) {
-            ForEach(rows, id: \.id) { row in
-                SeatLayerPickerCartCard(
-                    line: row.line,
-                    held: held,
-                    removing: removing.contains(row.id),
-                    suite: row.suite,
-                    onRemove: { remove(row) }
-                )
-                .seatLayerPickerArrivalPop(index: arrivals[row.id] ?? -1)
+            ForEach(cardsOfRows) { card in
+                if card.seats.count > 1 {
+                    SeatLayerPickerCartRowCard(
+                        seats: card.seats,
+                        held: held,
+                        removing: removing,
+                        arrivals: arrivals,
+                        onRemove: { remove($0) }
+                    )
+                } else if let seat = card.seats.first {
+                    SeatLayerPickerCartCard(
+                        line: seat.ticket.line,
+                        held: held,
+                        removing: removing.contains(seat.id),
+                        suite: seat.ticket.suite,
+                        onRemove: { remove(seat.id) }
+                    )
+                    .seatLayerPickerArrivalPop(index: arrivals[seat.id] ?? -1)
+                }
             }
         }
         // In the side panel the cards stand in line with its other parts, as
@@ -104,6 +127,20 @@ public struct SeatLayerPickerCartList: View {
         )
     }
 
+    /// The cards the list draws: the seats of one row share theirs.
+    private var cardsOfRows: [SeatLayerPickerCartListCard] {
+        let seats = rows.map { row in
+            SeatLayerPickerCartSeat(id: row.id, ticket: SeatLayerPickerCartTicket(
+                line: row.line,
+                suite: row.suite,
+                snapshot: controller.snapshot,
+                style: style
+            ))
+        }
+        return seatLayerPickerCartCards(seats) { $0.ticket.words }
+            .map(SeatLayerPickerCartListCard.init(seats:))
+    }
+
     /// A held card is inventory the HOST has already been handed. The picker's
     /// own hold is not a lock: those tickets are still the buyer's to change.
     private var held: Bool {
@@ -114,8 +151,8 @@ public struct SeatLayerPickerCartList: View {
     /// Removal is optimistic and silent: the line fades and its × goes inert
     /// in the same frame, and only a failure speaks — through the sheet's own
     /// inline action error. There is no toast and no Undo.
-    private func remove(_ row: SeatLayerPickerCartRow) {
-        guard !removing.contains(row.id) else { return }
+    private func remove(_ id: String) {
+        guard !removing.contains(id), let row = rows.first(where: { $0.id == id }) else { return }
         // The cue is the answer to the press, so it fires on the press rather
         // than on the runtime's reply: the card is already fading by then.
         controller.emitHaptic(.ticketRemoved)

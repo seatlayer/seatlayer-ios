@@ -579,7 +579,12 @@ public struct SeatLayerPickerCartTotalLine: View {
                 seatLayerPickerEventDateLine($0.event, locale: style.strings.resolvedLocale)
             }
         }
-        let line = seatLayerPickerCartSeatsLine(presentation.confirmedCartLines)
+        let strings = style.strings
+        let selection = controller.snapshot?.selection ?? []
+        let line = seatLayerPickerCartSeatsLine(presentation.confirmedCartLines) { line in
+            let seat = selection.first { $0.label == line.label }
+            return seat.map { seatLayerPickerRowWord($0, strings: strings) } ?? strings.text(.rowWord)
+        }
         return line.isEmpty ? nil : line
     }
 }
