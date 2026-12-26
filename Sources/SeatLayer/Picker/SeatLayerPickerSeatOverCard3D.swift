@@ -49,8 +49,11 @@ private struct SeatLayerPickerSceneCoverSender: ViewModifier {
     let cover: SeatLayerPickerSceneCover?
 
     func body(content: Content) -> some View {
-        content.task(id: cover) {
-            guard let cover, cover.covered > 0 else { return }
+        // Not while the buyer looks from a seat; back in the venue it is told anew.
+        let looking = controller.snapshot?.map.view3DTargetSeatId != nil
+        let told = looking ? nil : cover
+        return content.task(id: told) {
+            guard let cover = told, cover.covered > 0 else { return }
             // Map and card hold still first.
             try? await Task.sleep(nanoseconds: 50 * 1_000_000)
             guard !Task.isCancelled else { return }
