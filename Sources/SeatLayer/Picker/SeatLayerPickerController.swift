@@ -199,6 +199,11 @@ public final class SeatLayerPickerController: ObservableObject {
         supports(capability: "venue-3d-v1", command: "picker.setBuyerView")
     }
 
+    /// Whether the page has the seats as a list too: `setBuyerView("list")`.
+    public var supportsSeatList: Bool {
+        supports(capability: "seat-list-v1", command: "picker.setBuyerView")
+    }
+
     public var supportsSeatView: Bool {
         supports(capability: "seat-view-v1", command: "picker.openSeatView")
     }

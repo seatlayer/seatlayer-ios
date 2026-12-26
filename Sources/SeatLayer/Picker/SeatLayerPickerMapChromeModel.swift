@@ -382,6 +382,7 @@ public enum SeatLayerPickerMapControlModel {
         onMap: Bool,
         inScene: Bool = false,
         offersVenue3D: Bool,
+        offersList: Bool = false,
         offersColorblind: Bool,
         offersAccessibility: Bool
     ) -> SeatLayerPickerControlColumnPlan {
@@ -394,7 +395,9 @@ public enum SeatLayerPickerMapControlModel {
         if stands, chrome.accessibility, offersAccessibility {
             controls.append(.accessibility)
         }
-        if stands, chrome.zoom {
+        // Over the list of seats there is no camera.
+        let zooms = stands && map?.isList != true
+        if zooms, chrome.zoom {
             controls.append(.zoomIn)
             // The scene's camera has no rungs: both steps are always live.
             if !inScene, zoomInRetires(map) { retired.insert(.zoomIn) }
@@ -412,8 +415,8 @@ public enum SeatLayerPickerMapControlModel {
         // ALWAYS live: snapshot camera facts are stale after a pinch, and
         // dimming it on a stale reading strands a buyer with nowhere to press.
         // The wide rail draws no fit control of its own over the map.
-        if stands, !wide, chrome.fit { controls.append(.wholeVenue) }
-        if wide, chrome.map3D, offersVenue3D { controls.append(.viewMode) }
+        if zooms, !wide, chrome.fit { controls.append(.wholeVenue) }
+        if wide, chrome.map3D, offersVenue3D || offersList { controls.append(.viewMode) }
         if stands, chrome.showsColorblind(wide: wide), offersColorblind {
             controls.append(.colorblind)
         }

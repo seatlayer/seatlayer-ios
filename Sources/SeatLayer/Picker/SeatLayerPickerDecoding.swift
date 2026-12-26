@@ -352,6 +352,8 @@ private func decodeMap(_ value: JSONValue?) -> SeatLayerPickerMapState {
         view3DFocusedSectionId: item?["view3dFocusedSectionId"]?.stringValue,
         reportsView3DPosition: reportsView3DPosition,
         view3DPlaces: decodeVenuePlaces(item?["view3dPlaces"]),
+        view3DReturnsTo: item?["view3dReturnsTo"]?.stringValue,
+        listSectionId: item?["listSectionId"]?.stringValue,
         activeFloorId: item?["activeFloorId"]?.stringValue ?? item?["floorId"]?.stringValue,
         focusedSectionId: item?["focusedSectionId"]?.stringValue,
         focusedSection: item?["focusedSection"].flatMap(decodeSection),

@@ -2,10 +2,25 @@
 
 ## Unreleased
 
+**Added**
+
+- **Choose from a list.** With a map page that names `seat-list-v1` the Map | 3D control
+  has a third part, List: the sections, the rows of the one that is open, and a button for
+  every free seat. It is for a buyer who knows the row already, and for one who gets on
+  better with a list than with a map. The seat card, the filters and the cart are the ones
+  of the map, and VoiceOver goes into the list. In your own layout:
+  `setBuyerView("list")`, `supportsSeatList` and `snapshot.map.isList`.
+
 **Fixed**
 
+- **The close button closes the picker.** It took one step back instead, out of the
+  section or the open cart, and in a venue without zones or while the map was loading
+  it did nothing at all. `handleBack()` goes one step at a time as before, and closes
+  in such a venue too.
 - **A message on a phone's map stands over the level button.** It covered the
   button's words.
+- **The test badge never runs into the Map | 3D control.** On a very narrow phone with
+  large text it goes under the control.
 - **The cart's number answers the ticket as it lands.** It grew half a second later.
 - **The growing number stays clear of the button.** A long amount grew into it.
 - **The ticket springs into the cart.** It stood still there, faint, for a third of a

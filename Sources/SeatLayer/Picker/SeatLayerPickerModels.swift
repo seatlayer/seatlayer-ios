@@ -389,6 +389,12 @@ public struct SeatLayerPickerMapState: Sendable, Equatable {
     /// The 3D scene's levels and areas, from a page that names
     /// `venue-3d-places-v1`. Nil while the map is up.
     public let view3DPlaces: SeatLayerPickerVenuePlaces?
+    /// Where the way back from 3D leads, when it is not the map: "list" after
+    /// a look from a seat of the list.
+    public let view3DReturnsTo: String?
+    /// The section whose rows are open, while the list of seats is up in two
+    /// steps. Nil on the list of sections, and where both stand side by side.
+    public let listSectionId: String?
     public let activeFloorId: String?
     public let focusedSectionId: String?
     public let focusedSection: SeatLayerPickerSectionSummary?
@@ -411,6 +417,8 @@ public struct SeatLayerPickerMapState: Sendable, Equatable {
     public let viewportInsets: SeatLayerPickerViewportInsets?
 
     public var isVenue3D: Bool { buyerView == "venue3d" }
+    /// Whether the seats are up as a list, over the map.
+    public var isList: Bool { buyerView == "list" }
     public var showsAllFloors: Bool { floorMode == "all" }
 }
 

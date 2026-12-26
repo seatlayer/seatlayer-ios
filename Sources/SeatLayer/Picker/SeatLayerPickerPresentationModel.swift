@@ -18,7 +18,9 @@ public enum SeatLayerPickerBackStep: String, Sendable, Equatable, CaseIterable {
     case prompt
     case cart
     case confirmation
+    /// The framed section on the map, or the open one in the list of seats.
     case section
+    /// What stands in the place of the map: 3D, or the list of seats.
     case venue
     case close
 }
@@ -296,10 +298,14 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         if activePrompt != nil { return .prompt }
         if askedSuite != nil { return .confirmation }
         if sheetDetent == .open { return .cart }
-        if controller.snapshot?.map.buyerView != "map" { return .venue }
+        guard let map = controller.snapshot?.map else { return .close }
+        if !map.isList, map.buyerView != "map" { return .venue }
         if pendingSeat != nil || candidateSeat != nil { return .confirmation }
-        if controller.snapshot?.map.focusedSectionId != nil
-            || (controller.snapshot?.map.rung ?? "zones") != "zones" { return .section }
+        if map.isList { return map.listSectionId == nil ? .venue : .section }
+        // A venue without zones reads as "sections" when all of it is on the screen, and a
+        // small one as "seats": there the camera has no step left.
+        if map.focusedSectionId != nil
+            || (map.rung != "zones" && SeatLayerPickerMapControlModel.canStepBack(map)) { return .section }
         return .close
     }
 
@@ -862,8 +868,13 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
                 _ = await cancelPending()
             }
         case .section:
-            do { try await controller.zoomOut() }
-            catch let error as SeatLayerError { controller.record(error) }
+            do {
+                if controller.snapshot?.map.isList == true {
+                    _ = try await controller.overview()
+                } else {
+                    try await controller.zoomOut()
+                }
+            } catch let error as SeatLayerError { controller.record(error) }
             catch { controller.record(.transport(error.localizedDescription)) }
         case .venue:
             do {

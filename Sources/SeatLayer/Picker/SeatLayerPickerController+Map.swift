@@ -122,6 +122,10 @@ extension SeatLayerPickerController {
         try await mutation("picker.setViewMode", ["mode": .string(mode.rawValue)])
     }
 
+    /// Shows the map (`"map"`), the venue in 3D (`"venue3d"`) or the seats as a
+    /// list (`"list"`): the sections, the rows of the one that is open, and a
+    /// button for every free seat in them. A view the page does not have is not
+    /// asked for; see `supportsVenue3D` and `supportsSeatList`.
     @discardableResult
     public func setBuyerView(
         _ view: String,
@@ -130,7 +134,11 @@ extension SeatLayerPickerController {
     ) async throws -> SeatLayerPickerSnapshot? {
         try validateNonEmpty(view, named: "view")
         if let flyToSeatId { try validateNonEmpty(flyToSeatId, named: "flyToSeatId") }
-        guard supportsVenue3D else { return snapshot }
+        switch view {
+        case "list": guard supportsSeatList else { return snapshot }
+        case "map": guard supportsVenue3D || supportsSeatList else { return snapshot }
+        default: guard supportsVenue3D else { return snapshot }
+        }
         return try await mutation("picker.setBuyerView", .object(compacting: [
             "view": .string(view),
             "flyToSeatId": flyToSeatId.map(JSONValue.string),

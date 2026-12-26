@@ -12,10 +12,10 @@ func seatLayerPickerScenePlaces(
     return map.view3DPlaces
 }
 
-/// Whether the map's filters and zoom buttons work in what the buyer looks at:
-/// the map, or a scene that names its places.
+/// Whether the filters work in what the buyer looks at: the map, the list of
+/// seats, or a scene that names its places.
 func seatLayerPickerMapButtonsWork(_ map: SeatLayerPickerMapState?) -> Bool {
-    map?.buyerView == "map" || seatLayerPickerScenePlaces(map) != nil
+    map?.buyerView == "map" || map?.isList == true || seatLayerPickerScenePlaces(map) != nil
 }
 
 /// What the level button lists in the 3D scene, and where the buyer is in it.

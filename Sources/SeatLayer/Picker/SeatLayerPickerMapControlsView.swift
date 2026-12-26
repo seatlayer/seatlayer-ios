@@ -29,10 +29,11 @@ func seatLayerPickerMapChromePalette(
     )
 }
 
-/// Map or 3D, as one segmented control.
+/// Map, 3D or List, as one segmented control.
 ///
-/// Two labelled halves say what the other state is; a single icon button only
-/// says that something will change.
+/// Labelled parts say what the other views are; a single icon button only says
+/// that something will change. 3D is there where the venue has it, and List
+/// where the page does.
 public struct SeatLayerPickerBuyerViewControl: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @Environment(\.seatLayerPickerStyle) private var style
@@ -45,39 +46,51 @@ public struct SeatLayerPickerBuyerViewControl: View {
 
     public var body: some View {
         let snapshot = controller.snapshot
-        let venue3D = snapshot?.map.isVenue3D == true
         let palette = resolveSeatLayerPickerPalette(
             style: style,
             colorScheme: colorScheme,
             snapshot: snapshot
         )
-        if let snapshot,
-           ["map", "venue3d"].contains(snapshot.map.buyerView),
-           style.options.enable3D,
-           style.options.chrome.map3D,
-           snapshot.capabilities.contains("venue3d"),
-           controller.supportsVenue3D {
+        let views = SeatLayerPickerBuyerViews(
+            snapshot: snapshot,
+            options: style.options,
+            supportsVenue3D: controller.supportsVenue3D,
+            supportsSeatList: controller.supportsSeatList
+        )
+        if let up = snapshot?.map.buyerView, views.any {
             HStack(spacing: 2) {
                 segment(
                     style.strings.text(.mapView),
                     name: style.strings.text(.flat2dMap),
-                    selected: !venue3D,
+                    selected: up == "map",
                     palette: palette
                 ) {
                     _ = try await controller.setBuyerView("map")
                 }
-                segment(
-                    style.strings.text(.venue3D),
-                    name: style.strings.text(.interactive3dVenueView),
-                    selected: venue3D,
-                    palette: palette
-                ) {
-                    _ = try await controller.setBuyerView("venue3d")
+                if views.venue3D {
+                    segment(
+                        style.strings.text(.venue3D),
+                        name: style.strings.text(.interactive3dVenueView),
+                        selected: up == "venue3d",
+                        palette: palette
+                    ) {
+                        _ = try await controller.setBuyerView("venue3d")
+                    }
+                }
+                if views.list {
+                    segment(
+                        style.strings.text(.listView),
+                        name: style.strings.text(.chooseFromList),
+                        selected: up == "list",
+                        palette: palette
+                    ) {
+                        _ = try await controller.setBuyerView("list")
+                    }
                 }
             }
             // The bed is INSIDE the track's own line, the way a border-box is
-            // on the web, so the pair stands exactly as tall as the layout
-            // reserves for it.
+            // on the web, so the control stands exactly as tall as the
+            // layout reserves for it.
             .padding(3)
             .frame(minHeight: SeatLayerPickerSizeTokens.viewModeControlHeight)
             .seatLayerPickerMapPlate(palette, shape: Capsule())
@@ -275,15 +288,20 @@ public struct SeatLayerPickerMapControls: View {
         let onMap = snapshot?.map.isVenue3D != true && !immersive.panoramaChrome
         let inScene = !immersive.panoramaChrome
             && seatLayerPickerScenePlaces(snapshot?.map) != nil
+        let views = SeatLayerPickerBuyerViews(
+            snapshot: snapshot,
+            options: style.options,
+            supportsVenue3D: controller.supportsVenue3D,
+            supportsSeatList: controller.supportsSeatList
+        )
         let plan = SeatLayerPickerMapControlModel.plan(
             map: snapshot?.map,
             chrome: style.options.chrome,
             wide: usesWideLayout,
             onMap: onMap,
             inScene: inScene,
-            offersVenue3D: style.options.enable3D
-                && snapshot?.capabilities.contains("venue3d") == true
-                && controller.supportsVenue3D,
+            offersVenue3D: views.venue3D,
+            offersList: views.list,
             offersColorblind: access.colorblind,
             offersAccessibility: access.any
         )

@@ -296,6 +296,11 @@ zones, each zone with what it starts at.
 3D. Set `initialBuyerView: .map` or `.venue3D` in `SeatLayerPickerOptions` to
 decide it in the app. Where 3D cannot be shown the map stays.
 
+**Choose from a list.** With a map page that names `seat-list-v1` the Map | 3D
+control has a third part, List: the sections, the rows of the one that is open,
+and a button for every free seat, with VoiceOver too. `setBuyerView("list")` opens
+it from a button of your own.
+
 **3D made ready ahead.** While the buyer looks at the map the page makes 3D ready,
 so that it opens at once. `prepare3D: false` waits for the press and saves a
 download of about 330 kB for buyers who never open it.
@@ -494,7 +499,7 @@ is composed from the same public surface.
 | `dockBar` | `SeatLayerPickerDockBar` | Focused section and cart entry, with `SeatLayerPickerChromeOptions(dock: true)` |
 | `accessibilityFilters` | `SeatLayerPickerAccessibilityFilters` | Runtime-authored access needs |
 | `map` | `SeatLayerPickerMap` | The single renderer-owned venue surface |
-| `mapControls` | `SeatLayerPickerMapControls` | Fit, overview, zoom, access, Map/3D |
+| `mapControls` | `SeatLayerPickerMapControls` | Fit, overview, zoom, access, Map/3D/List |
 | `bestAvailable` | `SeatLayerBestSeatsForm` | Quantity/category/zone request |
 | `seatConfirmation` | `SeatLayerPickerSeatConfirmation` | Seat/tier decision on a tablet |
 | `confirmCard` | `SeatLayerConfirmCard` | Seat/tier decision on a phone |

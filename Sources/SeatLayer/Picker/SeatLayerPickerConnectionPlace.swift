@@ -82,6 +82,18 @@ func seatLayerPickerLevelsFitTopLine(
     return pillWidth <= end - start
 }
 
+/// Whether the test chip stands on the map's top line beside the Map | 3D
+/// control, `size.mapAnchorGap` away from it. `viewMode` is the control's frame
+/// in leading-edge terms. The two share the line until both are measured.
+func seatLayerPickerChipFitsTopLine(
+    inset: Double = 10,
+    chipWidth: Double?,
+    viewMode: CGRect?
+) -> Bool {
+    guard let chipWidth, chipWidth > 0, let viewMode else { return true }
+    return inset + chipWidth + SeatLayerPickerSizeTokens.mapAnchorGap <= Double(viewMode.minX)
+}
+
 /// `frame` measured from the map's left edge, turned to leading-edge terms.
 func seatLayerPickerLeadingFrame(_ frame: CGRect, mapWidth: Double, rightToLeft: Bool) -> CGRect {
     guard rightToLeft else { return frame }

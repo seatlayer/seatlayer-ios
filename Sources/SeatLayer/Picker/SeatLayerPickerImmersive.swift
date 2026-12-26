@@ -205,12 +205,20 @@ public enum SeatLayerPickerImmersive {
             || map.rung == "seats"
     }
 
-    /// Produces no request at a disabled boundary or outside venue 3D.
+    /// Produces no request at a disabled boundary or outside venue 3D, but for
+    /// the way back from the list of seats to the map.
     public static func request(
         for action: SeatLayerPickerVenue3DAction,
         snapshot: SeatLayerPickerSnapshot
     ) -> SeatLayerPickerBuyerViewRequest? {
+        if snapshot.map.isList {
+            return action == .back ? SeatLayerPickerBuyerViewRequest(view: "map") : nil
+        }
         guard snapshot.map.isVenue3D else { return nil }
+        // A look from a seat of the list leads back to that list.
+        if action == .back, let view = snapshot.map.view3DReturnsTo {
+            return SeatLayerPickerBuyerViewRequest(view: view)
+        }
         let position = position(in: snapshot)
         switch action {
         case .back:
