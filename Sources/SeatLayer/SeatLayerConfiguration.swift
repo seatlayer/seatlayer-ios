@@ -40,6 +40,10 @@ public struct SeatLayerConfiguration: Sendable {
     public var selectedObjects: [String]?
     /// Restrict buyer selection to these objects. `nil` means unrestricted.
     public var selectableObjects: [String]?
+    /// Whether the free seats left out of `selectableObjects` show as
+    /// unavailable. They look free otherwise, and a press on one does nothing.
+    /// Needs a page that names `unselectable-unavailable-v1`.
+    public var unselectableAsUnavailable: Bool = false
     /// Exact guest count required before the selection is valid.
     public var numberOfPlacesToSelect: Int?
     /// Additional data-only selection rules enforced by the shared picker.
@@ -77,7 +81,8 @@ public struct SeatLayerConfiguration: Sendable {
         selectedObjects: [String]? = nil,
         selectableObjects: [String]? = nil,
         numberOfPlacesToSelect: Int? = nil,
-        selectionValidators: [SelectionValidator]? = nil
+        selectionValidators: [SelectionValidator]? = nil,
+        unselectableAsUnavailable: Bool = false
     ) {
         self.event = event
         self.apiBase = apiBase
@@ -95,6 +100,7 @@ public struct SeatLayerConfiguration: Sendable {
         self.selectableObjects = selectableObjects
         self.numberOfPlacesToSelect = numberOfPlacesToSelect
         self.selectionValidators = selectionValidators
+        self.unselectableAsUnavailable = unselectableAsUnavailable
     }
 
     /// The `init` payload: `{ protocol, host, chrome, config }`.
@@ -124,6 +130,7 @@ public struct SeatLayerConfiguration: Sendable {
         if let selectableObjects {
             config["selectableObjects"] = .array(selectableObjects.map(JSONValue.string))
         }
+        if unselectableAsUnavailable { config["unselectableAsUnavailable"] = .bool(true) }
         if let numberOfPlacesToSelect {
             config["numberOfPlacesToSelect"] = .int(numberOfPlacesToSelect)
         }

@@ -294,7 +294,9 @@ zones, each zone with what it starts at.
 
 **Opens in 3D.** A chart whose author chose "Opens in 3D" in the Designer opens in
 3D. Set `initialBuyerView: .map` or `.venue3D` in `SeatLayerPickerOptions` to
-decide it in the app. Where 3D cannot be shown the map stays.
+decide it in the app. Where 3D cannot be shown the map stays. `leaveSlow3D: true`
+takes a picker that opened in 3D back to the map, with a message, on a device that
+draws 3D too slowly; it needs a page that names `leave-slow-3d-v1`.
 
 **Choose from a list.** With a map page that names `seat-list-v1` the Map | 3D
 control has a third part, List: the sections, the rows of the one that is open,
@@ -339,6 +341,11 @@ let options = SeatLayerPickerOptions(
 A seat's own price wins over its category's. New options reach the open map, as
 does `controller.setPricing(pricing)`. These prices are for display: charge from
 your server.
+
+**Only some seats.** `SeatLayerConfiguration(selectableObjects: ["A-1", "A-2"])` lets
+this buyer choose those seats and no others, a guest's own for example.
+`unselectableAsUnavailable: true` shows the others as unavailable, with a map page
+that names `unselectable-unavailable-v1`.
 
 **Levels.** `SelectedSeat.floorId` and `levelName` name a seat's level on a chart
 with two or more.
