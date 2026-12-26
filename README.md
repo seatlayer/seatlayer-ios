@@ -129,11 +129,13 @@ in the row, look around the view from a seat, and go back to the overview or the
 map without confirming the seat. They appear when the event's map supports them.
 
 **Prepare the picker in advance (optional).** Call `SeatLayerPicker.prewarm()`
-before you navigate to the picker. It holds no event data or credentials and is
-used by the next picker that opens.
+when the event screen appears. With the `configuration` you will open, the event's map
+comes in advance too, for an event with a public key and with a page that names
+`page-prepare-v1`. The next picker that opens uses it. It is let go after five minutes
+or on a memory warning, and `SeatLayerPicker.cancelPrewarm()` lets it go early.
 
 ```swift
-Task { try await SeatLayerPicker.prewarm() }
+Task { try await SeatLayerPicker.prewarm(configuration: configuration) }
 ```
 
 **Stay current when the buyer returns.** The ready SwiftUI picker observes

@@ -521,6 +521,18 @@ final class BridgeClientTests: XCTestCase {
         XCTAssertEqual(box.value?["bundle"]?.stringValue, "0.25.0")
     }
 
+    /// Nothing waits for an answer to it, so it carries no correlation.
+    func testPrepareIsSentWithoutAnId() async {
+        let channel = FakeChannel()
+        let client = BridgeClient(channel: channel, timeout: 5)
+        await client.sendPrepare(payload: ["event": "ev_9", "publicKey": "pk_live_9"])
+        XCTAssertEqual(channel.sent, [Envelope(
+            kind: .cmd,
+            type: "page.prepare",
+            payload: ["event": "ev_9", "publicKey": "pk_live_9"]
+        )])
+    }
+
     /// A frame kind this build predates must reach the app as `.unhandled`
     /// rather than being silently swallowed or crashing the router.
     func testAnUnknownKindIsSurfacedNotSwallowed() async {
