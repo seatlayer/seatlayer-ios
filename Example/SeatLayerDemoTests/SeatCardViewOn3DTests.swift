@@ -133,6 +133,29 @@ final class SeatCardViewOn3DTests: XCTestCase {
         XCTAssertEqual(asked, 1)
     }
 
+    /// The scene brings a seat out over its card. It is told of the card again
+    /// when the buyer is back from a look from the seat, and not meanwhile.
+    func testTheSceneIsToldOfTheCardAgainAfterALookFromTheSeat() async throws {
+        let stage = open(scene(), capabilities: ["seat-over-card-3d-v1"])
+        func told() async -> [JSONValue] {
+            await stage.page.payloads(of: "picker.frameSeat").filter { $0["covered"] != nil }
+        }
+        try await stage.show(.layer)
+        let first = await told()
+        XCTAssertEqual(first.last?["seatId"]?.stringValue, "s3")
+        var seated = scene()
+        seated.target = "s3"
+        stage.controller.accept(snapshot: seated.snapshot(revision: 2, seats: [3]))
+        try await stage.settle()
+        let looking = await told()
+        XCTAssertEqual(looking.count, first.count)
+        stage.controller.accept(snapshot: scene().snapshot(revision: 3, seats: [3]))
+        try await stage.settle()
+        let back = await told()
+        XCTAssertGreaterThan(back.count, first.count)
+        XCTAssertEqual(back.last?["seatId"]?.stringValue, "s3")
+    }
+
     /// No picture, no frame: the card is the one an earlier page has.
     func testAViewThatCanNotBeDrawnLeavesTheCardAsItWas() async throws {
         let earlier = open(scene())

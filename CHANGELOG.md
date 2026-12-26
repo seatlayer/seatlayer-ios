@@ -14,6 +14,7 @@
 - **In 3D the pressed seat stays in view over its card,** with a map page that names
   `seat-over-card-3d-v1`. A seat low in the view was covered by its own card. For a
   card of your own there is `seatOverCard3D(_:covered:)` with `supportsSeatOverCard3D`.
+  It is so again when the buyer comes back from the view of a seat.
 - **A long connection message in 3D stands under "Back to venue".** It covered the
   button's words.
 - **"Back to venue" is one press while a seat card is open.** The first press closed the
