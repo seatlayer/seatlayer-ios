@@ -142,7 +142,7 @@ public enum SeatLayerPickerSelectionFlight {
 }
 
 #if canImport(SwiftUI) && canImport(UIKit)
-/// Where the chip leaves from: the card's own centre, in picker coordinates.
+/// Where the chip leaves from: the card's own centre, on the screen.
 struct SeatLayerPickerFlightOriginKey: PreferenceKey {
     static var defaultValue: CGPoint?
     static func reduce(value: inout CGPoint?, nextValue: () -> CGPoint?) {
@@ -150,8 +150,7 @@ struct SeatLayerPickerFlightOriginKey: PreferenceKey {
     }
 }
 
-/// Where the chip lands: the footer's summary line, measured BEFORE the count
-/// reflows, so the chip aims at the number it is about to change.
+/// Where the chip lands: the cart's summary line, on the screen.
 struct SeatLayerPickerFlightTargetKey: PreferenceKey {
     static var defaultValue: CGPoint?
     static func reduce(value: inout CGPoint?, nextValue: () -> CGPoint?) {
@@ -159,16 +158,23 @@ struct SeatLayerPickerFlightTargetKey: PreferenceKey {
     }
 }
 
+/// The two ends of a flight as they were last measured. The card may be gone by
+/// the time its ticket flies. Not observed: neither end redraws the picker.
+final class SeatLayerPickerFlightAnchors {
+    var card: CGPoint?
+    var cart: CGPoint?
+}
+
 extension View {
     /// Report this view's centre as the chip's departure point.
-    func seatLayerPickerFlightOrigin(in space: CoordinateSpace) -> some View {
+    func seatLayerPickerFlightOrigin() -> some View {
         background {
             GeometryReader { geometry in
                 Color.clear.preference(
                     key: SeatLayerPickerFlightOriginKey.self,
                     value: CGPoint(
-                        x: geometry.frame(in: space).midX,
-                        y: geometry.frame(in: space).midY
+                        x: geometry.frame(in: .global).midX,
+                        y: geometry.frame(in: .global).midY
                     )
                 )
             }
@@ -176,17 +182,29 @@ extension View {
     }
 
     /// Report this view's centre as the chip's landing point.
-    func seatLayerPickerFlightTarget(in space: CoordinateSpace) -> some View {
+    func seatLayerPickerFlightTarget() -> some View {
         background {
             GeometryReader { geometry in
                 Color.clear.preference(
                     key: SeatLayerPickerFlightTargetKey.self,
                     value: CGPoint(
-                        x: geometry.frame(in: space).midX,
-                        y: geometry.frame(in: space).midY
+                        x: geometry.frame(in: .global).midX,
+                        y: geometry.frame(in: .global).midY
                     )
                 )
             }
+        }
+    }
+}
+
+extension View {
+    /// Keep what the card and the cart below this view report.
+    func seatLayerPickerFlightEnds(into anchors: SeatLayerPickerFlightAnchors) -> some View {
+        onPreferenceChange(SeatLayerPickerFlightOriginKey.self) { card in
+            if let card { anchors.card = card }
+        }
+        .onPreferenceChange(SeatLayerPickerFlightTargetKey.self) { cart in
+            if let cart { anchors.cart = cart }
         }
     }
 }
@@ -198,20 +216,38 @@ struct SeatLayerPickerSelectionFlightOverlay: View {
     let color: Color
     let layout: SeatLayerPickerSelectionFlightLayout
     let reduceMotion: Bool
-    var origin: CGPoint?
-    var target: CGPoint?
+    /// The ends as they were when the ticket left: the count it lands on grows
+    /// with it, and must not move the path.
+    @State private var origin: CGPoint?
+    @State private var target: CGPoint?
     @State private var progress = 0.0
     @State private var visible = true
 
+    init(
+        moment: SeatLayerPickerSelectionFlightMoment,
+        color: Color,
+        layout: SeatLayerPickerSelectionFlightLayout,
+        reduceMotion: Bool,
+        anchors: SeatLayerPickerFlightAnchors
+    ) {
+        self.moment = moment
+        self.color = color
+        self.layout = layout
+        self.reduceMotion = reduceMotion
+        _origin = State(initialValue: anchors.card)
+        _target = State(initialValue: anchors.cart)
+    }
+
     var body: some View {
         GeometryReader { geometry in
+            let corner = geometry.frame(in: .global).origin
             let plan = SeatLayerPickerSelectionFlight.plan(
                 width: geometry.size.width,
                 height: geometry.size.height,
                 layout: layout,
                 reduceMotion: reduceMotion,
-                origin: origin.map { .init(x: $0.x, y: $0.y) },
-                target: target.map { .init(x: $0.x, y: $0.y) }
+                origin: origin.map { .init(x: $0.x - corner.x, y: $0.y - corner.y) },
+                target: target.map { .init(x: $0.x - corner.x, y: $0.y - corner.y) }
             )
             ZStack(alignment: .topLeading) {
                 // The landing goes on after the ticket is gone, so its clock is

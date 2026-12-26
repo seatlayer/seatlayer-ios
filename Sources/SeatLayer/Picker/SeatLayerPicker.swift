@@ -196,6 +196,7 @@ private struct SeatLayerPickerReadyLayout: View {
     @State private var mapWidth: Double = 0
     @State private var mapHeight: Double?
     @State private var connectionAnchors = SeatLayerPickerConnectionAnchors()
+    @State private var flightAnchors = SeatLayerPickerFlightAnchors()
     @State private var bottomSafeInset: Double = 0
     /// How far the foot of the screen is under the picker, for a card that
     /// stands on it.
@@ -271,6 +272,7 @@ private struct SeatLayerPickerReadyLayout: View {
             .onPreferenceChange(SeatLayerPickerCardCoverKey.self) { cover in
                 if cover != cardCover { cardCover = cover }
             }
+            .seatLayerPickerFlightEnds(into: flightAnchors)
             .onPreferenceChange(SeatLayerPickerBlockedRegionsPreferenceKey.self) { entries in
                 let anchors = SeatLayerPickerConnectionAnchors(entries)
                 if anchors != connectionAnchors { connectionAnchors = anchors }
@@ -548,7 +550,8 @@ private struct SeatLayerPickerReadyLayout: View {
                     moment: flight,
                     color: flightColor,
                     layout: usesWideLayout ? .wide : .phone,
-                    reduceMotion: reduceMotion
+                    reduceMotion: reduceMotion,
+                    anchors: flightAnchors
                 )
                 .id(flight.id)
             }

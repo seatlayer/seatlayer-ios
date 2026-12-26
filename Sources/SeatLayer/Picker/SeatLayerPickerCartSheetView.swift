@@ -500,6 +500,7 @@ public struct SeatLayerPickerCartTotalLine: View {
         }
         .scaleEffect(swollen ? SeatLayerPickerSheetMetrics.swell : 1, anchor: .leading)
         .animation(seatLayerPickerAnimation(.bump, reduceMotion: reduceMotion), value: swollen)
+        .seatLayerPickerFlightTarget()
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
         .accessibilityIdentifier("seatlayer-cart-total-line")

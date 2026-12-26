@@ -207,6 +207,7 @@ struct SeatLayerPickerPanelTotalLine: View {
         }
         .foregroundColor(ink)
         .animation(seatLayerPickerAnimation(.bump, reduceMotion: reduceMotion), value: swollen)
+        .seatLayerPickerFlightTarget()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([summary, total].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(.updatesFrequently)

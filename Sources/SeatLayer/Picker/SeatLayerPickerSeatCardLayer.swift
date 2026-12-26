@@ -79,7 +79,6 @@ public struct SeatLayerPickerSeatCardLayer: View {
                 // covered.
                 SeatLayerPickerMapCover(key: "seat-card", active: subject != nil)
             }
-            .coordinateSpace(name: seatLayerPickerCardSpace)
             .onPreferenceChange(SeatLayerPickerCardHeightKey.self) { height in
                 cardHeight = height
             }
@@ -168,7 +167,7 @@ public struct SeatLayerPickerSeatCardLayer: View {
                 )
             }
         }
-        .seatLayerPickerFlightOrigin(in: .named(seatLayerPickerCardSpace))
+        .seatLayerPickerFlightOrigin()
         .seatLayerPickerStandsAtFoot(home)
         .transition(seatLayerPickerCardTransition(reduceMotion: reduceMotion))
     }
@@ -448,10 +447,6 @@ final class SeatLayerPickerSeatLiftBox: ObservableObject {
 
 /// The capability that carries `selection[].screenPoint`.
 public let seatLayerScreenPointCapability = "seat-screen-point-v1"
-
-/// The card layer's own coordinate space, so the chip's departure point is
-/// measured in the same frame the card is placed in.
-let seatLayerPickerCardSpace = "seatlayer.picker.card"
 
 struct SeatLayerPickerCardHeightKey: PreferenceKey {
     static var defaultValue: Double = 0
