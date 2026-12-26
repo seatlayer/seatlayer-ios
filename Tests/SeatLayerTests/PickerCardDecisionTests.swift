@@ -254,6 +254,30 @@ final class PickerCardDecisionTests: XCTestCase {
         XCTAssertEqual(Double(at.y), 50)
     }
 
+    func testTheCardOfATableLeavesItsChairsFree() {
+        let table = CGSize(width: 214, height: 214)
+        let seat = CGPoint(x: 300, y: 350)
+        let over = seatLayerPickerCardBesideSeat(card: card, map: map, seat: seat, table: table)
+        XCTAssertEqual(Double(over.y), 350 - 107 - edge - 140)
+        // At its side, with the whole height of the map.
+        let tall = CGSize(width: 330, height: 420)
+        let beside = seatLayerPickerCardBesideSeat(card: tall, map: map, seat: seat, table: table)
+        XCTAssertEqual(Double(beside.x), 300 + 107 + edge)
+        XCTAssertEqual(
+            seatLayerPickerCardRoomBesideSeat(map: map, seat: seat, table: table), 700 - edge * 2
+        )
+        // Of a table that fills the map its middle stays free.
+        let all = CGSize(width: 840, height: 680)
+        XCTAssertEqual(
+            seatLayerPickerCardBesideSeat(card: card, map: map, seat: seat, table: all),
+            seatLayerPickerCardBesideSeat(card: card, map: map, seat: seat)
+        )
+        XCTAssertEqual(
+            seatLayerPickerCardRoomBesideSeat(map: map, seat: seat, table: all),
+            seatLayerPickerCardRoomBesideSeat(map: map, seat: seat)
+        )
+    }
+
     // MARK: - One row of buttons
 
     /// Beside each other each gets what its words need, and half of what is

@@ -99,6 +99,14 @@ final class PickerTableCardTests: XCTestCase {
         )
     }
 
+    func testThePageIsToldOfTheGuestsAtATableAndOfTheSeatsElsewhere() throws {
+        let party = seatLayerPickerTableParty(try table(), snapshot: try decoded(cart(2)), chosen: 4)
+        XCTAssertEqual(seatLayerPickerNumberNamed(party: party, seats: 1, offersMore: false), 4)
+        XCTAssertEqual(seatLayerPickerNumberNamed(party: party, seats: 1, offersMore: true), 4)
+        XCTAssertEqual(seatLayerPickerNumberNamed(party: nil, seats: 3, offersMore: true), 3)
+        XCTAssertNil(seatLayerPickerNumberNamed(party: nil, seats: 1, offersMore: false))
+    }
+
     func testATableIsNamedOnce() {
         XCTAssertEqual(seatLayerPickerTableTitle("V6", strings: strings), "Table V6")
         XCTAssertEqual(seatLayerPickerTableTitle("table 5", strings: strings), "table 5")

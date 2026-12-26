@@ -93,23 +93,46 @@ func seatLayerPickerWordInASentence(_ word: String) -> String {
     return String(word.prefix(1)) + word.dropFirst().lowercased()
 }
 
+/// How far from the middle of a seat, or of a table that takes `table` of the
+/// map, its card stands.
+private func seatLayerPickerSeatGap(_ table: CGSize?) -> CGSize {
+    let least = CGFloat(SeatLayerPickerSizeTokens.confirmCardWideSeatGap)
+    let edge = CGFloat(SeatLayerPickerSizeTokens.confirmCardTopInset)
+    return CGSize(
+        width: max(least, (table?.width ?? 0) / 2 + edge),
+        height: max(least, (table?.height ?? 0) / 2 + edge)
+    )
+}
+
 /// Where a card belongs on a map, so that it stands beside the seat at `seat`.
 ///
 /// Over the seat, or under it where the map has no room above. A card too tall
 /// for both stands level with the seat, on the side where the map has more
 /// room, so it never covers the seat it asks about. On a map with room for none
 /// of them it stands in the middle.
-func seatLayerPickerCardBesideSeat(card: CGSize, map: CGSize, seat: CGPoint) -> CGPoint {
-    let gap = CGFloat(SeatLayerPickerSizeTokens.confirmCardWideSeatGap)
+///
+/// `table` is what a table takes of the map round `seat`: its card leaves the
+/// chairs free as well, where the map has the room for that.
+func seatLayerPickerCardBesideSeat(
+    card: CGSize,
+    map: CGSize,
+    seat: CGPoint,
+    table: CGSize? = nil
+) -> CGPoint {
+    let gap = seatLayerPickerSeatGap(table)
     let edge = CGFloat(SeatLayerPickerSizeTokens.confirmCardTopInset)
     let left = max(edge, min(seat.x - card.width / 2, map.width - edge - card.width))
-    let above = seat.y - gap - card.height
+    let above = seat.y - gap.height - card.height
     if above >= edge { return CGPoint(x: left, y: above) }
-    let below = seat.y + gap
+    let below = seat.y + gap.height
     if below + card.height <= map.height - edge { return CGPoint(x: left, y: below) }
-    let side = seat.x <= map.width / 2 ? seat.x + gap : seat.x - gap - card.width
+    let side = seat.x <= map.width / 2
+        ? seat.x + gap.width
+        : seat.x - gap.width - card.width
     guard side >= edge, side + card.width <= map.width - edge else {
-        return seatLayerPickerCardInTheMiddle(card: card, map: map)
+        return table == nil
+            ? seatLayerPickerCardInTheMiddle(card: card, map: map)
+            : seatLayerPickerCardBesideSeat(card: card, map: map, seat: seat)
     }
     let level = max(edge, min(seat.y - card.height / 2, map.height - edge - card.height))
     return CGPoint(x: side, y: level)
@@ -119,16 +142,25 @@ func seatLayerPickerCardBesideSeat(card: CGSize, map: CGSize, seat: CGPoint) -> 
 /// under it, so a long card scrolls its notes rather than cover the seat.
 ///
 /// Where that room is less than a card can be read in, the card keeps its own
-/// height, up to the map's, and stands beside the seat.
-func seatLayerPickerCardRoomBesideSeat(map: CGSize, seat: CGPoint) -> Double {
-    let gap = SeatLayerPickerSizeTokens.confirmCardWideSeatGap
+/// height, up to the map's, and stands beside the seat. At the side of a table
+/// it has all of that height at once.
+func seatLayerPickerCardRoomBesideSeat(
+    map: CGSize,
+    seat: CGPoint,
+    table: CGSize? = nil
+) -> Double {
+    let gap = seatLayerPickerSeatGap(table)
     let edge = SeatLayerPickerSizeTokens.confirmCardTopInset
-    let above = Double(seat.y) - gap - edge
-    let below = Double(map.height) - edge - Double(seat.y) - gap
+    let whole = max(0, Double(map.height) - edge * 2)
+    if table != nil {
+        let aside = Double(max(seat.x, map.width - seat.x) - gap.width) - edge
+        if aside >= SeatLayerPickerSizeTokens.confirmCardWideMaxWidth { return whole }
+    }
+    let above = Double(seat.y - gap.height) - edge
+    let below = Double(map.height - seat.y - gap.height) - edge
     let room = max(above, below)
-    return room >= SeatLayerPickerSizeTokens.confirmCardWideMinHeight
-        ? room
-        : max(0, Double(map.height) - edge * 2)
+    if room >= SeatLayerPickerSizeTokens.confirmCardWideMinHeight { return room }
+    return table == nil ? whole : seatLayerPickerCardRoomBesideSeat(map: map, seat: seat)
 }
 
 /// The middle of a map, for a card whose seat has no reported point.
