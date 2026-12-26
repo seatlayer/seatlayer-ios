@@ -299,7 +299,8 @@ decide it in the app. Where 3D cannot be shown the map stays.
 **Choose from a list.** With a map page that names `seat-list-v1` the Map | 3D
 control has a third part, List: the sections, the rows of the one that is open,
 and a button for every free seat, with VoiceOver too. `setBuyerView("list")` opens
-it from a button of your own.
+it from a button of your own, and `initialBuyerView: .list` opens the picker in it,
+with a page that names `first-view-list-v1`.
 
 **3D made ready ahead.** While the buyer looks at the map the page makes 3D ready,
 so that it opens at once. `prepare3D: false` waits for the press and saves a

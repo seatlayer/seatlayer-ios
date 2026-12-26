@@ -262,6 +262,15 @@ struct SeatLayerBridgeProfile: Sendable, Equatable {
 
         var mergedConfig = fields["config"]?.objectValue ?? [:]
         mergedConfig.merge(config) { _, profileValue in profileValue }
+        // An older page refuses to start in the list. One that does has no use
+        // for the venue's shape before it.
+        if mergedConfig["initialBuyerView"] == .string("list") {
+            if bundle?.supports(capability: "first-view-list-v1") == true {
+                mergedConfig["venueSketch"] = nil
+            } else {
+                mergedConfig["initialBuyerView"] = .string("map")
+            }
+        }
 
         var chrome = fields["chrome"]?.objectValue ?? [:]
         chrome.merge([
