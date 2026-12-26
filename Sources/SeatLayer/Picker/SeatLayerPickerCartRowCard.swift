@@ -224,27 +224,38 @@ struct SeatLayerPickerCartRowCard: View {
         let beside = priced && !priceIsLong(set)
             ? priceWidth(of: set) + SeatLayerPickerSizeTokens.cartCardMarkGap
             : 0
+        let widths = set.map { chipWidth(of: $0.ticket) }
         let lines = seatLayerPickerCartChipLines(
-            set.map { chipWidth(of: $0.ticket) },
+            widths,
             gap: gap,
             // The last target's overhang may stand over what follows it.
             room: room - beside + Self.overhang
         )
+        let places = seatLayerPickerCartChipPlaces(widths, gap: gap, lines: lines)
         return ended(by: priced ? set : nil, palette: palette) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(lines.enumerated()), id: \.offset) { _, places in
-                    HStack(spacing: gap) {
-                        ForEach(set[places], id: \.id) { seat in
-                            chip(of: seat, palette: palette)
-                                .seatLayerPickerArrivalPop(index: arrivals[seat.id] ?? -1)
-                                .transition(.seatLayerPickerCartPlace)
-                        }
-                    }
+            // Each chip at its place in one stack, not in a stack for each line:
+            // a chip that goes to the line before stays the same view and moves
+            // there.
+            ZStack(alignment: .topLeading) {
+                ForEach(Array(zip(set, places).enumerated()), id: \.element.0.id) { index, chip in
+                    self.chip(of: chip.0, palette: palette)
+                        .seatLayerPickerArrivalPop(index: arrivals[chip.0.id] ?? -1)
+                        .offset(
+                            x: chip.1.start,
+                            y: Double(chip.1.line) * SeatLayerPickerSizeTokens.minimumHitTarget
+                        )
+                        .accessibilitySortPriority(-Double(index))
+                        .transition(.seatLayerPickerCartPlace)
                 }
             }
             // As wide as what it has, so that a last target's overhang does not
             // move the price.
-            .frame(width: max(0, room - beside), alignment: .leading)
+            .frame(
+                width: max(0, room - beside),
+                height: Double(lines.count) * SeatLayerPickerSizeTokens.minimumHitTarget,
+                alignment: .topLeading
+            )
+            .accessibilityElement(children: .contain)
         }
         .padding(.trailing, SeatLayerPickerSizeTokens.cartCardPadX)
     }
