@@ -17,6 +17,9 @@
   section or the open cart, and in a venue without zones or while the map was loading
   it did nothing at all. `handleBack()` goes one step at a time as before, and closes
   in such a venue too.
+- **A picker prepared with `prewarm()` opens after a longer wait too.** The prepared page
+  gives up after ten seconds, so a buyer who read the event screen for longer got an
+  error instead of the map. Such a page is loaded again now, from the cache.
 - **A message on a phone's map stands over the level button.** It covered the
   button's words.
 - **The test badge never runs into the Map | 3D control.** On a very narrow phone with
