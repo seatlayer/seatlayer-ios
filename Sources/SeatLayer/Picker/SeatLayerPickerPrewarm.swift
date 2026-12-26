@@ -112,6 +112,13 @@ struct SeatLayerPickerPrewarmLedger: Sendable, Equatable {
     ) -> StartDecision {
         let previous = expire(now: now)
         if let entry, entry.pageURL == pageURL {
+            // The page is wanted for as long as the newest call says, and never
+            // for less than an earlier one was promised.
+            self.entry = Entry(
+                generation: entry.generation,
+                pageURL: pageURL,
+                expiresAt: max(entry.expiresAt, now + ttl)
+            )
             return .reuse(generation: entry.generation)
         }
         let replacement = Entry(
