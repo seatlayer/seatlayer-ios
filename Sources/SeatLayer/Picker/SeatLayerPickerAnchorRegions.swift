@@ -122,12 +122,12 @@ public struct SeatLayerPickerAnchorPlan: Sendable, Equatable {
         backPillHeight > 0 ? inset + backPillHeight + gap : inset
     }
 
-    /// Where the test-mode badge stands on a map that is not the immersive
-    /// scene: one line under the floor strip where that is drawn
-    /// (`floorStripHeight`), else on the map's own top line, beside the
-    /// Map | 3D control rather than under it.
+    /// Where the test-mode badge stands: one line under the floor strip where
+    /// that is drawn (`floorStripHeight`), else on the map's own top line,
+    /// beside the Map | 3D control rather than under it. In the 3D scene too:
+    /// the scene's way back starts under both.
     public func testBadgeTop(floorStripHeight: Double?) -> Double {
-        guard let floorStripHeight, floorStripHeight > 0 else { return testChipTop }
+        guard let floorStripHeight, floorStripHeight > 0 else { return inset }
         return leadingRailTop + floorStripHeight + gap
     }
 

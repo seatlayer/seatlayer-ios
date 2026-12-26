@@ -55,6 +55,10 @@ public enum SeatLayerPickerCartLanding: String, Sendable, Equatable, CaseIterabl
     case mapMayMove
 }
 
+/// The longest a ticket on its way to the cart holds the map.
+let seatLayerPickerLongestLandingMs = SeatLayerPickerMotionDurationTokens.confirmFlight
+    + SeatLayerPickerMotionDurationTokens.bump + 100
+
 public enum SeatLayerPickerPrompt: Sendable, Equatable {
     case generalAdmission(GAArea)
     case table(SelectedSeat)
@@ -128,6 +132,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     @Published public var sheetDetent: SeatLayerPickerSheetDetent
     /// Where the add choreography has got to, or nil when nothing is landing.
     @Published public private(set) var cartLanding: SeatLayerPickerCartLanding?
+    private var longestLanding: Task<Void, Never>?
     /// Whether the buyer came back from a checkout handoff and may keep
     /// choosing seats against the hold they already have.
     @Published public private(set) var resumedAfterCheckout = false
@@ -683,8 +688,17 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     // MARK: - The add choreography
 
     /// The card has gone. Nothing else may move until `chipDidLand()`.
+    ///
+    /// A layout that draws no ticket never says that it has landed, so the
+    /// landing has an end of its own.
     public func beginCartLanding() {
         cartLanding = .cardDismissed
+        longestLanding?.cancel()
+        longestLanding = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(seatLayerPickerLongestLandingMs) * 1_000_000)
+            guard !Task.isCancelled else { return }
+            self?.endCartLanding()
+        }
     }
 
     /// The chip has arrived in the tray.
@@ -695,6 +709,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
 
     /// The landing is over and the map may re-frame.
     public func endCartLanding() {
+        longestLanding?.cancel()
         guard cartLanding != nil else { return }
         cartLanding = .mapMayMove
     }

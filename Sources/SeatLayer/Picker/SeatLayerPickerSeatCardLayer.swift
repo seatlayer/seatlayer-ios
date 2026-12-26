@@ -79,7 +79,6 @@ public struct SeatLayerPickerSeatCardLayer: View {
                 // covered.
                 SeatLayerPickerMapCover(key: "seat-card", active: subject != nil)
             }
-            .coordinateSpace(name: seatLayerPickerCardSpace)
             .onPreferenceChange(SeatLayerPickerCardHeightKey.self) { height in
                 cardHeight = height
             }
@@ -168,7 +167,7 @@ public struct SeatLayerPickerSeatCardLayer: View {
                 )
             }
         }
-        .seatLayerPickerFlightOrigin(in: .named(seatLayerPickerCardSpace))
+        .seatLayerPickerFlightOrigin()
         .seatLayerPickerStandsAtFoot(home)
         .transition(seatLayerPickerCardTransition(reduceMotion: reduceMotion))
     }
@@ -211,17 +210,12 @@ public struct SeatLayerPickerSeatCardLayer: View {
     /// The question is over: the map goes back where the buyer had it, at a
     /// fixed resting place and only if they have not moved it themselves since.
     ///
-    /// A ticket on its way to the cart lands first. A layout that draws no
-    /// ticket never says that it has, so the wait has an end of its own.
+    /// A ticket on its way to the cart lands first.
     private func releaseLift() async {
-        var waited = 0
-        let longest = SeatLayerPickerMotionDurationTokens.confirmFlight
-            + SeatLayerPickerMotionDurationTokens.bump + 100
-        while !presentation.mapMayMove, waited < longest {
+        while !presentation.mapMayMove {
             try? await Task.sleep(nanoseconds: 50 * 1_000_000)
             // Another card is up: its seat keeps the lift, and adds to it.
             guard !Task.isCancelled else { return }
-            waited += 50
         }
         lift.release()
     }
@@ -453,10 +447,6 @@ final class SeatLayerPickerSeatLiftBox: ObservableObject {
 
 /// The capability that carries `selection[].screenPoint`.
 public let seatLayerScreenPointCapability = "seat-screen-point-v1"
-
-/// The card layer's own coordinate space, so the chip's departure point is
-/// measured in the same frame the card is placed in.
-let seatLayerPickerCardSpace = "seatlayer.picker.card"
 
 struct SeatLayerPickerCardHeightKey: PreferenceKey {
     static var defaultValue: Double = 0
