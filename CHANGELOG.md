@@ -61,8 +61,9 @@
   your own: `setSelectionFocus(table.id, count: guests)`, and `screenSize` of the table.
 - **`SeatLayerConfirmCard` asks about a table of any size.** A layout of your own needs no
   `SeatLayerPickerTablePrompt` beside it, and where that is up, the card leaves the table
-  to it. The ready-made picker uses the prompt where you replace the seat card or give a
-  `tablePrompt`.
+  to it. Where your layout asks for the guests in a way of its own, write
+  `SeatLayerConfirmCard(asksForGuests: false)`. The ready-made picker uses the prompt
+  where you replace the seat card or give a `tablePrompt`.
 - **Standing tickets that are the same are one line in the cart:** "Dance Floor · 2
   tickets · Standard €50", with one × that takes them off together. With a map page that
   names `cart-lines-remove-v1` they leave with one command. The list after the booking

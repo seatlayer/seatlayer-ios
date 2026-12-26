@@ -45,8 +45,11 @@ enum SeatLayerPickerTableAsker: Sendable, Equatable {
     case undecided
     /// The seat card, as about any other seat.
     case card
-    /// A prompt of its own: `SeatLayerPickerTablePrompt`, or the app's.
+    /// The ready-made prompt, `SeatLayerPickerTablePrompt`.
     case prompt
+    /// A part of the app's own. The picker then asks nowhere, also not about a
+    /// table that the cart has.
+    case app
 }
 
 /// Who asks in the ready-made layout.
@@ -59,7 +62,8 @@ func seatLayerPickerTableAsker(
     confirmSelection: Bool,
     ownTablePrompt: Bool
 ) -> SeatLayerPickerTableAsker {
-    readyMadeSeatCard && confirmSelection && !ownTablePrompt ? .card : .prompt
+    if ownTablePrompt { return .app }
+    return readyMadeSeatCard && confirmSelection ? .card : .prompt
 }
 
 /// Whether `seat` is a table that is sold as one, to one party.

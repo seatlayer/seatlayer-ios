@@ -1135,7 +1135,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// change hands for it. It changes nothing on the screen, so a view may say it
     /// while it is drawn.
     func startTables(askedBy asker: SeatLayerPickerTableAsker) {
-        guard tableAsker == .undecided, asker == .prompt || pendingTable == nil else { return }
+        guard tableAsker == .undecided, asker != .card || pendingTable == nil else { return }
         tableAsker = asker
     }
 

@@ -4,16 +4,24 @@ import UIKit
 
 /// Compact confirmation-card spelling used by the canonical builder matrix.
 public struct SeatLayerConfirmCard: View {
+    private let asksForGuests: Bool
     private let onAction: ((SeatLayerPickerConfirmationAction, SelectedSeat) -> Void)?
 
+    /// - Parameters:
+    ///   - asksForGuests: whether the card asks how many come to a table that takes
+    ///     a number of guests. Set it to false where your layout asks that itself:
+    ///     the table stays in `pendingTable` until `confirmTable(_:)`.
+    ///   - onAction: hears what the buyer did, once for each seat.
     public init(
+        asksForGuests: Bool = true,
         onAction: ((SeatLayerPickerConfirmationAction, SelectedSeat) -> Void)? = nil
     ) {
+        self.asksForGuests = asksForGuests
         self.onAction = onAction
     }
 
     public var body: some View {
-        SeatLayerPickerSeatConfirmation(onAction: onAction)
+        SeatLayerPickerSeatConfirmation(asksForGuests: asksForGuests, onAction: onAction)
     }
 }
 

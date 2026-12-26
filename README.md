@@ -516,7 +516,7 @@ is composed from the same public surface.
 | `seatConfirmation` | `SeatLayerPickerSeatConfirmation` | Seat/tier decision on a tablet |
 | `confirmCard` | `SeatLayerConfirmCard` | Seat/tier decision on a phone |
 | `generalAdmissionPrompt` | `SeatLayerPickerGeneralAdmissionPrompt` | The card of a standing area: ticket type and number |
-| `tablePrompt` | `SeatLayerPickerTablePrompt` | How many guests at a table. The ready-made seat card asks it itself; this is for a seat card of your own |
+| `tablePrompt` | `SeatLayerPickerTablePrompt` | How many guests at a table. The ready-made seat card asks it itself; this is for a seat card of your own. In a layout of your own that asks for the guests itself: `SeatLayerConfirmCard(asksForGuests: false)` |
 | `suiteRequest` | `SeatLayerSuiteRequestCard` | A suite sold on request, and the form that asks for it |
 | `cartList` | `SeatLayerPickerCartList` | Confirmed lines, a whole suite as one, and removal. `changesGuests: true` puts "Change" on a table where `SeatLayerConfirmCard` stands too |
 | `cartSheet` | `SeatLayerPickerCartSheet` | A phone's expandable cart, under the waiting line's note |

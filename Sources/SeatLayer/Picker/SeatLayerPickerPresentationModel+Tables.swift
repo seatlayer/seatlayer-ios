@@ -68,9 +68,11 @@ extension SeatLayerPickerPresentationModel {
 
     /// Whether the cart may offer to change the guests of a table, where a card
     /// that can ask for them stands beside it. Those on a hold that the app has
-    /// are not the buyer's to change.
+    /// are not the buyer's to change, and a part of the app's own knows no such
+    /// question.
     func mayChangeGuests(held: Bool) -> Bool {
         !options.readOnly
+            && tableAsker != .app
             && controller.takesTableQuantity
             && !controller.saysSalesClosed
             && !held

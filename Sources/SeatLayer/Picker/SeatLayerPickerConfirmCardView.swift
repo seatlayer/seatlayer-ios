@@ -28,6 +28,7 @@ public struct SeatLayerPickerSeatConfirmation: View {
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.seatLayerPickerCardSubject) private var given
     private let maxHeight: Double?
+    private let asksForGuests: Bool
     private let onAction: ((SeatLayerPickerConfirmationAction, SelectedSeat) -> Void)?
 
     /// - Parameters:
@@ -35,16 +36,22 @@ public struct SeatLayerPickerSeatConfirmation: View {
     ///     (see `seatLayerConfirmCardRoom`). Without it the card takes at most
     ///     72% of the screen. Past the room the view leaves the card first, and
     ///     then its words scroll above its buttons.
+    ///   - asksForGuests: whether the card asks how many come to a table that takes
+    ///     a number of guests. Set it to false where your layout asks that itself:
+    ///     the table stays in `pendingTable` until `confirmTable(_:)`.
     ///   - onAction: hears what the buyer did, once for each seat.
     public init(
         maxHeight: Double? = nil,
+        asksForGuests: Bool = true,
         onAction: ((SeatLayerPickerConfirmationAction, SelectedSeat) -> Void)? = nil
     ) {
         self.maxHeight = maxHeight
+        self.asksForGuests = asksForGuests
         self.onAction = onAction
     }
 
     public var body: some View {
+        let _ = asksForGuests ? () : presentation.startTables(askedBy: .app)
         // The layer around the card says what it is about, and says it once more
         // while the card goes: an answered card leaves as it was.
         if let subject = given ?? seatLayerPickerCardQuestion(

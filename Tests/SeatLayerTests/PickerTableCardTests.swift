@@ -192,7 +192,8 @@ final class PickerTableCardTests: XCTestCase {
         XCTAssertEqual(asker(true, true, false), .card)
         XCTAssertEqual(asker(false, true, false), .prompt)
         XCTAssertEqual(asker(true, false, false), .prompt)
-        XCTAssertEqual(asker(true, true, true), .prompt)
+        XCTAssertEqual(asker(true, true, true), .app)
+        XCTAssertEqual(asker(false, false, true), .app)
     }
 
     func testTheOpenQuestionGoesToTheCardThatAsks() {
@@ -235,6 +236,32 @@ final class PickerTableCardTests: XCTestCase {
 
         prompt = nil
         XCTAssertEqual(presentation.tableForSeatCard?.label, "V6")
+    }
+
+    /// An app that asks for the guests in a part of its own is the only one that
+    /// does, also once the cart has the table.
+    func testWhereTheAppAsksThePickerNeverDoes() async throws {
+        let picker = self.picker(answers: ["picker.setTableQuantity": ["snapshot": cart(4, revision: 2)]])
+        let presentation = picker.presentation
+        picker.controller.accept(snapshot: cart(2))
+        // The app's part is up already when the seat card is drawn first.
+        presentation.startTables(askedBy: .app)
+        presentation.seatCardStands()
+        XCTAssertNil(presentation.tableForSeatCard)
+        XCTAssertNil(presentation.pendingSeat)
+        let pending = try XCTUnwrap(presentation.pendingTable)
+        XCTAssertEqual(presentation.activePrompt, .table(pending))
+
+        try await presentation.setTableQuantity(label: "V6", quantity: 4)
+        presentation.confirmTable(pending)
+        XCTAssertNil(presentation.pendingTable)
+        XCTAssertEqual(presentation.confirmedCartLines.map(\.quantity), [4])
+        XCTAssertTrue(presentation.canCheckout)
+
+        presentation.acceptRetap(try table(["quantity": 4]))
+        XCTAssertEqual(presentation.cardIntent, .remove)
+        XCTAssertNil(presentation.tableParty(of: try table(), inCart: true))
+        XCTAssertFalse(presentation.mayChangeGuests(held: false))
     }
 
     func testASecondPressOnATableThePromptAsksAboutRaisesNoCard() throws {
