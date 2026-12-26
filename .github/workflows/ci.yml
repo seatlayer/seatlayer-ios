@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, navin/check-build]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -14,7 +14,7 @@ on:
 
 jobs:
   test-and-build:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Check public repository hygiene
