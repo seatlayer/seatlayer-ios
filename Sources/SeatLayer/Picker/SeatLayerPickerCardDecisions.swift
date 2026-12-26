@@ -414,6 +414,14 @@ func seatLayerPickerTableIdentity(
     return parts
 }
 
+/// How many guests a selected place is paid for: a table booked as one has its
+/// price for each of them, and everything else is one ticket.
+func seatLayerPickerGuests(of seat: SelectedSeat) -> Int {
+    let mode = seat.bookingMode?.trimmingCharacters(in: .whitespaces) ?? ""
+    guard seat.objectType?.rawValue == "table", !mode.isEmpty else { return 1 }
+    return max(1, seat.quantity ?? (mode == "variable" ? seat.minOccupancy : seat.capacity) ?? 1)
+}
+
 /// A table's name as the runtime sends it: the row, else its display label.
 func seatLayerPickerTableName(_ seat: SelectedSeat) -> String {
     [seat.rowLabel, seat.displayLabel]
