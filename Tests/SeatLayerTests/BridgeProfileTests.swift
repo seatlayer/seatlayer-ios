@@ -117,7 +117,7 @@ final class BridgeProfileTests: XCTestCase {
     func testABundleWithNoCommandsOrEventsStillBoots() throws {
         let profile = SeatLayerBridgeProfile.picker()
         let bare = BundleInfo([
-            "bundle": "1.7.18",
+            "bundle": "1.7.19",
             "protocol": ["min": 1, "max": 2],
             "capabilities": .array(
                 profile.requiredCapabilities.map(JSONValue.string)
@@ -163,7 +163,7 @@ final class BridgeProfileTests: XCTestCase {
     func testPickerProfileReportsAMissingRequiredCapability() {
         let profile = SeatLayerBridgeProfile.picker()
         let incomplete = BundleInfo([
-            "bundle": "1.7.18",
+            "bundle": "1.7.19",
             "protocol": ["min": 1, "max": 2],
             "capabilities": .array(
                 profile.requiredCapabilities.dropLast().map(JSONValue.string)
@@ -199,7 +199,7 @@ final class BridgeProfileTests: XCTestCase {
         events: [String]? = nil
     ) -> BundleInfo {
         BundleInfo([
-            "bundle": "1.7.18",
+            "bundle": "1.7.19",
             "protocol": ["min": 1, "max": 2],
             "capabilities": .array(
                 (capabilities ?? profile.requiredCapabilities + ["native-seat-view-chrome-v1"])
