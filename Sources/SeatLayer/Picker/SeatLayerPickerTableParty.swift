@@ -25,6 +25,17 @@ struct SeatLayerPickerTableParty: Equatable {
     func stepped(by step: Int) -> Int { min(max(guests + step, least), most) }
 }
 
+/// The number the page is told with the seat of a card: the guests who come to a
+/// table, where it lights as many chairs, or else how many seats are asked for.
+/// Nil where the card asks about one seat only.
+func seatLayerPickerNumberNamed(
+    party: SeatLayerPickerTableParty?,
+    seats: Int,
+    offersMore: Bool
+) -> Int? {
+    party?.guests ?? (offersMore ? seats : nil)
+}
+
 /// Which card asks how many guests come to a table.
 enum SeatLayerPickerTableAsker: Sendable, Equatable {
     /// The layout has not said. A table prompt that stands in it asks, and

@@ -402,6 +402,25 @@ public struct SeatLayerScreenPoint: Codable, Sendable, Equatable {
     }
 }
 
+/// How much of the map surface a table takes, in points, its chairs included.
+///
+/// Reported only by a runtime that advertises `table-card-v1`.
+public struct SeatLayerScreenSize: Codable, Sendable, Equatable {
+    public var width: Double?
+    public var height: Double?
+
+    private enum CodingKeys: String, CodingKey {
+        case width = "w"
+        case height = "h"
+    }
+
+    /// Whether both lengths arrived and are usable.
+    public var isComplete: Bool {
+        guard let width, let height else { return false }
+        return width.isFinite && height.isFinite && width > 0 && height > 0
+    }
+}
+
 /// A reference to one authored seat-view image.
 public struct SeatViewThumb: Codable, Sendable, Equatable {
     /// The asset reference, as the runtime wrote it.
@@ -503,6 +522,9 @@ public struct SelectedSeat: Codable, Sendable, Equatable {
     public var status: SeatStatus?
     /// Where the seat sits on the map, under `seat-screen-point-v1`.
     public var screenPoint: SeatLayerScreenPoint?
+    /// What a table that is sold as one takes of the map round `screenPoint`,
+    /// under `table-card-v1`. Nil for a seat.
+    public var screenSize: SeatLayerScreenSize?
     /// The authored photograph of the view, under `seat-view-thumbnail-v1`.
     public var seatViewThumb: SeatViewThumb?
     /// Straight-line distance from the seat to the stage, in metres. Only
