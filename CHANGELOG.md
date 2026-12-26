@@ -56,6 +56,9 @@
   the card listed each type at its price before the offer, and the cart had the
   price to pay. With map 1.7.16 both say the price to pay, and so does a standing
   area.
+- **The pressed seat stays in view with a ticket in the cart.** After the first
+  ticket the map did not move up any more when a card opened, so a seat in the
+  lower half of the map lay behind its own card, without its light.
 - **Colour-blind-safe colours in 3D.** The venue in 3D takes the ticket colours of
   the map when the setting is on.
 - **The whole venue is as large as the map lets it be.** The picker kept 56 points

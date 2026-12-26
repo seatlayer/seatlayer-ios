@@ -213,53 +213,27 @@ struct SeatLayerPickerSelectionFlightOverlay: View {
                 origin: origin.map { .init(x: $0.x, y: $0.y) },
                 target: target.map { .init(x: $0.x, y: $0.y) }
             )
-            if visible, !plan.skipped {
-                let figure = SeatLayerPickerSelectionFlight.scaleAndOpacity(at: progress)
-                Text(moment.label)
-                    .seatLayerPickerFont(size: 11, weight: .bold)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .foregroundColor(seatLayerPickerFlyingInk(color))
-                    .padding(.horizontal, 7)
-                    .frame(minWidth: 24, minHeight: 24)
-                    .background(Capsule().fill(color))
-                    .modifier(SeatLayerPickerQuadraticFlightEffect(
-                        progress: progress,
-                        plan: plan
-                    ))
-                    .opacity(figure.opacity)
-                    .scaleEffect(figure.scale)
-                    .task(id: moment.id) {
-                        progress = 0
-                        visible = true
-                        await Task.yield()
-                        withAnimation(.timingCurve(
-                            SeatLayerPickerCurveTokens.spring.x1,
-                            SeatLayerPickerCurveTokens.spring.y1,
-                            SeatLayerPickerCurveTokens.spring.x2,
-                            SeatLayerPickerCurveTokens.spring.y2,
-                            duration: Double(plan.durationMilliseconds) / 1000
-                        )) {
-                            progress = 1
-                        }
-                        try? await Task.sleep(
-                            nanoseconds: UInt64(plan.durationMilliseconds) * 1_000_000
-                        )
-                        guard !Task.isCancelled else { return }
-                        visible = false
-                        // The landing is the chip's to call — never a clock
-                        // somewhere else guessing at its flight: the count
-                        // swells and the map pulls back only now.
-                        presentation.chipDidLand()
-                        try? await Task.sleep(
-                            nanoseconds: UInt64(SeatLayerPickerMotionDurationTokens.bump)
-                                * 1_000_000
-                        )
-                        guard !Task.isCancelled else { return }
-                        // The backstop that frees the map: a composition that
-                        // draws no swell must not leave the lift standing.
-                        presentation.endCartLanding()
-                    }
+            ZStack(alignment: .topLeading) {
+                // The landing goes on after the ticket is gone, so its clock is
+                // not the ticket's own.
+                Color.clear.task(id: moment.id) { await fly(plan) }
+                if visible, !plan.skipped {
+                    let figure = SeatLayerPickerSelectionFlight.scaleAndOpacity(at: progress)
+                    Text(moment.label)
+                        .seatLayerPickerFont(size: 11, weight: .bold)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .foregroundColor(seatLayerPickerFlyingInk(color))
+                        .padding(.horizontal, 7)
+                        .frame(minWidth: 24, minHeight: 24)
+                        .background(Capsule().fill(color))
+                        .modifier(SeatLayerPickerQuadraticFlightEffect(
+                            progress: progress,
+                            plan: plan
+                        ))
+                        .opacity(figure.opacity)
+                        .scaleEffect(figure.scale)
+                }
             }
         }
         // Origin and target are measured on screen; a right-to-left layout
@@ -267,6 +241,35 @@ struct SeatLayerPickerSelectionFlightOverlay: View {
         .environment(\.layoutDirection, .leftToRight)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    @MainActor
+    private func fly(_ plan: SeatLayerPickerSelectionFlightPlan) async {
+        if !plan.skipped {
+            progress = 0
+            visible = true
+            await Task.yield()
+            withAnimation(.timingCurve(
+                SeatLayerPickerCurveTokens.spring.x1,
+                SeatLayerPickerCurveTokens.spring.y1,
+                SeatLayerPickerCurveTokens.spring.x2,
+                SeatLayerPickerCurveTokens.spring.y2,
+                duration: Double(plan.durationMilliseconds) / 1000
+            )) {
+                progress = 1
+            }
+            try? await Task.sleep(nanoseconds: UInt64(plan.durationMilliseconds) * 1_000_000)
+            guard !Task.isCancelled else { return }
+            visible = false
+        }
+        // The landing is the ticket's to call: the count swells and the map
+        // pulls back only now.
+        presentation.chipDidLand()
+        try? await Task.sleep(
+            nanoseconds: UInt64(SeatLayerPickerMotionDurationTokens.bump) * 1_000_000
+        )
+        guard !Task.isCancelled else { return }
+        presentation.endCartLanding()
     }
 }
 

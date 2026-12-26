@@ -670,6 +670,26 @@ final class PickerPresentationTests: XCTestCase {
         XCTAssertTrue(presentation.mapMayMove)
     }
 
+    func testALandingThatNobodyDrawsEndsAndFreesTheMap() async throws {
+        let transport = PresentationTransportSpy()
+        let controller = readyController(transport: transport, commands: [])
+        let presentation = SeatLayerPickerPresentationModel(controller: controller)
+        controller.accept(snapshot: snapshot(revision: 1, labels: ["A-1"]))
+
+        // Never a landing of the first time that ends the second one early.
+        presentation.confirmPending()
+        try await Task.sleep(nanoseconds: UInt64(seatLayerPickerLongestLandingMs / 2) * 1_000_000)
+        presentation.beginCartLanding()
+        presentation.chipDidLand()
+        XCTAssertFalse(presentation.mapMayMove)
+
+        for _ in 0..<100 where !presentation.mapMayMove {
+            try await Task.sleep(nanoseconds: 50 * 1_000_000)
+        }
+        XCTAssertEqual(presentation.cartLanding, .mapMayMove)
+        XCTAssertTrue(presentation.mapMayMove)
+    }
+
     func testSeatsAHoldArrivesWithAreAdoptedAndLaterTapsStillAsk() throws {
         let transport = PresentationTransportSpy()
         let controller = readyController(transport: transport, commands: [])
