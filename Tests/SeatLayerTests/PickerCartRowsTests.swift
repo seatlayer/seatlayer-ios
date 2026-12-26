@@ -45,6 +45,19 @@ final class PickerCartRowsTests: XCTestCase {
         XCTAssertEqual(seatLayerPickerCartChipLines([], gap: 2, room: 200), [])
     }
 
+    func testAChipOfTheNextLineStartsAtItsStart() {
+        let widths: [Double] = [80, 90, 80]
+        XCTAssertEqual(
+            seatLayerPickerCartChipPlaces(widths, gap: 2, lines: [0..<2, 2..<3]),
+            [
+                SeatLayerPickerCartChipPlace(line: 0, start: 0),
+                SeatLayerPickerCartChipPlace(line: 0, start: 82),
+                SeatLayerPickerCartChipPlace(line: 1, start: 0),
+            ]
+        )
+        XCTAssertEqual(seatLayerPickerCartChipPlaces([], gap: 2, lines: []), [])
+    }
+
     private func seat(_ section: String, _ row: String, _ number: String) -> SeatLayerPickerCartCardText {
         let fact = SeatLayerPickerCartFact(word: "Row", value: row)
         return SeatLayerPickerCartCardText(

@@ -105,3 +105,25 @@ func seatLayerPickerCartChipLines(
     if start < widths.count { lines.append(start..<widths.count) }
     return lines
 }
+
+/// Where a chip stands: its line, counted from 0, and how far from the line's
+/// start.
+struct SeatLayerPickerCartChipPlace: Equatable {
+    let line: Int
+    let start: Double
+}
+
+/// The places of chips of `widths` that stand in `lines`, `gap` apart.
+func seatLayerPickerCartChipPlaces(
+    _ widths: [Double],
+    gap: Double,
+    lines: [Range<Int>]
+) -> [SeatLayerPickerCartChipPlace] {
+    lines.enumerated().flatMap { line, chips -> [SeatLayerPickerCartChipPlace] in
+        var start = 0.0
+        return chips.map { chip in
+            defer { start += widths[chip] + gap }
+            return SeatLayerPickerCartChipPlace(line: line, start: start)
+        }
+    }
+}
