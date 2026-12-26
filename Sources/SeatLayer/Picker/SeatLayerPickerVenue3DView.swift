@@ -293,7 +293,7 @@ public struct SeatLayerVenue3D: View {
     ) -> some View {
         // The chip with a word gives up some of its width before the row it
         // stands in scrolls.
-        let width = labelled ? wordChipWidth(label, others: others) : nil
+        let word: (width: Double?, lines: Int) = labelled ? wordChip(label, others: others) : (nil, 1)
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: symbol)
@@ -308,8 +308,10 @@ public struct SeatLayerVenue3D: View {
                             size: SeatLayerPickerSizeTokens.immersiveNavChipFontSize,
                             weight: .heavy
                         )
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .lineLimit(word.lines)
+                        .multilineTextAlignment(.leading)
+                        .minimumScaleFactor(seatLayerPickerWordButtonLeastScale)
+                        .padding(.vertical, word.lines > 1 ? 4 : 0)
                 }
             }
             .foregroundColor(SeatLayerPickerPalette.immersiveGlassInk)
@@ -319,7 +321,7 @@ public struct SeatLayerVenue3D: View {
                     ? SeatLayerPickerSizeTokens.immersiveNavChipPaddingX
                     : 0
             )
-            .frame(width: width.map { CGFloat($0) })
+            .frame(width: word.width.map { CGFloat($0) })
             .frame(
                 minWidth: labelled ? 0 : SeatLayerPickerSizeTokens.immersiveNavCloseSize,
                 minHeight: SeatLayerPickerSizeTokens.immersiveNavChipHeight
@@ -360,23 +362,24 @@ public struct SeatLayerVenue3D: View {
         ) <= width - 2 * SeatLayerPickerSizeTokens.immersiveNavChipPaddingX
     }
 
-    /// The width of the chip with a word where its row has less room than it
-    /// wants, beside `others` round ones.
-    private func wordChipWidth(_ label: String, others: Int) -> Double? {
-        guard let width else { return nil }
+    /// The chip with a word where its row has less room than it wants, beside
+    /// `others` round ones: its width, and how many lines the word takes.
+    private func wordChip(_ label: String, others: Int) -> (width: Double?, lines: Int) {
+        guard let width else { return (nil, 1) }
         let size = SeatLayerPickerSizeTokens.immersiveNavChipFontSize
+        let text = textWidth(label, size: size, weight: .heavy)
         // A symbol is drawn wider than its point size.
-        let whole = textWidth(label, size: size, weight: .heavy)
-            + SeatLayerPickerCartBarRuler.scaled(size, category: rulerCategory) * 1.5
+        let beside = SeatLayerPickerCartBarRuler.scaled(size, category: rulerCategory) * 1.5
             + 6
             + 2 * SeatLayerPickerSizeTokens.immersiveNavChipPaddingX
-        return seatLayerPickerWordButtonWidth(
-            whole: whole,
+        let drawn = seatLayerPickerWordButtonWidth(
+            whole: text + beside,
             // The row keeps a point of air at either end.
             room: width - 2,
             others: Double(others)
                 * (SeatLayerPickerSizeTokens.minimumHitTarget + SeatLayerPickerSizeTokens.mapAnchorGap)
         )
+        return (drawn, drawn.map { seatLayerPickerWordButtonLines(text: text, room: $0 - beside) } ?? 1)
     }
 
     private func textWidth(_ text: String, size: Double, weight: UIFont.Weight) -> Double {

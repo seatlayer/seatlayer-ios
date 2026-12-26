@@ -76,6 +76,13 @@ final class PickerLargeTextTests: XCTestCase {
         XCTAssertNil(seatLayerPickerWordButtonWidth(whole: 90, room: 200, others: 150))
     }
 
+    /// "360°-Ansicht des Veranstaltungsorts" is 230 wide and has 150.
+    func testTheWordOfAButtonTakesASecondLineBeforeItIsCut() {
+        XCTAssertEqual(seatLayerPickerWordButtonLines(text: 140, room: 150), 1)
+        XCTAssertEqual(seatLayerPickerWordButtonLines(text: 200, room: 150), 1, "drawn smaller")
+        XCTAssertEqual(seatLayerPickerWordButtonLines(text: 230, room: 150), 2)
+    }
+
     func testACardFadesAtItsFootForAsLongAsMoreFollows() {
         XCTAssertFalse(seatLayerPickerCardHasMore(height: nil, end: nil, shown: 100))
         XCTAssertFalse(seatLayerPickerCardHasMore(height: 100.4, end: nil, shown: 100))

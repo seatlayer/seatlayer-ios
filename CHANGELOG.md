@@ -18,6 +18,8 @@
   button's words.
 - **"Back to venue" is one press while a seat card is open.** The first press closed the
   card and gave the seat back. Now it goes back, and the card stays.
+- **A long name on a button in 3D takes a second line.** "360°-Ansicht des
+  Veranstaltungsorts" was cut.
 
 ## 0.9.0
 
