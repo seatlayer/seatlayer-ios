@@ -215,7 +215,8 @@ final class UnknownToleranceTests: XCTestCase {
             selectedObjects: ["A-1"],
             selectableObjects: ["A-1", "A-2"],
             numberOfPlacesToSelect: 2,
-            selectionValidators: [.minimumSelectedPlaces(2), .consecutiveSeats]
+            selectionValidators: [.minimumSelectedPlaces(2), .consecutiveSeats],
+            unselectableAsUnavailable: true
         )
 
         let config = configuration.initPayload()["config"]
@@ -224,6 +225,8 @@ final class UnknownToleranceTests: XCTestCase {
         XCTAssertEqual(config?["nativeAccessProvider"]?.boolValue, true)
         XCTAssertEqual(config?["selectedObjects"], .array(["A-1"]))
         XCTAssertEqual(config?["selectableObjects"], .array(["A-1", "A-2"]))
+        XCTAssertEqual(config?["unselectableAsUnavailable"], .bool(true))
+        XCTAssertNil(SeatLayerConfiguration(event: "ev").initPayload()["config"]?["unselectableAsUnavailable"])
         XCTAssertEqual(config?["numberOfPlacesToSelect"]?.intValue, 2)
         XCTAssertEqual(
             config?["selectionValidators"],

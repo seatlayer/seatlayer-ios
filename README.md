@@ -342,6 +342,11 @@ A seat's own price wins over its category's. New options reach the open map, as
 does `controller.setPricing(pricing)`. These prices are for display: charge from
 your server.
 
+**Only some seats.** `SeatLayerConfiguration(selectableObjects: ["A-1", "A-2"])` lets
+this buyer choose those seats and no others, a guest's own for example.
+`unselectableAsUnavailable: true` shows the others as unavailable, with a map page
+that names `unselectable-unavailable-v1`.
+
 **Levels.** `SelectedSeat.floorId` and `levelName` name a seat's level on a chart
 with two or more.
 
