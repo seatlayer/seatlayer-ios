@@ -173,6 +173,13 @@ public actor BridgeClient {
         await channel.send(Envelope(kind: .initialize, type: "init", payload: payload))
     }
 
+    /// Name the event to ask for while the page is still loading. It has no
+    /// answer: whatever can't be prepared, the page asks for after `init`.
+    func sendPrepare(payload: JSONValue) async {
+        guard !isClosed, let channel else { return }
+        await channel.send(Envelope(kind: .cmd, type: "page.prepare", payload: payload))
+    }
+
     private func expire(id: String) {
         guard let entry = pending.removeValue(forKey: id) else { return }
         entry.timeoutTask?.cancel()

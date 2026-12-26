@@ -139,6 +139,18 @@ public struct SeatLayerConfiguration: Sendable {
         ]
     }
 
+    /// What the page can ask for before `init`: the event of a public key.
+    /// One opened with a buyer's own access has to wait for that.
+    var preparePayload: JSONValue? {
+        guard let publicKey, !publicKey.isEmpty, !usesPrivateAccess else { return nil }
+        var payload: [String: JSONValue] = [
+            "event": .string(event),
+            "publicKey": .string(publicKey),
+        ]
+        if let apiBase { payload["apiBase"] = .string(apiBase) }
+        return .object(payload)
+    }
+
     var usesPrivateAccess: Bool {
         buyerAccessToken != nil || buyerAccessTokenProvider != nil
     }

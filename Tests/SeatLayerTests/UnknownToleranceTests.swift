@@ -205,6 +205,20 @@ final class UnknownToleranceTests: XCTestCase {
         XCTAssertNil(payload["config"]?["publicKey"])
     }
 
+    func testOnlyAPublicEventIsAskedForWhileThePageLoads() {
+        var configuration = SeatLayerConfiguration(event: "ev_9", publicKey: "pk_live_9")
+        XCTAssertEqual(
+            configuration.preparePayload,
+            ["event": "ev_9", "publicKey": "pk_live_9"]
+        )
+        configuration.apiBase = "https://api.test"
+        XCTAssertEqual(configuration.preparePayload?["apiBase"]?.stringValue, "https://api.test")
+
+        configuration.buyerAccessToken = BuyerAccessToken(token: "bse_seed", expiresAt: 123)
+        XCTAssertNil(configuration.preparePayload)
+        XCTAssertNil(SeatLayerConfiguration(event: "ev_9").preparePayload)
+    }
+
     func testPrivateSelectionConfigurationMatchesTheMobileBridgeContract() {
         let configuration = SeatLayerConfiguration(
             event: "ev_private",

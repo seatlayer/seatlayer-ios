@@ -351,6 +351,11 @@ public final class SeatLayerView: UIView {
 
     private func handleEvent(name: String, payload: JSONValue?, owner: UUID?) {
         switch name {
+        case "page.opening":
+            // Its scripts are still coming. The chart can come beside them.
+            guard let payload = configuration?.preparePayload else { return }
+            Task { [client] in await client?.sendPrepare(payload: payload) }
+
         case "sys.ready":
             let info = ReadyInfo(payload)
             if bridgeProfile.hostsSession, info.protocolRevision != 2 {
