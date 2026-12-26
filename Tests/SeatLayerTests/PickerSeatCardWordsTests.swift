@@ -104,6 +104,19 @@ final class PickerSeatCardWordsTests: XCTestCase {
         XCTAssertEqual(names([box, other]).title, "Box B, seats 2 and 3")
     }
 
+    /// A chair that is sold on its own stands at a table, not in a row.
+    func testAChairIsNamedByItsTable() throws {
+        for table in ["5", "Table 5"] {
+            let chair = try seat("""
+            {"id":"s1","label":"T5-2","objectType":"table","rowLabel":"\(table)","seatNumber":"2"}
+            """)
+            XCTAssertEqual(names(chair.only).title, "Table 5, seat 2")
+            var other = chair
+            other.seatNumber = "3"
+            XCTAssertEqual(names([chair, other]).title, "Table 5, seats 2 and 3")
+        }
+    }
+
     func testASeatWithoutARowAndABoothAreCalledWhatTheyAre() throws {
         let alone = try seat(#"{"id":"s1","label":"7","seatNumber":"7"}"#)
         XCTAssertEqual(names(alone.only).title, "Seat 7")

@@ -45,6 +45,19 @@ final class PickerCartBarTests: XCTestCase {
         seatLayerPickerCartSeatsLine(lines) { _ in "Row" }
     }
 
+    /// Chairs of table 5 beside seats of row 5 share no word for where they are.
+    func testATableAndARowOfOneNumberAreNotOneRow() {
+        func said(_ words: [String], row: String = "5") -> String {
+            seatLayerPickerCartSeatsLine([
+                line("1", section: "Hall", row: row, seat: "1"),
+                line("2", section: "Hall", row: row, seat: "2"),
+            ]) { words[$0.label == "1" ? 0 : 1] }
+        }
+        XCTAssertEqual(said(["Table", "Table"]), "Hall · Table 5 · 1, 2")
+        XCTAssertEqual(said(["Table", "Table"], row: "Table 5"), "Hall · Table 5 · 1, 2")
+        XCTAssertEqual(said(["Table", "Row"]), "Hall · 5-1, 5-2")
+    }
+
     func testSeveralSectionsNameEachSeatsSection() {
         XCTAssertEqual(
             seatsLine([

@@ -37,8 +37,8 @@ struct SeatLayerPickerCartCardText: Equatable {
 
 /// Works out what the card of `line` says.
 ///
-/// A seat says its row and its number, a table its guests, a whole suite the
-/// page's own words, a standing area how many tickets it holds. The ticket type
+/// A seat says its row, or its table, and its number, a table that is sold as one
+/// its guests, a whole suite the page's own words, a standing area how many tickets it holds. The ticket type
 /// follows only where the buyer had one to choose (`tierChoices` of two or
 /// more). The category is left out: its colour leads the card. On a chart with
 /// no sections it names the card instead.
@@ -73,7 +73,7 @@ func seatLayerPickerCartCardText(
     case "ga":
         name = seatLayerPickerFirstWord(line.displayLabel, line.sectionLabel) ?? label
         facts = [SeatLayerPickerCartFact(word: strings.ticketCount(line.quantity))]
-    case "table":
+    case "table" where number == nil:
         let table = row ?? seatLayerPickerFirstWord(line.displayLabel, seat?.displayLabel) ?? label
         name = seatLayerPickerTableTitle(table, strings: strings)
         facts = [SeatLayerPickerCartFact(
@@ -84,10 +84,13 @@ func seatLayerPickerCartCardText(
         facts = []
         let shortRow = seatLayerPickerRowLabel(row, section: section, sectionCode: sectionCode)
         if !shortRow.isEmpty {
+            let word = seat.map { seatLayerPickerRowWord($0, strings: strings) }
+                ?? seatLayerPickerRowWord(objectType: line.objectType, strings: strings)
+            // A table's name may have the word already, and says it once.
+            let named = seatLayerPickerNameWithWord(word, shortRow)
             let fact = SeatLayerPickerCartFact(
-                word: seat.map { seatLayerPickerRowWord($0, strings: strings) }
-                    ?? strings.text(.rowWord),
-                value: shortRow
+                word: String(named.prefix(word.count)),
+                value: String(named.dropFirst(word.count + 1))
             )
             facts.append(fact)
             if number != nil { rowFact = fact }

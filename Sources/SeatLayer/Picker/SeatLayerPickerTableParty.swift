@@ -121,8 +121,14 @@ func seatLayerPickerGuestsCanChange(
 
 /// "Table 5" for a table named "5", and for one whose name has the word already.
 func seatLayerPickerTableTitle(_ name: String, strings: SeatLayerPickerStrings) -> String {
-    let word = seatLayerPickerWordInASentence(strings.text(.tableWord))
-    return name.lowercased().hasPrefix("\(word.lowercased()) ") ? name : "\(word) \(name)"
+    seatLayerPickerNameWithWord(
+        seatLayerPickerWordInASentence(strings.text(.tableWord)), name
+    )
+}
+
+/// `name` behind the word for what it names, unless it begins with that word.
+func seatLayerPickerNameWithWord(_ word: String, _ name: String) -> String {
+    name.lowercased().hasPrefix("\(word.lowercased()) ") ? name : "\(word) \(name)"
 }
 
 /// "4 guests".

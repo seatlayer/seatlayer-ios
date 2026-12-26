@@ -83,7 +83,8 @@ public func seatLayerPickerCardPrimaryKey(
 /// What the chart calls a row, where it called it anything.
 ///
 /// A chart that named its rows "Tier" or "Bank" said so on purpose, and the
-/// card prints the organizer's word rather than correcting it to "Row".
+/// card prints the organizer's word rather than correcting it to "Row". A chair
+/// that is sold on its own stands at a table.
 public func seatLayerPickerRowWord(
     _ seat: SelectedSeat,
     strings: SeatLayerPickerStrings
@@ -92,7 +93,17 @@ public func seatLayerPickerRowWord(
     if !display.isEmpty { return display }
     let rowType = seat.rowType?.trimmingCharacters(in: .whitespaces) ?? ""
     if !rowType.isEmpty { return rowType }
-    return strings.text(.rowWord)
+    return seatLayerPickerRowWord(objectType: seat.objectType?.rawValue, strings: strings)
+}
+
+/// The same where the chart has no word of its own.
+func seatLayerPickerRowWord(
+    objectType: String?,
+    strings: SeatLayerPickerStrings
+) -> String {
+    objectType == "table"
+        ? seatLayerPickerWordInASentence(strings.text(.tableWord))
+        : strings.text(.rowWord)
 }
 
 /// What the chart calls the thing in the row. A booth holds a place, not a
@@ -196,7 +207,7 @@ public func seatLayerPickerCartCardWords(
 
     // A table booked as one has no row or seat: its name is both. The web's
     // cart names it "Table T2", with how many guests it is for under it.
-    if line.objectType == "table" {
+    if line.objectType == "table", number == nil {
         let tableName = row ?? seatLayerPickerFirstWord(line.displayLabel, seat?.displayLabel)
             ?? buyerFacing
         var parts = [seatLayerPickerGuestCount(line.quantity, strings: strings)]

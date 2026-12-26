@@ -70,7 +70,9 @@ func seatLayerPickerSeatPlace(
     let seatWord = seatLayerPickerWordInASentence(seatLayerPickerSeatWord(seat, strings: strings))
     return SeatLayerPickerSeatPlace(
         section: section,
-        facts: (row.isEmpty ? [] : ["\(seatLayerPickerRowWord(seat, strings: strings)) \(row)"])
+        facts: (row.isEmpty ? [] : [seatLayerPickerNameWithWord(
+            seatLayerPickerRowWord(seat, strings: strings), row
+        )])
             + ["\(seatWord) \(number)"]
     )
 }
