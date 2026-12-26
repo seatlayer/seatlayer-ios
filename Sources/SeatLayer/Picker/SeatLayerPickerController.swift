@@ -244,6 +244,12 @@ public final class SeatLayerPickerController: ObservableObject {
     let accessUnavailableSubject = PassthroughSubject<BuyerAccessUnavailableEvent, Never>()
     let selectedObjectUnavailableSubject = PassthroughSubject<SelectedObjectUnavailableEvent, Never>()
     let seatRetapSubject = PassthroughSubject<SelectedSeat, Never>()
+    /// A standing area that has just been pressed, once it is the candidate.
+    let areaPressSubject = PassthroughSubject<GAArea, Never>()
+    /// How many commands are choosing seats. What comes into the selection
+    /// meanwhile is their choice, and no press.
+    private var commandsChoosing = 0
+    var appIsChoosing: Bool { commandsChoosing > 0 }
     let noticeSubject = PassthroughSubject<SeatLayerPickerNotice, Never>()
     let selectionLimitSubject = PassthroughSubject<Int, Never>()
     /// Where the focused seat is on screen, every camera frame (`seat-focus-point-v1`).
@@ -308,6 +314,8 @@ public final class SeatLayerPickerController: ObservableObject {
     @discardableResult
     public func selectObjects(_ objects: [String]) async throws -> SeatLayerPickerSnapshot? {
         try validateNonEmpty(objects, named: "objects")
+        commandsChoosing += 1
+        defer { commandsChoosing -= 1 }
         return try await mutation("picker.selectObjects", [
             "objects": .array(objects.map(JSONValue.string)),
         ])
@@ -329,6 +337,8 @@ public final class SeatLayerPickerController: ObservableObject {
     @discardableResult
     public func selectCategories(_ categoryKeys: [String]) async throws -> SeatLayerPickerSnapshot? {
         try validateNonEmpty(categoryKeys, named: "categoryKeys")
+        commandsChoosing += 1
+        defer { commandsChoosing -= 1 }
         return try await mutation("picker.selectCategories", [
             "categoryKeys": .array(categoryKeys.map(JSONValue.string)),
         ])
@@ -602,6 +612,7 @@ public final class SeatLayerPickerController: ObservableObject {
         guard isReady else { return }
         leaveSuiteRequest()
         generalAdmissionCandidate = area
+        areaPressSubject.send(area)
     }
 
     public func dismissGeneralAdmissionCandidate() {

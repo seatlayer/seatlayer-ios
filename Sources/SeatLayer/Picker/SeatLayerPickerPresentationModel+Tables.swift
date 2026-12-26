@@ -136,7 +136,10 @@ extension SeatLayerPickerPresentationModel {
     func giveBackTable() async -> Bool {
         guard !answeringPrompt else { return false }
         answeringPrompt = true
-        defer { answeringPrompt = false }
+        defer {
+            answeringPrompt = false
+            settleClosedSale()
+        }
         return await cancelTable()
     }
 
@@ -146,7 +149,10 @@ extension SeatLayerPickerPresentationModel {
     func takeTable(_ table: SelectedSeat, guests: Int) async throws {
         guard !answeringPrompt else { return }
         answeringPrompt = true
-        defer { answeringPrompt = false }
+        defer {
+            answeringPrompt = false
+            settleClosedSale()
+        }
         let had = isAnswered(table) ? guestsInCart(of: table) : nil
         if guests != had {
             _ = try await setTableQuantity(label: table.label, quantity: guests)

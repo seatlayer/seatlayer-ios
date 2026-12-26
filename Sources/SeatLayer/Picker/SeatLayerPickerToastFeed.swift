@@ -13,6 +13,7 @@ import SwiftUI
 /// longer exists would be a button that lies — so that message tells and stops.
 struct SeatLayerPickerToastFeed: ViewModifier {
     @EnvironmentObject private var controller: SeatLayerPickerController
+    @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
     @Environment(\.seatLayerPickerStyle) private var style
     @State private var reportedSalesClosed: Bool?
 
@@ -31,14 +32,10 @@ struct SeatLayerPickerToastFeed: ViewModifier {
                 say(SeatLayerPickerToast(notice.message, tone: notice.tone))
             }
             .onReceive(controller.selectionLimits) { limit in
-                // Another tap past the limit says it again from the start,
-                // in the place of the message that stands.
-                let queue = seatLayerPickerToasts(for: controller)
-                queue.dismiss()
-                queue.show(SeatLayerPickerToast(
-                    seatLayerPickerLimitWords(limit, strings: style.strings),
-                    tone: .warning
-                ))
+                sayAgain(seatLayerPickerLimitWords(limit, strings: style.strings))
+            }
+            .onReceive(presentation.refusedPresses) { press in
+                sayAgain(press.words(style.strings))
             }
             .onChange(of: controller.snapshot?.event.salesClosed) { closed in
                 let previous = reportedSalesClosed
@@ -60,6 +57,14 @@ struct SeatLayerPickerToastFeed: ViewModifier {
             return style.strings.text(.seatsJustTaken)
         }
         return style.strings.text(.seatJustTakenByAnother, replacing: ["label": label])
+    }
+
+    /// Another press says it again from the start, in the place of the message
+    /// that stands.
+    private func sayAgain(_ words: String) {
+        let queue = seatLayerPickerToasts(for: controller)
+        queue.dismiss()
+        queue.show(SeatLayerPickerToast(words, tone: .warning))
     }
 
     private func say(_ toast: SeatLayerPickerToast) {

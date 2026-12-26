@@ -15,6 +15,7 @@ extension SeatLayerPickerPresentationModel {
             answeringPrompt = false
             // What came in between let the card stay for its answer.
             leaveAreaWithoutSale(in: controller.snapshot)
+            settleClosedSale()
         }
         if let tierId {
             _ = try await controller.holdGeneralAdmission(
