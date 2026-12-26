@@ -90,7 +90,12 @@ struct SeatLayerPickerArrivalPop: ViewModifier {
     }
 
     private func land() {
-        guard !landed, let arrival = plan else { return }
+        guard !landed else { return }
+        // A row that was there already never waits, whatever index it gets later.
+        guard let arrival = plan else {
+            landed = true
+            return
+        }
         withAnimation(
             .timingCurve(
                 SeatLayerPickerCurveTokens.easeEnter.x1,
