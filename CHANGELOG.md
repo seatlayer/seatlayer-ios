@@ -7,6 +7,9 @@
 - **A message on a phone's map stands over the level button.** It covered the
   button's words.
 - **The cart's number answers the ticket as it lands.** It grew half a second later.
+- **In 3D the pressed seat stays in view over its card,** with a map page that names
+  `seat-over-card-3d-v1`. A seat low in the view was covered by its own card. For a
+  card of your own there is `seatOverCard3D(_:covered:)` with `supportsSeatOverCard3D`.
 
 ## 0.9.0
 

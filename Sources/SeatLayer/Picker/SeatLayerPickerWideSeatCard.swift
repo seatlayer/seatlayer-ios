@@ -90,6 +90,15 @@ private struct SeatLayerPickerWideSeatCard: View {
                 }
                 .offset(place(in: geometry.size, seat: seat))
                 .opacity(card == .zero ? 0 : 1)
+                .seatLayerPickerTellsScene(inVenue && card != .zero ? SeatLayerPickerSceneCover(
+                    seatId: subject.seat.id,
+                    covered: seatLayerConfirmSheetBand(
+                        cardTop: Double(place(in: geometry.size, seat: nil).height),
+                        area: geometry.size,
+                        topInset: topInset
+                    ),
+                    mapHeight: Double(geometry.size.height)
+                ) : nil)
                 .accessibilitySortPriority(100)
             }
             // The page reports places from the map's left edge, whichever way

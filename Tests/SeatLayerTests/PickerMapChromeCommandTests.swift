@@ -70,6 +70,30 @@ final class PickerMapChromeCommandTests: XCTestCase {
         ])
     }
 
+    func testTheSceneHearsWhatACardCoversOnlyFromAPageThatCanAnswer() async {
+        let old = ChromeTransportSpy()
+        await readyController(transport: old, commands: ["picker.frameSeat"])
+            .seatOverCard3D("seat-7", covered: 370)
+        let unasked = await old.recordedCalls()
+        XCTAssertEqual(unasked, [])
+
+        let transport = ChromeTransportSpy(responses: [
+            "picker.frameSeat": ["dy": .int(0), "gestures": .int(3)],
+        ])
+        let controller = readyController(
+            transport: transport,
+            commands: ["picker.frameSeat"],
+            capabilities: ["seat-over-card-3d-v1"]
+        )
+        await controller.seatOverCard3D(" seat-7", covered: 370)
+        await controller.seatOverCard3D(" ", covered: 370)
+
+        let calls = await transport.recordedCalls()
+        XCTAssertEqual(calls, [
+            .init(name: "picker.frameSeat", payload: ["seatId": "seat-7", "covered": .double(370)]),
+        ])
+    }
+
     func testFrameSeatDefaultsToTheSheetFractionAndRefusesABlankSeat() async {
         let transport = ChromeTransportSpy()
         let controller = readyController(

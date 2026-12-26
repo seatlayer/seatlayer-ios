@@ -73,6 +73,11 @@ public struct SeatLayerPickerSeatCardLayer: View {
                         .task(id: liftKey(subject: subject, home: home)) {
                             syncLift(subject: subject, home: home)
                         }
+                        .seatLayerPickerTellsScene(inVenue ? SeatLayerPickerSceneCover(
+                            seatId: subject.seat.id,
+                            covered: home.band(cardHeight: cardHeight),
+                            mapHeight: Double(geometry.size.height)
+                        ) : nil)
                 }
                 // A tap beside the card reaches the page as well on this
                 // platform, unless the page is told first that the map is
