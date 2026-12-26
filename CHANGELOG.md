@@ -33,6 +33,14 @@
   be swiped out of the cart again. It needs a map page that names `cart-line-held-v1`. In
   your own cart: `held` on a cart line.
 
+**Improved**
+
+- **`SeatLayerPicker.prewarm(configuration:)` prepares the picker of one event.** With a
+  map page that names `page-prepare-v1` the event's map is there before the buyer opens
+  it. Without a configuration it prepares the page alone, as before.
+- **The map comes sooner,** with a map page that names `page-prepare-v1`. It asks for the
+  event while it loads, not after it.
+
 **Fixed**
 
 - **A cart card says the seat's number in a section of the same name.** Seat 6 in section
