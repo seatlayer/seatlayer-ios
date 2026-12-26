@@ -218,7 +218,6 @@ struct SeatLayerPickerSelectionFlightOverlay: View {
                 // not the ticket's own.
                 Color.clear.task(id: moment.id) { await fly(plan) }
                 if visible, !plan.skipped {
-                    let figure = SeatLayerPickerSelectionFlight.scaleAndOpacity(at: progress)
                     Text(moment.label)
                         .seatLayerPickerFont(size: 11, weight: .bold)
                         .lineLimit(1)
@@ -227,12 +226,7 @@ struct SeatLayerPickerSelectionFlightOverlay: View {
                         .padding(.horizontal, 7)
                         .frame(minWidth: 24, minHeight: 24)
                         .background(Capsule().fill(color))
-                        .modifier(SeatLayerPickerQuadraticFlightEffect(
-                            progress: progress,
-                            plan: plan
-                        ))
-                        .opacity(figure.opacity)
-                        .scaleEffect(figure.scale)
+                        .modifier(SeatLayerPickerFlightStep(progress: progress, plan: plan))
                 }
             }
         }
@@ -280,7 +274,10 @@ func seatLayerPickerFlyingInk(_ fill: Color) -> Color {
         : .white
 }
 
-private struct SeatLayerPickerQuadraticFlightEffect: GeometryEffect {
+/// The ticket at one step of its way: where it is, how big, and how much of it
+/// is there. Worked out for every frame, so it is seen whole on the way and not
+/// only between its two ends.
+private struct SeatLayerPickerFlightStep: ViewModifier, Animatable {
     var progress: Double
     let plan: SeatLayerPickerSelectionFlightPlan
 
@@ -289,12 +286,13 @@ private struct SeatLayerPickerQuadraticFlightEffect: GeometryEffect {
         set { progress = newValue }
     }
 
-    func effectValue(size: CGSize) -> ProjectionTransform {
+    func body(content: Content) -> some View {
         let point = SeatLayerPickerSelectionFlight.point(at: progress, in: plan)
-        return ProjectionTransform(CGAffineTransform(
-            translationX: point.x - Double(size.width) / 2,
-            y: point.y - Double(size.height) / 2
-        ))
+        let figure = SeatLayerPickerSelectionFlight.scaleAndOpacity(at: progress)
+        content
+            .scaleEffect(figure.scale)
+            .opacity(figure.opacity)
+            .position(x: point.x, y: point.y)
     }
 }
 #endif
