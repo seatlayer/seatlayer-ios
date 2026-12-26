@@ -5,11 +5,6 @@ import SwiftUI
 
 private typealias Bar = SeatLayerPickerCartBar
 
-// The total line's swell when a seat lands in the cart: 1 → 1.3 → 1.
-private enum SeatLayerPickerSheetMetrics {
-    static let swell: Double = 1.3
-}
-
 /// The phone ticket sheet: the cart list over one row.
 ///
 /// Collapsed it is the row alone: the circle that opens the list, what the
@@ -485,6 +480,7 @@ public struct SeatLayerPickerCartTotalLine: View {
                     count(ink)
                     if let money = totalText { total(money, ink: ink, scale: 1) }
                 }
+                .scaleEffect(swollen ? fit.swell : 1, anchor: .leading)
             } else {
                 count(ink)
                 if let money = totalText { total(money, ink: ink, scale: fit.scale) }
@@ -498,7 +494,6 @@ public struct SeatLayerPickerCartTotalLine: View {
                     .accessibilityIdentifier("seatlayer-cart-seat-line")
             }
         }
-        .scaleEffect(swollen ? SeatLayerPickerSheetMetrics.swell : 1, anchor: .leading)
         .animation(seatLayerPickerAnimation(.bump, reduceMotion: reduceMotion), value: swollen)
         .seatLayerPickerFlightTarget()
         .accessibilityElement(children: .combine)
@@ -537,9 +532,10 @@ public struct SeatLayerPickerCartTotalLine: View {
             .fixedSize()
     }
 
-    /// Whether the count and the total share a line, and the total's scale.
-    private var totalFit: (beside: Bool, scale: Double) {
-        guard let money = totalText else { return (true, 1) }
+    /// Whether the count and the total share a line, the total's scale, and how
+    /// far the line may grow.
+    private var totalFit: (beside: Bool, scale: Double, swell: Double) {
+        guard let money = totalText else { return (true, 1, 1) }
         let category = UIContentSizeCategory(min(dynamicTypeSize, seatLayerPickerSheetTypeCeiling))
         let space = room ?? .infinity
         return seatLayerPickerCartBarTotal(

@@ -22,6 +22,8 @@ enum SeatLayerPickerCartBar {
     static let countFont = 13.5
     static let totalFont = 14.5
     static let totalGap = 7.0
+    /// How large the words get as a ticket lands in them.
+    static let swell = 1.3
     static let namesFont = 12.5
     /// The row while a seat card is asking.
     static let askingOpacity = 0.58
@@ -63,15 +65,18 @@ func seatLayerPickerCartSeatsLine(_ lines: [SeatLayerPickerCartLine]) -> String 
     return head + places.joined(separator: ", ")
 }
 
-/// Whether the count and the total stand on one line, and the total's own
-/// scale. The total is never cut: a longer one is drawn smaller.
+/// Whether the count and the total stand on one line, the total's own scale,
+/// and how far the line grows as a ticket lands in it. The total is never cut:
+/// a longer one is drawn smaller. The line never grows past its room, where the
+/// button begins.
 func seatLayerPickerCartBarTotal(
     count: Double,
     total: Double,
     room: Double
-) -> (beside: Bool, scale: Double) {
-    if count + SeatLayerPickerCartBar.totalGap + total <= room { return (true, 1) }
-    return (false, total > room && total > 0 ? max(0.5, room / total) : 1)
+) -> (beside: Bool, scale: Double, swell: Double) {
+    let line = count + SeatLayerPickerCartBar.totalGap + total
+    if line <= room { return (true, 1, max(1, min(SeatLayerPickerCartBar.swell, room / line))) }
+    return (false, total > room && total > 0 ? max(0.5, room / total) : 1, 1)
 }
 
 /// The widths of one label at one letter size.
