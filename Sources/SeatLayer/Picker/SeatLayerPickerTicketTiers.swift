@@ -98,17 +98,7 @@ public struct SeatLayerPickerTicketTierChoices: View {
                     height: SeatLayerPickerSizeTokens.confirmTierMark
                 )
             VStack(alignment: .leading, spacing: 2) {
-                Text(tier.name)
-                    .seatLayerPickerCardText(.tierName)
-                    .foregroundColor(palette.text)
-                if let offer = priceOffer(of: tier), let name = offer.name {
-                    SeatLayerPickerOfferBadge(
-                        name: name,
-                        earlyBird: offer.earlyBird,
-                        ink: palette.inkOnQuiet(palette.accent),
-                        palette: palette
-                    )
-                }
+                nameAndOffer(tier, palette: palette)
                 if let guidance = guidance(tier) {
                     Text(guidance)
                         .seatLayerPickerCardText(.tierNote)
@@ -135,6 +125,40 @@ public struct SeatLayerPickerTicketTierChoices: View {
             if selected { shape.strokeBorder(mark, lineWidth: 2) }
         }
         .contentShape(shape)
+    }
+
+    /// The type's name and the offer that sets its price: on one line, or the
+    /// offer under the name where they do not fit on it.
+    @ViewBuilder
+    private func nameAndOffer(_ tier: CategoryTier, palette: SeatLayerPickerPalette) -> some View {
+        let name = Text(tier.name)
+            .seatLayerPickerCardText(.tierName)
+            .foregroundColor(palette.text)
+        if let offer = priceOffer(of: tier), let offerName = offer.name {
+            let badge = SeatLayerPickerOfferBadge(
+                name: offerName,
+                earlyBird: offer.earlyBird,
+                ink: palette.inkOnQuiet(palette.accent),
+                palette: palette
+            )
+            let under = VStack(alignment: .leading, spacing: 2) {
+                name
+                badge
+            }
+            if #available(iOS 16, macOS 13, *) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        name
+                        badge
+                    }
+                    under
+                }
+            } else {
+                under
+            }
+        } else {
+            name
+        }
     }
 
     private func priceLabel(_ price: String, palette: SeatLayerPickerPalette) -> some View {

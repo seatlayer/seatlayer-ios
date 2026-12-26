@@ -20,6 +20,8 @@
   card and gave the seat back. Now it goes back, and the card stays.
 - **A long name on a button in 3D takes a second line.** "360°-Ansicht des
   Veranstaltungsorts" was cut.
+- **An offer stands beside the name of its ticket type,** as in the other SDKs. It took
+  a line of its own, also where there was room.
 
 ## 0.9.0
 
