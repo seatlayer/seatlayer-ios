@@ -574,11 +574,11 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         var seen: Set<String> = []
         let labels = labels.filter { !$0.isEmpty && seen.insert($0).inserted }
         guard !labels.isEmpty else { return }
-        try requireCartMutation()
-        let sessionId = try currentSessionId()
         let lines = labels.compactMap { label in
             confirmedCartLines.first { $0.label == label }
         }
+        try requireCartMutation(of: lines)
+        let sessionId = try currentSessionId()
         guard lines.count == labels.count else { throw cartLineUnavailable() }
         actionInFlight = true
         defer { actionInFlight = false }
@@ -616,11 +616,10 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// seats that a holder sells together gives back all of those.
     public func removeCartLine(_ label: String) async throws {
         guard !label.isEmpty else { return }
-        try requireCartMutation()
+        let found = confirmedCartLines.first { $0.label == label }
+        try requireCartMutation(of: [found].compactMap { $0 })
         let sessionId = try currentSessionId()
-        guard let line = confirmedCartLines.first(where: { $0.label == label }) else {
-            throw cartLineUnavailable()
-        }
+        guard let line = found else { throw cartLineUnavailable() }
         actionInFlight = true
         defer { actionInFlight = false }
         let leaving = labelsLeaving(with: label)
@@ -670,7 +669,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
                 message: "ticket sales for this event have ended"
             ))
         }
-        try requireCartMutation()
+        try requireCartMutation(
+            of: controller.snapshot?.cartLines.filter { $0.label == label } ?? []
+        )
         actionInFlight = true
         defer { actionInFlight = false }
         _ = try await controller.setTableQuantity(label: label, quantity: quantity)
@@ -693,7 +694,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             in: controller.snapshot?.selection ?? [],
             answered: answered
         )
-        if isAnswered {
+        if isAnswered || !asksAboutNewSeats(in: controller.snapshot) {
             askAboutRemoving(seat)
         } else {
             askAbout(seat)
@@ -1047,16 +1048,19 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         // are adopted as answered above; a seat tapped afterwards is a new
         // question, and a hold owned by the host is the only one the buyer
         // cannot add to.
-        guard let snapshot,
-              options.confirmSelection,
-              !options.readOnly,
-              !snapshot.hold.active || snapshot.hold.owner != "host" else { return nil }
+        guard let snapshot, !options.readOnly, asksAboutNewSeats(in: snapshot) else { return nil }
         return seatLayerPickerNextQuestion(
             in: snapshot.selection,
             answered: answered,
             together: snapshot.together,
             tables: tableAsker == .card
         )
+    }
+
+    /// Whether a card asks about a seat before it is in the cart.
+    private func asksAboutNewSeats(in snapshot: SeatLayerPickerSnapshot?) -> Bool {
+        options.confirmSelection
+            && (snapshot?.hold.active != true || snapshot?.hold.owner != "host")
     }
 
     private func nextTable(in snapshot: SeatLayerPickerSnapshot?) -> SelectedSeat? {
@@ -1229,7 +1233,10 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         }
     }
 
-    private func requireCartMutation() throws {
+    /// - Parameter lines: what is to change. A ticket chosen since the hold was
+    ///   made is not on it, and stays the buyer's to change also where the app
+    ///   owns that hold.
+    private func requireCartMutation(of lines: [SeatLayerPickerCartLine]) throws {
         if actionInFlight {
             throw SeatLayerError.bridge(.init(code: "busy", message: "a picker action is already in progress"))
         }
@@ -1239,7 +1246,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         guard !options.readOnly else {
             throw SeatLayerError.bridge(.init(code: "read_only", message: "the picker is read-only"))
         }
-        if let hold = controller.snapshot?.hold, hold.active, hold.owner != "picker" {
+        if let hold = controller.snapshot?.hold, hold.active, hold.owner != "picker",
+           lines.isEmpty || lines.contains(where: { $0.held != false }) {
             throw SeatLayerError.bridge(.init(
                 code: "hold_owned_by_host",
                 message: "the active hold belongs to the host"

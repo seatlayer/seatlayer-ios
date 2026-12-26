@@ -52,12 +52,12 @@ extension SeatLayerPickerPresentationModel {
     /// The guests of `seat`, or nil for anything else, and where the page cannot
     /// be told about them.
     ///
-    /// - Parameter inCart: whether the card asks about a table the cart has. Once
-    ///   sales have ended its number stays as it is.
+    /// - Parameter inCart: whether the card asks about a table the cart has. Its
+    ///   number stays as it is where the cart offers no change either.
     func tableParty(of seat: SelectedSeat, inCart: Bool = false) -> SeatLayerPickerTableParty? {
-        guard seatLayerPickerAsksForParty(seat), controller.takesTableQuantity,
-              !inCart || !controller.saysSalesClosed else { return nil }
+        guard seatLayerPickerAsksForParty(seat), controller.takesTableQuantity else { return nil }
         if let sentParty, sentParty.label == seat.label { return sentParty }
+        guard !inCart || mayChangeGuests(held: isHeldByApp(seat)) else { return nil }
         return seatLayerPickerTableParty(
             seat,
             snapshot: controller.snapshot,
@@ -68,12 +68,19 @@ extension SeatLayerPickerPresentationModel {
 
     /// Whether the cart may offer to change the guests of a table, where a card
     /// that can ask for them stands beside it. Those on a hold that the app has
-    /// are not the buyer's to change, until the app gives them back.
+    /// are not the buyer's to change.
     func mayChangeGuests(held: Bool) -> Bool {
         !options.readOnly
             && controller.takesTableQuantity
             && !controller.saysSalesClosed
-            && (!held || resumedAfterCheckout)
+            && !held
+    }
+
+    /// Whether `table` is on a hold that the app has.
+    private func isHeldByApp(_ table: SelectedSeat) -> Bool {
+        guard let snapshot = controller.snapshot,
+              snapshot.hold.active, snapshot.hold.owner == "host" else { return false }
+        return snapshot.cartLines.first { $0.label == table.label }?.held != false
     }
 
     /// How many guests the cart has `table` for.

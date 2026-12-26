@@ -368,6 +368,37 @@ final class PickerTableCardTests: XCTestCase {
         XCTAssertNil(picker.presentation.tableParty(of: try table(), inCart: true))
     }
 
+    /// Once the app has the hold, a table on it keeps its number, and one chosen
+    /// since then can take another.
+    func testAfterTheHandOffOnlyATableChosenSinceThenCanChange() async throws {
+        func after(_ held: Bool) throws -> Picker {
+            let picker = self.picker(answers: [
+                "picker.setTableQuantity": ["snapshot": cart(4, revision: 3)],
+            ])
+            try buy(picker, guests: 3)
+            picker.controller.accept(snapshot: cart(3, revision: 2, held: held))
+            picker.presentation.resumeAfterCheckout()
+            return picker
+        }
+        let since = try after(false)
+        XCTAssertNotNil(since.presentation.tableParty(of: try table(), inCart: true))
+        try await since.presentation.setTableQuantity(label: "V6", quantity: 4)
+        var calls = await since.transport.calls
+        XCTAssertEqual(calls.first?.payload?["quantity"], 4)
+
+        let held = try after(true)
+        XCTAssertFalse(held.presentation.mayChangeGuests(held: true))
+        XCTAssertNil(held.presentation.tableParty(of: try table(), inCart: true))
+        do {
+            try await held.presentation.setTableQuantity(label: "V6", quantity: 4)
+            XCTFail("the app has it")
+        } catch let error as SeatLayerError {
+            XCTAssertEqual(error.code, "hold_owned_by_host")
+        }
+        calls = await held.transport.calls
+        XCTAssertTrue(calls.isEmpty)
+    }
+
     // MARK: - The prompt
 
     func testThePromptTellsThePageAndTakesTheTable() async throws {
@@ -468,12 +499,14 @@ final class PickerTableCardTests: XCTestCase {
         limit: Int = 10,
         revision: Int = 1,
         label: String = "V6",
-        salesClosed: Bool = false
+        salesClosed: Bool = false,
+        held: Bool? = nil
     ) -> JSONValue {
         let line: JSONValue = [
             "lineKey": .string(label), "label": .string(label), "objectId": .string(label),
             "seatId": .string("id-" + label), "rowLabel": .string(label), "objectType": "table",
             "categoryKey": "standard", "unitPrice": 25, "currency": "EUR", "quantity": .int(guests),
+            "held": held.map(JSONValue.bool) ?? .null,
         ]
         let seats: [JSONValue] = (0..<others).map { number in
             [
@@ -483,7 +516,8 @@ final class PickerTableCardTests: XCTestCase {
                 "quantity": 1,
             ]
         }
-        return PickerPage.snapshot(revision: revision, salesClosed: salesClosed, additions: [
+        let hold: JSONValue = held == nil ? ["active": false] : ["active": true, "ownership": "host"]
+        return PickerPage.snapshot(revision: revision, salesClosed: salesClosed, hold: hold, additions: [
             "selection": [
                 "maxSelection": .int(limit),
                 "seats": [fields(label, ["quantity": .int(guests)])],

@@ -381,6 +381,54 @@ final class PickerPresentationTests: XCTestCase {
         XCTAssertTrue(calls.isEmpty)
     }
 
+    /// Once the app has the hold, what is on it is the app's. A ticket chosen
+    /// since then is not, and can go.
+    func testATicketChosenAfterTheHandOffCanGoAndAHeldOneCannot() async throws {
+        let transport = PresentationTransportSpy(responses: [
+            "picker.removeCartLine": ["snapshot": try heldSnapshot(revision: 2, [true], owner: "host")],
+        ])
+        let controller = readyController(transport: transport, commands: ["picker.removeCartLine"])
+        let presentation = SeatLayerPickerPresentationModel(controller: controller)
+        controller.accept(snapshot: try heldSnapshot(revision: 1, [true, false], owner: "host"))
+
+        for labels in [["A-1"], ["A-1", "A-2"]] {
+            do {
+                try await presentation.removeCartLines(labels)
+                XCTFail("the app has \(labels)")
+            } catch let error as SeatLayerError {
+                XCTAssertEqual(error.code, "hold_owned_by_host")
+            }
+        }
+        var calls = await transport.recordedCalls()
+        XCTAssertTrue(calls.isEmpty)
+
+        try await presentation.removeCartLines(["A-2"])
+        calls = await transport.recordedCalls()
+        XCTAssertEqual(calls.map(\.payload), [["label": "A-2"]])
+        XCTAssertEqual(presentation.confirmedCartLines.map(\.label), ["A-1"])
+    }
+
+    /// Nobody asked about that ticket when it was chosen, so a second press on it
+    /// can only be about taking it out.
+    func testASecondPressOnATicketNobodyAskedAboutOffersToTakeItOut() throws {
+        let afterCheckout = readyController(transport: PresentationTransportSpy(), commands: [])
+        let presentation = SeatLayerPickerPresentationModel(controller: afterCheckout)
+        afterCheckout.accept(snapshot: try heldSnapshot(revision: 1, [true], owner: "host"))
+        afterCheckout.accept(snapshot: try heldSnapshot(revision: 2, [true, false], owner: "host"))
+        XCTAssertNil(presentation.pendingSeat)
+        presentation.acceptRetap(try XCTUnwrap(afterCheckout.snapshot?.selection.last))
+        XCTAssertEqual(presentation.candidateSeat?.label, "A-2")
+        XCTAssertEqual(presentation.cardIntent, .remove)
+
+        let unasked = readyController(transport: PresentationTransportSpy(), commands: [])
+        let quiet = SeatLayerPickerPresentationModel(
+            controller: unasked, options: .init(confirmSelection: false)
+        )
+        unasked.accept(snapshot: snapshot(revision: 1, labels: ["A-1"]))
+        quiet.acceptRetap(try XCTUnwrap(unasked.snapshot?.selection.first))
+        XCTAssertEqual(quiet.cardIntent, .remove)
+    }
+
     func testHostRejectionReleasesTheExactHandoffAndDoesNotRetainIt() async {
         let transport = PresentationTransportSpy(
             responses: [
@@ -755,19 +803,7 @@ final class PickerPresentationTests: XCTestCase {
         let controller = readyController(transport: PresentationTransportSpy(), commands: [])
         let presentation = SeatLayerPickerPresentationModel(controller: controller)
         func say(_ revision: Int, _ held: [Bool]) throws {
-            var object = try XCTUnwrap(snapshot(
-                revision: revision,
-                labels: held.indices.map { "A-\($0 + 1)" }
-            ).objectValue)
-            var cart = try XCTUnwrap(object["cart"]?.objectValue)
-            cart["items"] = .array(try zip(XCTUnwrap(cart["items"]?.arrayValue), held).map { line, held in
-                var line = try XCTUnwrap(line.objectValue)
-                line["held"] = .bool(held)
-                return .object(line)
-            })
-            object["cart"] = .object(cart)
-            object["hold"] = ["active": true, "ownership": "picker"]
-            controller.accept(snapshot: .object(object))
+            controller.accept(snapshot: try heldSnapshot(revision: revision, held, owner: "picker"))
         }
 
         try say(1, [true, false])
@@ -887,6 +923,23 @@ final class PickerPresentationTests: XCTestCase {
         } catch {
             XCTFail("unexpected error: \(error)")
         }
+    }
+
+    /// A hold with a seat for each of `held`, and which of them are on it.
+    private func heldSnapshot(revision: Int, _ held: [Bool], owner: String) throws -> JSONValue {
+        var object = try XCTUnwrap(snapshot(
+            revision: revision,
+            labels: held.indices.map { "A-\($0 + 1)" }
+        ).objectValue)
+        var cart = try XCTUnwrap(object["cart"]?.objectValue)
+        cart["items"] = .array(try zip(XCTUnwrap(cart["items"]?.arrayValue), held).map { line, held in
+            var line = try XCTUnwrap(line.objectValue)
+            line["held"] = .bool(held)
+            return .object(line)
+        })
+        object["cart"] = .object(cart)
+        object["hold"] = ["active": true, "ownership": .string(owner)]
+        return .object(object)
     }
 
     private func readyController(
