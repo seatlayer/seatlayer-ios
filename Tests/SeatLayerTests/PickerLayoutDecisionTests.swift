@@ -306,6 +306,30 @@ final class PickerLayoutDecisionTests: XCTestCase {
         )
     }
 
+    func testOnANarrowMapTheTestChipGoesUnderTheControl() throws {
+        for buyerView in ["map", "venue3d"] {
+            let snapshot = try makeSnapshot(mode: "test", buyerView: buyerView, venue3D: true)
+            let beside = SeatLayerPickerLayoutDecision(makeContext(snapshot: snapshot, supportsVenue3D: true))
+            let under = SeatLayerPickerLayoutDecision(makeContext(
+                snapshot: snapshot, chipFitsTopLine: false, supportsVenue3D: true
+            ))
+
+            XCTAssertTrue(under.showsBuyerViewControl, buyerView)
+            XCTAssertFalse(beside.testChipUnderControl, buyerView)
+            XCTAssertTrue(under.testChipUnderControl, buyerView)
+            // The page and the scene's own line are told how far down it reaches.
+            let chipBottom = under.anchorPlan.leadingRailTop + SeatLayerPickerSizeTokens.testChipHeight
+            XCTAssertGreaterThanOrEqual(under.topChromeHeight, chipBottom, buyerView)
+            XCTAssertEqual(under.sceneTopLine, chipBottom + 6, buyerView)
+            XCTAssertGreaterThan(under.topChromeHeight, beside.topChromeHeight, buyerView)
+        }
+
+        let live = SeatLayerPickerLayoutDecision(makeContext(
+            snapshot: try makeSnapshot(venue3D: true), chipFitsTopLine: false, supportsVenue3D: true
+        ))
+        XCTAssertFalse(live.testChipUnderControl)
+    }
+
     func testTheLevelsKeepTheirOwnLineUprightOrWhenTheyDoNotFit() throws {
         let floors = try makeSnapshot(floors: ["Stalls", "Circle"])
         let cases: [(String, SeatLayerPickerLayoutContext)] = [
@@ -530,6 +554,8 @@ final class PickerLayoutDecisionTests: XCTestCase {
         containerWidth: Double? = nil,
         containerHeight: Double? = nil,
         levelsFitTopLine: Bool = false,
+        chipFitsTopLine: Bool = true,
+        supportsVenue3D: Bool = false,
         railScale: Double = 1,
         bottomSafeInset: Double = 0,
         seatView: SeatLayerSeatView? = nil
@@ -539,7 +565,7 @@ final class PickerLayoutDecisionTests: XCTestCase {
             bundle: makeBundle(),
             seatView: seatView,
             phase: phase,
-            supportsVenue3D: false,
+            supportsVenue3D: supportsVenue3D,
             options: options,
             pendingSeatId: pendingSeatId,
             hasActivePrompt: hasActivePrompt,
@@ -550,6 +576,7 @@ final class PickerLayoutDecisionTests: XCTestCase {
             containerWidth: containerWidth,
             containerHeight: containerHeight,
             levelsFitTopLine: levelsFitTopLine,
+            chipFitsTopLine: chipFitsTopLine,
             railScale: railScale,
             bottomSafeInset: bottomSafeInset
         )
@@ -570,7 +597,8 @@ final class PickerLayoutDecisionTests: XCTestCase {
         floors: [String] = [],
         rung: String = "zones",
         focusedSection: String? = nil,
-        buyerView: String = "map"
+        buyerView: String = "map",
+        venue3D: Bool = false
     ) throws -> SeatLayerPickerSnapshot {
         var map: [String: JSONValue] = [
             "rung": .string(rung),
@@ -588,6 +616,7 @@ final class PickerLayoutDecisionTests: XCTestCase {
             "revision": 1,
             "event": ["key": "event", "currency": "EUR", "mode": .string(mode)],
             "map": .object(map),
+            "features": ["venue3d": .bool(venue3D)],
             "catalog": ["categories": .array([
                 .object([
                     "key": "standard",

@@ -785,20 +785,25 @@ private struct SeatLayerPickerReadyLayout: View {
                             Spacer(minLength: 0)
                         }
                         .padding(.horizontal, 10)
-                        .padding(.top, decision.anchorPlan.testBadgeTop(
-                            floorStripHeight: floorRailVisible && !decision.levelsOnTopLine
-                                ? SeatLayerPickerFloorStrip.height(
-                                    compact: true,
-                                    railScale: seatLayerPickerRailScale(dynamicTypeSize)
-                                )
-                                : nil
-                        ))
+                        .padding(.top, testBadgeTop)
                         Spacer(minLength: 0)
                     }
                 }
             }
         }
         .allowsHitTesting(false)
+    }
+
+    private var testBadgeTop: Double {
+        if decision.testChipUnderControl { return decision.anchorPlan.leadingRailTop }
+        return decision.anchorPlan.testBadgeTop(
+            floorStripHeight: floorRailVisible && !decision.levelsOnTopLine
+                ? SeatLayerPickerFloorStrip.height(
+                    compact: true,
+                    railScale: seatLayerPickerRailScale(dynamicTypeSize)
+                )
+                : nil
+        )
     }
 
     @ViewBuilder
@@ -861,6 +866,7 @@ private struct SeatLayerPickerReadyLayout: View {
             containerWidth: containerWidth,
             containerHeight: containerHeight,
             levelsFitTopLine: levelsFitTopLine,
+            chipFitsTopLine: chipFitsTopLine,
             railScale: seatLayerPickerRailScale(dynamicTypeSize),
             bottomSafeInset: bottomSafeInset,
             lineSpeaks: controller.lineShape.speaks,
@@ -916,6 +922,19 @@ private struct SeatLayerPickerReadyLayout: View {
                 seatLayerPickerLeadingFrame($0, mapWidth: mapWidth, rightToLeft: rightToLeft)
             },
             pillWidth: Double(connectionAnchors.floorRail?.width ?? 0)
+        )
+    }
+
+    private var chipFitsTopLine: Bool {
+        seatLayerPickerChipFitsTopLine(
+            chipWidth: connectionAnchors.testChip.map { Double($0.width) },
+            viewMode: connectionAnchors.viewMode.map {
+                seatLayerPickerLeadingFrame(
+                    $0,
+                    mapWidth: mapWidth,
+                    rightToLeft: layoutDirection == .rightToLeft
+                )
+            }
         )
     }
 

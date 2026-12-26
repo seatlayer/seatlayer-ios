@@ -19,6 +19,8 @@
   in such a venue too.
 - **A message on a phone's map stands over the level button.** It covered the
   button's words.
+- **The test badge never runs into the Map | 3D control.** On a very narrow phone with
+  large text it goes under the control.
 - **The cart's number answers the ticket as it lands.** It grew half a second later.
 - **The growing number stays clear of the button.** A long amount grew into it.
 - **The ticket springs into the cart.** It stood still there, faint, for a third of a

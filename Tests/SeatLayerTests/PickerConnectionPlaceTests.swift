@@ -76,6 +76,16 @@ final class PickerConnectionPlaceTests: XCTestCase {
         ))
     }
 
+    func testTheChipSharesTheLineWhereItEndsAGapBeforeTheSwitch() {
+        let gap = SeatLayerPickerSizeTokens.mapAnchorGap
+        let room = 280 - gap - 10
+        XCTAssertTrue(seatLayerPickerChipFitsTopLine(chipWidth: room, viewMode: viewMode))
+        XCTAssertFalse(seatLayerPickerChipFitsTopLine(chipWidth: room + 1, viewMode: viewMode))
+        // Either of the two alone has the line to itself.
+        XCTAssertTrue(seatLayerPickerChipFitsTopLine(chipWidth: 600, viewMode: nil))
+        XCTAssertTrue(seatLayerPickerChipFitsTopLine(chipWidth: nil, viewMode: viewMode))
+    }
+
     func testWithoutAChipItStartsAtTheInset() {
         let place = seatLayerPickerConnectionPlace(
             mapWidth: 390, testChip: nil, viewMode: viewMode,

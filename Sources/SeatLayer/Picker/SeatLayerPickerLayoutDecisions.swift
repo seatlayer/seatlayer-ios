@@ -57,6 +57,9 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
     /// Whether the levels' pill, at its measured width, fits on the map's top
     /// line between the test chip and the Map | 3D control.
     var levelsFitTopLine: Bool
+    /// Whether the test chip, at its measured width, fits on that line beside
+    /// the control.
+    var chipFitsTopLine: Bool
     /// How far the rails' text has grown (`type.scaleClamp.rail`, 1 at the
     /// platform's default size). The rails' bands grow with it.
     var railScale: Double
@@ -91,6 +94,7 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
         containerWidth: Double? = nil,
         containerHeight: Double? = nil,
         levelsFitTopLine: Bool = false,
+        chipFitsTopLine: Bool = true,
         railScale: Double = 1,
         bottomSafeInset: Double = 0,
         lineSpeaks: Bool = false,
@@ -115,6 +119,7 @@ struct SeatLayerPickerLayoutContext: Sendable, Equatable {
         self.containerWidth = containerWidth
         self.containerHeight = containerHeight
         self.levelsFitTopLine = levelsFitTopLine
+        self.chipFitsTopLine = chipFitsTopLine
         self.railScale = max(1, railScale)
         self.bottomSafeInset = max(0, bottomSafeInset)
         self.lineSpeaks = lineSpeaks
@@ -195,6 +200,9 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
     /// between the test chip and the Map | 3D control, where all three fit.
     let levelsOnTopLine: Bool
     let truthBandVisibleAtTop: Bool
+    /// On a map too narrow for the test chip beside the Map | 3D control, the
+    /// chip goes under the control.
+    let testChipUnderControl: Bool
     let primaryChromeHeight: Double
     let topChromeHeight: Double
     /// Where the 3D scene's own top line starts, with its way back: under the
@@ -326,6 +334,13 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
             && sideways
             && context.levelsFitTopLine
 
+        let chipUnder = truthBandVisibleAtTop
+            && buyerViewControl
+            && !floorRailVisible
+            && !usesWideLayout
+            && !context.chipFitsTopLine
+        testChipUnderControl = chipUnder
+
         var primary = topRailVisible
             ? SeatLayerPickerReadyMetrics.topRailHeight(railScale: context.railScale)
             : 0
@@ -348,10 +363,16 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         } else if truthBandVisibleAtTop {
             top += SeatLayerPickerReadyMetrics.truthBandHeight
         }
+        let chipTop = SeatLayerPickerSizeTokens.mapAnchorInset
+            + (chipUnder
+                ? SeatLayerPickerSizeTokens.viewModeControlHeight + SeatLayerPickerSizeTokens.mapAnchorGap
+                : 0)
+        let chipBottom = truthBandVisibleAtTop ? chipTop + SeatLayerPickerSizeTokens.testChipHeight : 0
+        if chipUnder {
+            top += max(0, chipBottom - primary - SeatLayerPickerReadyMetrics.truthBandHeight)
+        }
         topChromeHeight = top
-        sceneTopLine = 6 + max(primary, truthBandVisibleAtTop
-            ? SeatLayerPickerSizeTokens.mapAnchorInset + SeatLayerPickerSizeTokens.testChipHeight
-            : 0)
+        sceneTopLine = 6 + max(primary, chipBottom)
 
         // ONE surface absorbs the bottom safe inset (§2.5). The cart sheet's
         // own container carries it where the sheet is drawn; the dock carries
@@ -423,7 +444,7 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
         bottomOverlayControlInset = bottom + SeatLayerPickerReadyMetrics.immersiveControlInset
 
         decisionTruthTopReserve = truthBandVisibleAtTop
-            ? primary + SeatLayerPickerReadyMetrics.truthBandHeight + 8
+            ? max(primary + SeatLayerPickerReadyMetrics.truthBandHeight, chipBottom) + 8
             : primary + 8
 
         let status = snapshot.map {
