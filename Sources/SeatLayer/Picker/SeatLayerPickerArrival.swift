@@ -82,17 +82,15 @@ struct SeatLayerPickerArrivalPop: ViewModifier {
     // row comes or goes, and a second branch for that made a new view of a row
     // that was only moving up: it jumped to its new place.
     func body(content: Content) -> some View {
-        let waiting = !landed && plan(for: index) != nil
+        let waiting = !landed && plan != nil
         content
             .opacity(waiting ? 0 : 1)
             .scaleEffect(waiting ? 0.94 : 1, anchor: .leading)
-            .onAppear { land(at: index) }
-            // The list counts its arrivals after it has drawn them.
-            .onChange(of: index) { land(at: $0) }
+            .onAppear(perform: land)
     }
 
-    private func land(at index: Int) {
-        guard !landed, let arrival = plan(for: index) else { return }
+    private func land() {
+        guard !landed, let arrival = plan else { return }
         withAnimation(
             .timingCurve(
                 SeatLayerPickerCurveTokens.easeEnter.x1,
@@ -106,7 +104,7 @@ struct SeatLayerPickerArrivalPop: ViewModifier {
         }
     }
 
-    private func plan(for index: Int) -> SeatLayerPickerArrival? {
+    private var plan: SeatLayerPickerArrival? {
         guard !reduceMotion, !SeatLayerPickerMotion.capturing else { return nil }
         return seatLayerPickerArrival(index: index)
     }

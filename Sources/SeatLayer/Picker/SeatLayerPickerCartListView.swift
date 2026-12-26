@@ -68,14 +68,15 @@ public struct SeatLayerPickerCartList: View {
         // into its detent when the list is built, so a row below the fold
         // of a box that had not finished opening was never built and never
         // asked for again. Two tickets drew one card and a card-shaped hole.
-        VStack(spacing: SeatLayerPickerSizeTokens.cartCardGap) {
+        let landing = self.landing
+        return VStack(spacing: SeatLayerPickerSizeTokens.cartCardGap) {
             ForEach(cardsOfRows) { card in
                 if card.seats.count > 1 {
                     SeatLayerPickerCartRowCard(
                         seats: card.seats,
                         held: held,
                         removing: removing,
-                        arrivals: arrivals,
+                        arrivals: landing,
                         onRemove: { remove($0) }
                     )
                     .transition(.seatLayerPickerCartPlace)
@@ -87,7 +88,7 @@ public struct SeatLayerPickerCartList: View {
                         suite: seat.ticket.suite,
                         onRemove: { remove(seat.id) }
                     )
-                    .seatLayerPickerArrivalPop(index: arrivals[seat.id] ?? -1)
+                    .seatLayerPickerArrivalPop(index: landing[seat.id] ?? -1)
                     .transition(.seatLayerPickerCartPlace)
                 }
             }
@@ -120,7 +121,15 @@ public struct SeatLayerPickerCartList: View {
             : seatLayerPickerAnimation(.sheet, reduceMotion: reduceMotion)
     }
 
-    /// Works out which cards are new, so the next redraw lands them in order.
+    /// Where each card stands in the order they land in. New ones are counted
+    /// while the list draws them: noted only afterwards, they stood there for a
+    /// moment before they came in.
+    private var landing: [String: Int] {
+        let keys = rows.map(\.id)
+        return seen == Set(keys) ? arrivals : seatLayerPickerArrivals(keys: keys, seen: seen)
+    }
+
+    /// Notes which cards were new, so that the next redraw knows them.
     ///
     /// The order is taken once, from the list, and kept against the card's own
     /// key: a removal that renumbered the rows would otherwise restart the
