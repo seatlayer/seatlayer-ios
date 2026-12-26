@@ -42,6 +42,31 @@ final class BridgeProfileTests: XCTestCase {
         XCTAssertEqual(payload["chrome"]?["seatViewBadge"]?.boolValue, false)
     }
 
+    /// An older page refuses to start when it is asked for the list.
+    func testTheListIsAskedForOnlyWhereThePageOpensInIt() {
+        var config = SeatLayerPickerOptions(enable3D: false, initialBuyerView: .list).bridgeConfig
+        config["venueSketch"] = ["ground": "#ffffff"]
+        let profile = SeatLayerBridgeProfile.picker(config: config)
+        func sent(_ capabilities: [String]) -> JSONValue? {
+            profile.initPayload(
+                configuration: SeatLayerConfiguration(event: "ev_picker"),
+                bundle: completePickerBundle(capabilities: profile.requiredCapabilities + capabilities)
+            )["config"]
+        }
+
+        let current = sent(["seat-list-v1", "first-view-list-v1"])
+        XCTAssertEqual(current?["initialBuyerView"], "list")
+        XCTAssertNil(current?["venueSketch"])
+
+        let older = sent(["seat-list-v1", "first-view-v1"])
+        XCTAssertEqual(older?["initialBuyerView"], "map")
+        XCTAssertNotNil(older?["venueSketch"])
+        XCTAssertEqual(
+            profile.initPayload(configuration: SeatLayerConfiguration(event: "ev_picker"))["config"]?["initialBuyerView"],
+            "map"
+        )
+    }
+
     func testPickerRequiresOnlyWhatTheSessionCannotRunWithout() {
         let profile = SeatLayerBridgeProfile.picker()
 
