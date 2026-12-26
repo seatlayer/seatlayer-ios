@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+**Changed**
+
+- **The map stays in sight while sales are closed.** A card about closed sales stood in
+  the middle of it, and a press on the map did nothing. The buyer can look around now,
+  and the cart says why nothing can be bought, the side panel of an iPad too. The part
+  `empty` is asked for a sold-out event only.
+
+**Fixed**
+
+- **The picker says why tickets can not be bought.** An event that has not opened yet
+  reads "Sales haven't opened yet", one whose online sales are over "Online sales have
+  closed" with the box office where it sells on, and a past one "This event has ended"
+  with its date. All three read as an event whose sales had closed. It needs a map page
+  that sends `event.salesState`; an older page keeps the words it had. New:
+  `SeatLayerPickerEventDetails.salesState` and `venueSelling`, and `salesState` of
+  `SeatLayerPickerCheckoutCtaInput`.
+- "Find seats together" is not drawn while sales are closed.
+- Long words about closed sales leave the event's name its half of the header.
+
 ## 0.10.0
 
 **The map: 1.7.16 to 1.7.19**

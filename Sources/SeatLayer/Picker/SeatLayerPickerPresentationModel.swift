@@ -238,8 +238,13 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
               activePrompt == nil,
               pendingSeat == nil,
               !confirmedCartLines.isEmpty,
-              // Seats already held can still go to checkout when sales close,
-              // and whatever the event's waiting line says.
+              // Seats already held can still go to checkout when online sales
+              // close, and whatever the event's waiting line says. After the
+              // event they can not.
+              !seatLayerPickerClosedForThisBuyer(
+                  controller.snapshot,
+                  lineSpeaks: controller.lineShape.speaks
+              ),
               (!controller.saysSalesClosed && !controller.lineShape.hasButton)
                   || controller.snapshot?.hold.active == true
         else { return false }

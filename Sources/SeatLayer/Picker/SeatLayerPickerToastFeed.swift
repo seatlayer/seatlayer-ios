@@ -47,7 +47,7 @@ struct SeatLayerPickerToastFeed: ViewModifier {
                 guard closed == true, previous != true,
                       !controller.lineShape.speaks else { return }
                 say(SeatLayerPickerToast(
-                    style.strings.text(.salesClosedToast),
+                    SeatLayerPickerSalesClosedWords(controller.snapshot, strings: style.strings).toast,
                     tone: .warning
                 ))
             }

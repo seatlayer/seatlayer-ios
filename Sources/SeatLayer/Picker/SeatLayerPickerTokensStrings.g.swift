@@ -491,6 +491,24 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     case salesClosedCopy
     /// Sales are closed for this event.
     case salesClosedToast
+    /// Sales haven’t opened yet
+    case salesNotOpenPill
+    /// Tickets for this event aren’t on sale yet.
+    case salesNotOpenCopy
+    /// Online sales have closed
+    case salesCloseTitle
+    /// You can still buy tickets at the venue box office.
+    case salesCloseVenue
+    /// Your {count} seat is still held for you. Finish paying to keep it.
+    case salesCloseHeldOne
+    /// Your {count} seats are still held for you. Finish paying to keep them.
+    case salesCloseHeldOther
+    /// Online sales just closed. The seat map is now view-only.
+    case salesCloseSwitch
+    /// This event has ended
+    case eventEndedTitle
+    /// This event has ended.
+    case eventEndedToast
     /// This event
     case soldOutEyebrow
     /// Sold out
@@ -683,6 +701,8 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
         case .removeTicketsOther: return "removeTickets.other"
         case .ticketCountOne: return "ticketCount.one"
         case .ticketCountOther: return "ticketCount.other"
+        case .salesCloseHeldOne: return "salesCloseHeld.one"
+        case .salesCloseHeldOther: return "salesCloseHeld.other"
         case .holdLapsedStillFreeOne: return "holdLapsedStillFree.one"
         case .holdLapsedStillFreeOther: return "holdLapsedStillFree.other"
         case .holdLapsedSomeTakenOne: return "holdLapsedSomeTaken.one"
@@ -808,6 +828,11 @@ public enum SeatLayerPickerPluralKeys {
     public static let ticketCount = SeatLayerPickerPluralKey(
         one: .ticketCountOne,
         other: .ticketCountOther
+    )
+    /// `salesCloseHeld`
+    public static let salesCloseHeld = SeatLayerPickerPluralKey(
+        one: .salesCloseHeldOne,
+        other: .salesCloseHeldOther
     )
     /// `holdLapsedStillFree`
     public static let holdLapsedStillFree = SeatLayerPickerPluralKey(
@@ -1084,6 +1109,15 @@ public enum SeatLayerPickerStringTokens {
         .salesClosed: "Sales are closed",
         .salesClosedCopy: "Ticket sales for this event have ended.",
         .salesClosedToast: "Sales are closed for this event.",
+        .salesNotOpenPill: "Sales haven’t opened yet",
+        .salesNotOpenCopy: "Tickets for this event aren’t on sale yet.",
+        .salesCloseTitle: "Online sales have closed",
+        .salesCloseVenue: "You can still buy tickets at the venue box office.",
+        .salesCloseHeldOne: "Your {count} seat is still held for you. Finish paying to keep it.",
+        .salesCloseHeldOther: "Your {count} seats are still held for you. Finish paying to keep them.",
+        .salesCloseSwitch: "Online sales just closed. The seat map is now view-only.",
+        .eventEndedTitle: "This event has ended",
+        .eventEndedToast: "This event has ended.",
         .soldOutEyebrow: "This event",
         .soldOutTitle: "Sold out",
         .soldOutCopy: "No reserved seats are currently available for this event.",

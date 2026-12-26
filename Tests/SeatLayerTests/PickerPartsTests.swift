@@ -29,6 +29,8 @@ final class PickerPartsTests: XCTestCase {
     func testTheEmptyPartStandsOverAVenueWithNothingToChoose() {
         XCTAssertEqual(part(.ready(ready), inventory: .soldOut), .empty)
         XCTAssertEqual(part(.ready(ready), awaitingFraming: true, inventory: .soldOut), .loading)
+        // The venue stays in sight while sales are closed: the cart says why.
+        XCTAssertNil(part(.ready(ready), inventory: .salesClosed))
     }
 
     // MARK: - The list of parts

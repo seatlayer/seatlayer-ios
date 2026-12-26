@@ -163,6 +163,7 @@ func seatLayerPickerCheckoutCtaInput(
         label: style.strings.text(.holdAndCheckout),
         canCheckout: presentation.canCheckout,
         salesClosed: controller.saysSalesClosed,
+        salesState: snapshot?.event.salesState,
         promptOpen: presentation.activePrompt != nil,
         seatCardOpen: presentation.pendingSeat != nil
             || presentation.candidateSeat != nil,

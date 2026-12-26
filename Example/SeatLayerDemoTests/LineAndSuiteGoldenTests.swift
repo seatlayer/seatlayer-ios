@@ -3,7 +3,8 @@ import XCTest
 @testable import SeatLayer
 
 /// Rendered coverage of what a page can sell and say beside single seats: a
-/// section sold as one suite, and an event that lets buyers hold by turns.
+/// section sold as one suite, an event that lets buyers hold by turns, and one
+/// whose tickets can not be bought now.
 @available(iOS 16.0, *)
 @MainActor
 final class LineAndSuiteGoldenTests: XCTestCase {
@@ -78,7 +79,47 @@ final class LineAndSuiteGoldenTests: XCTestCase {
         }
     }
 
+    /// The phone's header and cart row say that sales have not opened, over the
+    /// event's date and without a button.
+    func testSalesNotOpenGolden() throws {
+        try renderClosed(named: "sales-not-open", state: "testable", detent: .peek)
+    }
+
+    /// Online sales are over: the open cart says that the box office sells on.
+    func testOnlineSalesClosedGolden() throws {
+        try renderClosed(named: "sales-online-closed", state: "paused", detent: .open)
+    }
+
+    /// The side panel of a wide layout says why over its button, and has no
+    /// heading over an empty cart.
+    func testEventEndedPanelGolden() throws {
+        let fixture = makeFixture(salesState: "ended")
+        try renderBothSchemes(
+            named: "sales-ended-panel",
+            fixture: fixture,
+            size: CGSize(width: SeatLayerPickerSizeTokens.widePanelWidth, height: 480)
+        ) {
+            LineAndSuitePanel()
+        }
+    }
+
     // MARK: - Harness
+
+    private func renderClosed(
+        named name: String,
+        state: String,
+        detent: SeatLayerPickerSheetDetent
+    ) throws {
+        let fixture = makeFixture(salesState: state)
+        fixture.presentation.sheetDetent = detent
+        try renderBothSchemes(named: name, fixture: fixture) {
+            VStack {
+                SeatLayerPickerHeader(onClose: {}, compact: true)
+                Spacer()
+                SeatLayerPickerCartSheet(onCheckout: { _ in })
+            }
+        }
+    }
 
     private struct Fixture {
         let controller: SeatLayerPickerController
@@ -100,6 +141,7 @@ final class LineAndSuiteGoldenTests: XCTestCase {
         named name: String,
         fixture: Fixture,
         allowedDifferingFraction: Double = GoldenCanvas.allowedDifferingFraction,
+        size: CGSize = GoldenCanvas.size,
         @ViewBuilder content: () -> Content
     ) throws {
         let view = content()
@@ -111,7 +153,8 @@ final class LineAndSuiteGoldenTests: XCTestCase {
                 name: name,
                 colorScheme: scheme,
                 view,
-                allowedDifferingFraction: allowedDifferingFraction
+                allowedDifferingFraction: allowedDifferingFraction,
+                size: size
             )
         }
     }
@@ -120,6 +163,7 @@ final class LineAndSuiteGoldenTests: XCTestCase {
         selected: [String] = [],
         countText: String? = nil,
         line: JSONValue = .null,
+        salesState: String? = nil,
         confirmSelection: Bool = false
     ) -> Fixture {
         var options = SeatLayerPickerOptions()
@@ -159,7 +203,12 @@ final class LineAndSuiteGoldenTests: XCTestCase {
             controller: controller,
             options: options
         )
-        controller.accept(snapshot: snapshot(selected: selected, countText: countText, line: line))
+        controller.accept(snapshot: snapshot(
+            selected: selected,
+            countText: countText,
+            line: line,
+            salesState: salesState
+        ))
 
         var style = SeatLayerPickerStyleEnvironment()
         style.options = options
@@ -184,7 +233,24 @@ final class LineAndSuiteGoldenTests: XCTestCase {
         return ticket
     }
 
-    private func snapshot(selected: [String], countText: String?, line: JSONValue) -> JSONValue {
+    private func snapshot(
+        selected: [String],
+        countText: String?,
+        line: JSONValue,
+        salesState: String?
+    ) -> JSONValue {
+        var event: [String: JSONValue] = [
+            "key": "golden-event",
+            "name": "Opening Night",
+            "currency": "EUR",
+            "mode": "live",
+        ]
+        if let salesState {
+            event["salesClosed"] = true
+            event["salesState"] = .string(salesState)
+            event["venueSelling"] = true
+            event["startsAtLabel"] = "Fri, 14 May, 19:30"
+        }
         let seats: [JSONValue] = selected.map { label in
             var seat = ticket(label)
             seat["id"] = .string("id-" + label)
@@ -220,12 +286,7 @@ final class LineAndSuiteGoldenTests: XCTestCase {
             "schema": .string(seatLayerPickerSnapshotSchema),
             "sessionId": "golden-session",
             "revision": 1,
-            "event": [
-                "key": "golden-event",
-                "name": "Opening Night",
-                "currency": "EUR",
-                "mode": "live",
-            ],
+            "event": .object(event),
             "map": ["rung": "zones", "buyerView": "map"],
             "catalog": [
                 "categories": .array([
@@ -245,6 +306,29 @@ final class LineAndSuiteGoldenTests: XCTestCase {
             "line": line,
             "hold": ["active": false],
         ]
+    }
+}
+
+/// The wide layout's side panel on its own, in the colours of its scheme.
+private struct LineAndSuitePanel: View {
+    @EnvironmentObject private var controller: SeatLayerPickerController
+    @Environment(\.seatLayerPickerStyle) private var style
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let palette = resolveSeatLayerPickerPalette(
+            style: style,
+            colorScheme: colorScheme,
+            snapshot: controller.snapshot
+        )
+        SeatLayerPickerWidePanel(
+            palette: palette,
+            pricesVisible: true,
+            floorStripVisible: false,
+            besideMap: true,
+            onCheckout: { _ in }
+        )
+        .background(palette.surface)
     }
 }
 

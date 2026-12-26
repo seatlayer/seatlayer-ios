@@ -435,7 +435,7 @@ The canonical 29 parts are:
 | `checkoutBar` | `SeatLayerPickerCheckoutBar` | Both | Always, with an empty cart too |
 | `loading` | `SeatLayerPickerLoadingView` | Both | From the start until the map has its place. It stands over the map; the wide layout's side panel has grey bars of its own |
 | `error` | `SeatLayerPickerErrorView` | Both | The page or the venue did not load |
-| `empty` | `SeatLayerPickerEmptyView` | Both | There is nothing to choose, or the event is closed or sold out |
+| `empty` | `SeatLayerPickerEmptyView` | Both | The event is sold out. Closed sales leave the map in sight, and the cart says why |
 | `accessPanel` | `SeatLayerPickerAccessPanel` | Both | The buyer's access ended or is not to be had |
 | `bookedOverlay` | `SeatLayerPickerBookedOverlay` | Both | The order is booked, unless `showBookedOverlay` is false |
 | `toast` | `SeatLayerPickerToastBand` | Both | Always. Wrap it or take it away: its words are not handed over |
