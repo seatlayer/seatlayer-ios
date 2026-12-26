@@ -4,14 +4,6 @@
 
 **Added**
 
-- **Choose from a list.** With a map page that names `seat-list-v1` the Map | 3D control
-  has a third part, List: the sections, the rows of the one that is open, and a button for
-  every free seat. It is for a buyer who knows the row already, and for one who gets on
-  better with a list than with a map. The seat card, the filters and the cart are the ones
-  of the map, and VoiceOver goes into the list. In your own layout:
-  `setBuyerView("list")`, `supportsSeatList` and `snapshot.map.isList`.
-- **`initialBuyerView: .list` opens the picker in the list,** with a map page that
-  names `first-view-list-v1`. An older page opens on the map.
 - **`open3DFromSeats: 500` opens a large hall in 3D,** where the chart's author left
   "Opens in" on Automatic, with a map page that names `first-view-by-size-v1`. A smaller
   hall opens in the map, as every such chart did.
@@ -35,9 +27,6 @@
   Where your app has the hold, only the seats on it have the lock, and the new ones can
   be swiped out of the cart again. It needs a map page that names `cart-line-held-v1`. In
   your own cart: `held` on a cart line.
-
-**Improved**
-
 - **`SeatLayerPicker.prewarm(configuration:)` prepares the picker of one event.** With a
   map page that names `page-prepare-v1` the event's map is there before the buyer opens
   it. Without a configuration it prepares the page alone, as before.
@@ -51,6 +40,33 @@
 - **A ticket that leaves the cart closes its place.** The cards under it jumped up. A
   swiped card goes on out at the finger's speed, is asked for at once, and comes back
   if its ticket stays.
+
+## 0.10.0
+
+**The map: 1.7.16 to 1.7.18**
+
+**Added**
+
+- **Choose from a list.** With a map page that names `seat-list-v1` the Map | 3D control
+  has a third part, List: the sections, the rows of the one that is open, and a button for
+  every free seat. It is for a buyer who knows the row already, and for one who gets on
+  better with a list than with a map. The seat card, the filters and the cart are the ones
+  of the map, and VoiceOver goes into the list. In your own layout:
+  `setBuyerView("list")`, `supportsSeatList` and `snapshot.map.isList`.
+- **`initialBuyerView: .list` opens the picker in the list,** with a map page that
+  names `first-view-list-v1`. An older page opens on the map.
+- **3D opens at once from the map.** The venue is drawn behind the map while the buyer
+  looks at it, and again when they come back to the app.
+- **A Season or a run opens with the seat card of any event:** the view from the seat, the
+  price for the dates chosen, the ticket types and seats together. The dates open in the
+  card, and a press on one leaves it out.
+- **A very large hall opens sooner in a Season or a run.**
+
+**Fixed**
+
+- **The card of a table that is sold whole says what all of its guests cost.** It gave
+  the price of one guest, and the cart then the whole amount. The price of one stands
+  under it.
 - **The close button closes the picker, at once and from everywhere.** It took one step
   back instead, out of the section or the open cart, and in a venue without zones or
   while the map was loading it did nothing at all. If your app counted on the step
@@ -80,6 +96,14 @@
   Veranstaltungsorts" was cut.
 - **An offer stands beside the name of its ticket type,** as in the other SDKs. It took
   a line of its own, also where there was room.
+- **A picker that opens in 3D shows no flat map first.** The venue is built beside the map,
+  and its picture stays until 3D stands.
+- **A Season lists only the ticket types it sells.** The others stood there without a use.
+- **A hold whose answer never came is asked for again,** and the buyer keeps the seats they
+  had when other seats are taken instead.
+- **A curved block carries its name in its middle.**
+- **The thin lines over a ticket's notes and between the filters are as clear as every
+  other line.** They could hardly be seen.
 
 ## 0.9.0
 

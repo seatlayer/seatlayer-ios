@@ -178,10 +178,12 @@ func seatLayerPickerSeatCardPrice(
             SeatLayerPickerSeatCardPrice(total: $0, each: nil, currency: suite.currency ?? fallback)
         }
     }
-    let quotes = seats.compactMap {
+    // A table that is sold whole costs its price for each guest, as in the cart.
+    let guests = seats.flatMap { Array(repeating: $0, count: seatLayerPickerGuests(of: $0)) }
+    let quotes = guests.compactMap {
         SeatLayerPickerTiering.quote(for: $0, preferred: tierId, fallbackCurrency: fallbackCurrency)
     }
-    guard let first = quotes.first, quotes.count == seats.count else { return nil }
+    guard let first = quotes.first, quotes.count == guests.count else { return nil }
     return SeatLayerPickerSeatCardPrice(
         total: quotes.reduce(0) { $0 + $1.amount },
         each: quotes.count > 1 && quotes.allSatisfy { $0.amount == first.amount } ? first.amount : nil,

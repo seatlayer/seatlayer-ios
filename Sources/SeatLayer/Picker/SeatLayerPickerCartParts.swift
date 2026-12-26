@@ -17,8 +17,6 @@ enum SeatLayerPickerCartCardMetrics {
     /// removing edge.
     static let plateGlyph: Double = 16
     static let plateGlyphInset: Double = 14
-    /// How deep the line over the notes is drawn.
-    static let noteHairline: Double = 0.6
 }
 
 /// One ticket of the cart, with everything its card says.
@@ -393,7 +391,7 @@ struct SeatLayerPickerCartNotes: View {
         VStack(alignment: .leading, spacing: SeatLayerPickerSizeTokens.cartNoteGap) {
             if divided {
                 Rectangle()
-                    .fill(palette.divider.opacity(SeatLayerPickerCartCardMetrics.noteHairline))
+                    .fill(palette.divider)
                     .frame(height: 1)
                     .padding(.bottom, SeatLayerPickerSizeTokens.cartNoteGap)
             }

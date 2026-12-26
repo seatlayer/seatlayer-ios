@@ -177,6 +177,18 @@ final class PickerSeatCardWordsTests: XCTestCase {
         seatLayerPickerSeatCardPrice(seats, suite: nil, tierId: type, fallbackCurrency: "GBP")
     }
 
+    func testATableBookedAsOneCostsItsPriceForEachGuest() throws {
+        func table(_ fields: String) throws -> SeatLayerPickerSeatCardPrice? {
+            price([try seat(#"{"id":"c1","label":"V7","objectType":"table","price":400,"currency":"EUR","# + fields + "}")])
+        }
+        let whole = SeatLayerPickerSeatCardPrice(total: 2400, each: 400, currency: "EUR")
+        XCTAssertEqual(try table(#""bookingMode":"whole","capacity":6,"quantity":6"#), whole)
+        XCTAssertEqual(try table(#""bookingMode":"whole","capacity":6"#), whole)
+        XCTAssertEqual(try table(#""bookingMode":"variable","minOccupancy":2,"maxOccupancy":6,"quantity":3"#)?.total, 1200)
+        // A chair at a table that is sold by the seat is one ticket.
+        XCTAssertEqual(try table(#""capacity":6,"quantity":6"#)?.total, 400)
+    }
+
     func testThePriceIsWhatTheSeatsCostTogether() throws {
         XCTAssertEqual(
             price([try stalls("3")]),

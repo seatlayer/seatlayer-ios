@@ -349,7 +349,7 @@ public struct SeatLayerPickerAccessibilityFilters: View {
         .overlay(alignment: .bottom) {
             if divider {
                 Rectangle()
-                    .fill(palette.divider.opacity(rowDividerOpacity))
+                    .fill(palette.divider)
                     .frame(height: 1)
             }
         }
@@ -451,7 +451,6 @@ public struct SeatLayerPickerAccessibilityFilters: View {
     private let countColumn = 68.0
     private let noteColumn = 36.0
     private let zeroCount = "0"
-    private let rowDividerOpacity = 0.35
     private let disabledRowOpacity = 0.58
     private let jumpChipGround = 0.06
     private let sheetPadX = 20.0
