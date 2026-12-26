@@ -541,7 +541,8 @@ private struct SeatLayerPickerReadyLayout: View {
                     anchors: connectionAnchors,
                     fallbackTop: primaryChromeHeight + 4,
                     wide: usesWideLayout,
-                    levelsOnLine: decision.levelsOnTopLine
+                    levelsOnLine: decision.levelsOnTopLine,
+                    sceneRow: sceneRowBottom
                 )
                 .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -963,6 +964,17 @@ private struct SeatLayerPickerReadyLayout: View {
 
     private var isTestMode: Bool { decision.isTestMode }
 
+
+    /// Where the 3D scene's own row ends, while the way back from a seat to the
+    /// venue stands in it.
+    private var sceneRowBottom: Double? {
+        guard chromeVisibility.venue3D, style.options.chrome.venue3D,
+              controller.snapshot?.map.view3DTargetSeatId != nil else { return nil }
+        return decision.sceneTopLine + max(
+            SeatLayerPickerSizeTokens.immersiveBackPillHeight,
+            SeatLayerPickerSizeTokens.minimumHitTarget
+        )
+    }
 
     private var bottomOverlayControlInset: Double { decision.bottomOverlayControlInset }
 

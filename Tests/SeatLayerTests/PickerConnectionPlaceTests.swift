@@ -29,6 +29,21 @@ final class PickerConnectionPlaceTests: XCTestCase {
         XCTAssertEqual(place.y, 91 + 8)
     }
 
+    func testUnderTheWayBackToTheVenueInTheScene() {
+        let place = seatLayerPickerConnectionPlace(
+            mapWidth: 390, testChip: chip, viewMode: viewMode,
+            fallbackTop: 60, wide: false, naturalWidth: 170, sceneRow: 141
+        )
+        XCTAssertTrue(place.below)
+        XCTAssertEqual(place.y, 141 + 8)
+        // What fits on the line stays on it, over that row.
+        let short = seatLayerPickerConnectionPlace(
+            mapWidth: 390, testChip: chip, viewMode: viewMode,
+            fallbackTop: 60, wide: false, naturalWidth: 140, sceneRow: 141
+        )
+        XCTAssertEqual(short.y, 73 - 18)
+    }
+
     func testUnderTheLineWhenTheLevelsHoldIt() {
         let place = seatLayerPickerConnectionPlace(
             mapWidth: 852, testChip: chip, viewMode: CGRect(x: 740, y: 55, width: 100, height: 36),
