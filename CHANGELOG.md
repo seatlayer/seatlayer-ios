@@ -6,6 +6,7 @@
 
 - **A message on a phone's map stands over the level button.** It covered the
   button's words.
+- **The cart's number answers the ticket as it lands.** It grew half a second later.
 
 ## 0.9.0
 
