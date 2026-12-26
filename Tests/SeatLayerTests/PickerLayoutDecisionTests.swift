@@ -102,7 +102,13 @@ final class PickerLayoutDecisionTests: XCTestCase {
             XCTAssertTrue(decision.decisionVisible)
             XCTAssertFalse(decision.immersiveInspectionVisible)
             XCTAssertTrue(decision.interactionBlocked)
+            XCTAssertFalse(decision.sceneBlocked, "the way back from a seat's view is one press")
         }
+        // Another question, and a page that has failed, stand over the scene.
+        var context = makeContext(snapshot: venue)
+        context.hasActivePrompt = true
+        XCTAssertTrue(SeatLayerPickerLayoutDecision(context).sceneBlocked)
+        XCTAssertFalse(SeatLayerPickerLayoutDecision(makeContext(snapshot: venue)).sceneBlocked)
     }
 
     /// The view from the seat answers the card's own question, so the card

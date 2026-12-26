@@ -16,6 +16,8 @@
   card of your own there is `seatOverCard3D(_:covered:)` with `supportsSeatOverCard3D`.
 - **A long connection message in 3D stands under "Back to venue".** It covered the
   button's words.
+- **"Back to venue" is one press while a seat card is open.** The first press closed the
+  card and gave the seat back. Now it goes back, and the card stays.
 
 ## 0.9.0
 

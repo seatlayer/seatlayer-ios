@@ -133,6 +133,8 @@ public struct SeatLayerVenue3D: View {
                     labelled: true,
                     enabled: !busy
                 ) { execute(.back) }
+                .allowsHitTesting(!asking)
+                .accessibilityHidden(asking)
             }
             Spacer(minLength: 0)
             if availability.navigationMode {
@@ -147,6 +149,9 @@ public struct SeatLayerVenue3D: View {
                     hint: style.strings.text(panning ? .moveVenue : .rotateVenue),
                     enabled: !busy
                 ) { toggleNavigation(from: snapshot) }
+                // A press here with a card up closes the card, as beside it.
+                .allowsHitTesting(!asking)
+                .accessibilityHidden(asking)
             }
         }
     }
