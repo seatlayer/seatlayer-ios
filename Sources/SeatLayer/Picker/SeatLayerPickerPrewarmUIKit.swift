@@ -107,6 +107,8 @@ final class SeatLayerPickerPrewarmPool {
                 _ = ledger.cancel()
                 return try await prewarm(pageURL: pageURL, ttl: ttl, event: event)
             }
+            expiryTask?.cancel()
+            if let entry = ledger.entry { scheduleExpiry(entry) }
             hosted.host.prepare(event: event)
             try await hosted.host.waitUntilNavigationFinished()
 

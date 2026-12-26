@@ -19,6 +19,17 @@ final class PickerCartRowsTests: XCTestCase {
         )
     }
 
+    /// Row 5 and table 5 of one section, whose chairs are sold one by one.
+    func testARowAndATableOfOneNumberKeepCardsOfTheirOwn() {
+        XCTAssertEqual(
+            cards([
+                seat("Hall", "5", "1"), seat("Hall", "5", "1", word: "Table"),
+                seat("Hall", "5", "2"), seat("Hall", "5", "2", word: "Table"),
+            ]),
+            [["1", "2"], ["1", "2"]]
+        )
+    }
+
     func testSeatsCountAsNumbers() {
         XCTAssertEqual(
             ["10A", "10", "6", "B11", "B2", "A3", "006"].sorted {
@@ -58,8 +69,10 @@ final class PickerCartRowsTests: XCTestCase {
         XCTAssertEqual(seatLayerPickerCartChipPlaces([], gap: 2, lines: []), [])
     }
 
-    private func seat(_ section: String, _ row: String, _ number: String) -> SeatLayerPickerCartCardText {
-        let fact = SeatLayerPickerCartFact(word: "Row", value: row)
+    private func seat(
+        _ section: String, _ row: String, _ number: String, word: String = "Row"
+    ) -> SeatLayerPickerCartCardText {
+        let fact = SeatLayerPickerCartFact(word: word, value: row)
         return SeatLayerPickerCartCardText(
             name: section,
             facts: [fact, SeatLayerPickerCartFact(word: "Seat", value: number)],

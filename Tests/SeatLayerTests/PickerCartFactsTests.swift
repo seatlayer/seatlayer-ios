@@ -65,6 +65,19 @@ final class PickerCartFactsTests: XCTestCase {
         XCTAssertEqual(text.line, "4 guests")
     }
 
+    /// A chair that is sold on its own has a number, and its table in the place of
+    /// a row.
+    func testAChairSaysItsTableAndItsNumber() {
+        func chair(_ table: String) -> SeatLayerPickerCartCardText {
+            card(line(section: "Hall", row: table, number: "2", objectType: "table"))
+        }
+        XCTAssertEqual(chair("5").name, "Hall")
+        XCTAssertEqual(chair("5").line, "Table 5 · Seat 2")
+        XCTAssertEqual(chair("5").row?.text, "Table 5")
+        XCTAssertEqual(chair("5").seatNumber, "2")
+        XCTAssertEqual(chair("Table 5").line, "Table 5 · Seat 2")
+    }
+
     /// A long line wraps between two facts, never inside one.
     func testAFactIsKeptOnOneLine() {
         XCTAssertEqual(seatLayerPickerKeptTogether("Row D"), "Row\u{00a0}D")

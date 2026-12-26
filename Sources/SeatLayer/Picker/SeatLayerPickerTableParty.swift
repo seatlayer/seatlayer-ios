@@ -18,8 +18,10 @@ struct SeatLayerPickerTableParty: Equatable {
     /// How many the cart has the table for; nil while it is not there.
     var had: Int?
 
-    /// Whether there is a number to choose.
-    var chooses: Bool { least < most }
+    /// Whether the table takes parties of another size. The table decides that,
+    /// not what the rest of the order leaves of it: with no room left the buyer
+    /// is asked all the same, and reads what the limit is.
+    var chooses: Bool { least < chairs }
 
     /// `step` guests more than now, or fewer where it is below zero.
     func stepped(by step: Int) -> Int { min(max(guests + step, least), most) }
@@ -43,8 +45,11 @@ enum SeatLayerPickerTableAsker: Sendable, Equatable {
     case undecided
     /// The seat card, as about any other seat.
     case card
-    /// A prompt of its own: `SeatLayerPickerTablePrompt`, or the app's.
+    /// The ready-made prompt, `SeatLayerPickerTablePrompt`.
     case prompt
+    /// A part of the app's own. The picker then asks nowhere, also not about a
+    /// table that the cart has.
+    case app
 }
 
 /// Who asks in the ready-made layout.
@@ -57,7 +62,8 @@ func seatLayerPickerTableAsker(
     confirmSelection: Bool,
     ownTablePrompt: Bool
 ) -> SeatLayerPickerTableAsker {
-    readyMadeSeatCard && confirmSelection && !ownTablePrompt ? .card : .prompt
+    if ownTablePrompt { return .app }
+    return readyMadeSeatCard && confirmSelection ? .card : .prompt
 }
 
 /// Whether `seat` is a table that is sold as one, to one party.
@@ -112,16 +118,21 @@ func seatLayerPickerGuestsCanChange(
     snapshot: SeatLayerPickerSnapshot?
 ) -> Bool {
     guard seatLayerPickerAsksForParty(table) else { return false }
-    let party = seatLayerPickerTableParty(table, snapshot: snapshot)
-    return party.least < party.chairs
+    return seatLayerPickerTableParty(table, snapshot: snapshot).chooses
 }
 
 // MARK: - The words
 
 /// "Table 5" for a table named "5", and for one whose name has the word already.
 func seatLayerPickerTableTitle(_ name: String, strings: SeatLayerPickerStrings) -> String {
-    let word = seatLayerPickerWordInASentence(strings.text(.tableWord))
-    return name.lowercased().hasPrefix("\(word.lowercased()) ") ? name : "\(word) \(name)"
+    seatLayerPickerNameWithWord(
+        seatLayerPickerWordInASentence(strings.text(.tableWord)), name
+    )
+}
+
+/// `name` behind the word for what it names, unless it begins with that word.
+func seatLayerPickerNameWithWord(_ word: String, _ name: String) -> String {
+    name.lowercased().hasPrefix("\(word.lowercased()) ") ? name : "\(word) \(name)"
 }
 
 /// "4 guests".
@@ -150,8 +161,42 @@ func seatLayerPickerGuestRow(
         least: party.least,
         most: party.most,
         fewer: strings.text(.fewerGuests),
-        more: strings.text(.moreGuests)
+        more: strings.text(.moreGuests),
+        keys: party.chooses
     )
+}
+
+/// What the seat card says about a table that is sold as one.
+enum SeatLayerPickerTablePart: Equatable {
+    /// How many come. Without keys the number stands as it is.
+    case guests(SeatLayerPickerCountRow)
+    /// Nobody else sits there. It has as many guests as chairs.
+    case whole(guests: Int)
+}
+
+/// The part of the card for `table`. `party` is nil where the number cannot be
+/// changed: the table is sold whole, or the sale has ended.
+func seatLayerPickerTablePart(
+    _ table: SelectedSeat,
+    party: SeatLayerPickerTableParty?,
+    snapshot: SeatLayerPickerSnapshot?,
+    strings: SeatLayerPickerStrings
+) -> SeatLayerPickerTablePart {
+    if let party, party.chooses {
+        return .guests(seatLayerPickerGuestRow(party, snapshot: snapshot, strings: strings))
+    }
+    let guests = party?.guests ?? seatLayerPickerGuests(of: table)
+    guard seatLayerPickerGuestsCanChange(table, snapshot: snapshot) else {
+        return .whole(guests: guests)
+    }
+    return .guests(SeatLayerPickerCountRow(
+        title: strings.text(.guestsWord),
+        count: guests,
+        most: guests,
+        fewer: strings.text(.fewerGuests),
+        more: strings.text(.moreGuests),
+        keys: false
+    ))
 }
 
 /// The button of a card about a table that is sold as one.

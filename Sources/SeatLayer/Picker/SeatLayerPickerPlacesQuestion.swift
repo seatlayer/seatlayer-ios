@@ -25,6 +25,12 @@ struct SeatLayerPickerPlacesQuestion: Equatable {
     var possible = true
 }
 
+/// The number and the ticket type a buyer has set on the card of an area.
+struct SeatLayerPickerChosenPlaces: Equatable {
+    var count = 1
+    var tierId: String?
+}
+
 /// The row of a card that counts: tickets, guests, or seats beside each other.
 struct SeatLayerPickerCountRow: Equatable {
     /// What is counted: "How many tickets?".
@@ -40,8 +46,10 @@ struct SeatLayerPickerCountRow: Equatable {
 
     var canTakeFewer: Bool { count > least }
     var canTakeMore: Bool { count < most }
-    /// Whether there is a number to choose. Without a choice there are no keys.
-    var chooses: Bool { least < most }
+    /// Whether the row has its keys; nil for only where there is a number to
+    /// choose. Keys that lead nowhere are off.
+    var keys: Bool?
+    var chooses: Bool { keys ?? (least < most) }
 }
 
 extension SeatLayerStandingAmounts {

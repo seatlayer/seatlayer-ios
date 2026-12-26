@@ -55,10 +55,13 @@ func seatLayerPickerCartSeatsLine(
     let hasSuite = lines.contains { $0.suite != nil }
     let one = sections.count == 1 && !hasSuite ? trimmed(lines.first?.sectionLabel) : ""
     if let first = lines.first, lines.count > 1, sections.count == 1, !hasSuite, !row(first).isEmpty,
-       lines.allSatisfy({ row($0) == row(first) && !trimmed($0.seatNumber).isEmpty }) {
+       lines.allSatisfy({
+           row($0) == row(first) && rowWord($0) == rowWord(first) && !trimmed($0.seatNumber).isEmpty
+       }) {
         let seats = lines.map { trimmed($0.seatNumber) }
             .sorted { seatLayerPickerSeatOrder($0, $1) == .orderedAscending }
-        let named = [rowWord(first), row(first)].filter { !$0.isEmpty }.joined(separator: " ")
+        let named = rowWord(first).isEmpty
+            ? row(first) : seatLayerPickerNameWithWord(rowWord(first), row(first))
         return [one, named, seats.joined(separator: ", ")]
             .filter { !$0.isEmpty }.joined(separator: " · ")
     }

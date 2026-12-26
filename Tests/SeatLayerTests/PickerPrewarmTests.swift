@@ -19,6 +19,17 @@ final class PickerPrewarmTests: XCTestCase {
         XCTAssertNil(ledger.consume(pageURL: pageA, now: 121))
     }
 
+    /// The second call gives the page its own time, and never takes any away.
+    func testAnotherCallForTheSamePageKeepsItForLonger() {
+        var ledger = SeatLayerPickerPrewarmLedger()
+        _ = ledger.start(pageURL: pageA, now: 100, ttl: 30)
+        XCTAssertEqual(ledger.start(pageURL: pageA, now: 120, ttl: 30), .reuse(generation: 1))
+        XCTAssertEqual(ledger.entry?.expiresAt, 150)
+        XCTAssertEqual(ledger.start(pageURL: pageA, now: 125, ttl: 5), .reuse(generation: 1))
+        XCTAssertEqual(ledger.entry?.expiresAt, 150)
+        XCTAssertEqual(ledger.consume(pageURL: pageA, now: 140), 1)
+    }
+
     func testPageMismatchReplacesButDoesNotConsumeWrongHost() {
         var ledger = SeatLayerPickerPrewarmLedger()
         _ = ledger.start(pageURL: pageA, now: 100, ttl: 30)

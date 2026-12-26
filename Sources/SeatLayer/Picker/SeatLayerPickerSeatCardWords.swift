@@ -128,18 +128,20 @@ private func seatTitle(
             ? strings.text(.seatsAlone, replacing: ["seats": numbers])
             : strings.text(.seatAlone, replacing: ["seat": numbers])
     }
-    // The sentence has the word for a row in it. A box, a bench or a chart's
-    // own word stands in its place.
+    // The sentence has the word for a row in it. A box, a bench, a table or a
+    // chart's own word stands in its place.
     let word = seatLayerPickerRowWord(seat, strings: strings)
+    let place = seatLayerPickerNameWithWord(word, row)
     let sentence = several
         ? strings.text(.rowSeats, replacing: ["row": row, "seats": numbers])
         : strings.text(.rowSeat, replacing: ["row": row, "seat": numbers])
-    if sameName(word, strings.text(.rowWord)) || sentence.lowercased().contains(word.lowercased()) {
+    if sameName(word, strings.text(.rowWord))
+        || (place != row && sentence.lowercased().contains(word.lowercased())) {
         return sentence
     }
     return several
-        ? strings.text(.placeSeats, replacing: ["place": "\(word) \(row)", "seats": numbers])
-        : strings.text(.placeSeat, replacing: ["place": "\(word) \(row)", "seat": numbers])
+        ? strings.text(.placeSeats, replacing: ["place": place, "seats": numbers])
+        : strings.text(.placeSeat, replacing: ["place": place, "seat": numbers])
 }
 
 /// Everything a card is about, as the one sentence that names it to a screen

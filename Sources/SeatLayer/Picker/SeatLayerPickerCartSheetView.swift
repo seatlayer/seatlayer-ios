@@ -591,7 +591,8 @@ public struct SeatLayerPickerCartTotalLine: View {
         let selection = controller.snapshot?.selection ?? []
         let line = seatLayerPickerCartSeatsLine(presentation.confirmedCartLines) { line in
             let seat = selection.first { $0.label == line.label }
-            return seat.map { seatLayerPickerRowWord($0, strings: strings) } ?? strings.text(.rowWord)
+            return seat.map { seatLayerPickerRowWord($0, strings: strings) }
+                ?? seatLayerPickerRowWord(objectType: line.objectType, strings: strings)
         }
         return line.isEmpty ? nil : line
     }

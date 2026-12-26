@@ -82,8 +82,9 @@
   your own: `setSelectionFocus(table.id, count: guests)`, and `screenSize` of the table.
 - **`SeatLayerConfirmCard` asks about a table of any size.** A layout of your own needs no
   `SeatLayerPickerTablePrompt` beside it, and where that is up, the card leaves the table
-  to it. The ready-made picker uses the prompt where you replace the seat card or give a
-  `tablePrompt`.
+  to it. Where your layout asks for the guests in a way of its own, write
+  `SeatLayerConfirmCard(asksForGuests: false)`. The ready-made picker uses the prompt
+  where you replace the seat card or give a `tablePrompt`.
 - **Standing tickets that are the same are one line in the cart:** "Dance Floor · 2
   tickets · Standard €50", with one × that takes them off together. With a map page that
   names `cart-lines-remove-v1` they leave with one command. The list after the booking
@@ -93,9 +94,24 @@
   it. Without a configuration it prepares the page alone, as before.
 - **The map comes sooner,** with a map page that names `page-prepare-v1`. It asks for the
   event while it loads, not after it.
+- **Seven measures of the old cart card are deprecated,** and keep their values:
+  `cartCardLineGap`, `cartNameLineHeight` and `cartFactLineHeight` of
+  `SeatLayerPickerSizeTokens`, and `cartCardName`, `cartCardPosition`, `cartCardValue` and
+  `cartCardAmount` of `SeatLayerPickerTypeTokens`.
 
 **Fixed**
 
+- **While sales are closed a press on the map is given back,** and a message says why. The
+  seat went into a cart that could not be paid. In a layout of your own the press is given
+  back without a message.
+- **A standing area with nothing for this order opens no card.** A message says that it is
+  sold out, or that the order is full.
+- **Two tickets taken out quickly both go.** The second one stayed, with an error.
+- **A second press on a ticket that no card asked about offers to take it out,** with
+  `confirmSelection: false` and after your app's checkout. The card asked to add it.
+- **A seat card that can't take its ticket out says why.** It stayed open without a word.
+- **A chair of table 5 says "Table 5, seat 3".** The seat card said "Row 5", and the cart
+  left the number of the chair out.
 - **A cart card says the seat's number in a section of the same name.** Seat 6 in section
   6 stood there with its row only.
 - **A ticket that leaves the cart closes its place.** The cards under it jumped up. A

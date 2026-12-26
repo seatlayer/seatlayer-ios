@@ -168,6 +168,65 @@ final class PickerPlacesCardTests: XCTestCase {
         XCTAssertEqual(calls, [])
     }
 
+    /// The page says something new all the time, also while the picker has a hold.
+    func testANewSnapshotLeavesItOpenUntilNothingCanBeHeld() {
+        func stays(_ snapshot: JSONValue, readOnly: Bool = false) -> Bool {
+            let (controller, presentation) = asking(PickerPageTransport())
+            if readOnly { presentation.update(options: .init(readOnly: true)) }
+            controller.accept(snapshot: snapshot)
+            return controller.generalAdmissionCandidate != nil
+        }
+        let picker: JSONValue = ["active": true, "ownership": "picker"]
+        let host: JSONValue = ["active": true, "ownership": "host"]
+        XCTAssertTrue(stays(PickerPage.snapshot(revision: 2)))
+        XCTAssertTrue(stays(PickerPage.snapshot(revision: 2, hold: picker)))
+        XCTAssertFalse(stays(PickerPage.snapshot(revision: 2, hold: host)))
+        XCTAssertFalse(stays(PickerPage.snapshot(revision: 2, salesClosed: true)))
+        XCTAssertFalse(stays(PickerPage.snapshot(revision: 2), readOnly: true))
+    }
+
+    /// Sales close while the places are asked for: the card waits for its answer,
+    /// and a refusal then closes it.
+    func testAnAnswerOnItsWayOutlivesTheEndOfTheSale() async throws {
+        let refusal = SeatLayerError.bridge(.init(code: "sales_closed", message: "ended"))
+        let transport = PickerPageTransport(
+            refusals: ["picker.holdGA": refusal], delayNanoseconds: 50_000_000
+        )
+        let (controller, presentation) = asking(transport)
+        let hold = Task { try await presentation.takePlaces(in: lawn, quantity: 2, tierId: nil) }
+        while !presentation.answeringPrompt { await Task.yield() }
+        controller.accept(snapshot: PickerPage.snapshot(revision: 2, salesClosed: true))
+        XCTAssertEqual(presentation.activePrompt?.id, "area:lawn")
+        _ = try? await hold.value
+        XCTAssertNil(controller.generalAdmissionCandidate)
+    }
+
+    /// A part of the app's own holds with the controller, and is answered by it. A
+    /// press on another area meanwhile has a card of its own.
+    func testAHoldAnswersOnlyTheAreaItIsFor() async throws {
+        let (controller, _) = asking(PickerPageTransport())
+        _ = try await controller.holdGeneralAdmission(areaId: "pit", quantity: 1)
+        XCTAssertEqual(controller.generalAdmissionCandidate?.id, "lawn")
+        _ = try await controller.holdGeneralAdmission(areaId: "lawn", quantity: 1)
+        XCTAssertNil(controller.generalAdmissionCandidate)
+    }
+
+    /// The card is drawn anew where the layout changes, with what the buyer had
+    /// set on it. The next question starts anew.
+    func testWhatIsSetOnTheCardLastsAsLongAsItsQuestion() {
+        let (controller, _) = asking(PickerPageTransport())
+        let set = SeatLayerPickerChosenPlaces(count: 4, tierId: "student")
+        controller.chosenPlaces = set
+        controller.accept(snapshot: PickerPage.snapshot(revision: 2))
+        controller.accept(generalAdmissionCandidate: lawn)
+        XCTAssertEqual(controller.chosenPlaces, set)
+        controller.accept(generalAdmissionCandidate: GAArea(id: "pit"))
+        XCTAssertNil(controller.chosenPlaces)
+        controller.chosenPlaces = set
+        controller.dismissGeneralAdmissionCandidate()
+        XCTAssertNil(controller.chosenPlaces)
+    }
+
     // MARK: - Fixtures
 
     private let lawn = GAArea(

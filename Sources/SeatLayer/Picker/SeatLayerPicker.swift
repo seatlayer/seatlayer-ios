@@ -214,6 +214,7 @@ private struct SeatLayerPickerReadyLayout: View {
             snapshot: controller.snapshot
         )
         let _ = presentation.startTables(askedBy: tableAsker)
+        let _ = presentation.giveBackFullAreas(builders[.generalAdmissionPrompt] == nil)
         VStack(spacing: 0) {
             if style.options.chrome.header {
                 SeatLayerPickerPartHost(.header) {

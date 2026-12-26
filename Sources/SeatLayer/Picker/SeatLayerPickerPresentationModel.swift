@@ -126,6 +126,16 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     weak var tablePromptMark: AnyObject?
     /// The last of those requests.
     var askingForSeats: Task<Void, Never>?
+    /// Pressed seats on their way back out of the page's selection.
+    @Published var returningSeats: [SelectedSeat] = []
+    /// Each press on the map that is given back, once.
+    let refusedPresses = PassthroughSubject<SeatLayerPickerRefusedPress, Never>()
+    /// See `giveBackFullAreas(_:)`.
+    var givesBackFullAreas = false
+    /// Whether an answer about the seat or the table of a card is on its way.
+    private(set) var answeringCard = false
+    /// The labels in the latest snapshot; nil before the first one of a session.
+    private var listedLabels: Set<String>?
     /// Buyer-authored tier choice for the current pending seat. It deliberately
     /// lives with the presentation owner so renderer-owned inspection surfaces
     /// can come and go without resetting the unanswered decision.
@@ -151,6 +161,10 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// Where the add choreography has got to, or nil when nothing is landing.
     @Published public private(set) var cartLanding: SeatLayerPickerCartLanding?
     private var longestLanding: Task<Void, Never>?
+    /// Whether tickets are on their way out of the cart.
+    private var removalRuns = false
+    /// The removals that wait for that, in the order they were asked for.
+    private var waitingRemovals: [CheckedContinuation<Void, Never>] = []
     /// Whether the buyer came back from a checkout handoff and may keep
     /// choosing seats against the hold they already have.
     @Published public private(set) var resumedAfterCheckout = false
@@ -220,7 +234,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
 
     /// Every seat the buyer has been asked about and has not answered.
     var unansweredSeats: [SelectedSeat] {
-        var seats: [SelectedSeat] = []
+        var seats = returningSeats
         if let pendingSeat { seats += seatsAskedAbout(with: pendingSeat) }
         // A table whose guests are still being chosen is not in the cart yet.
         if let pendingTable { seats.append(pendingTable) }
@@ -391,6 +405,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         controller.seatRetaps
             .sink { [weak self] seat in self?.acceptRetap(seat) }
             .store(in: &cancellables)
+        controller.areaPressSubject
+            .sink { [weak self] area in self?.acceptAreaPress(area) }
+            .store(in: &cancellables)
     }
 
     public func update(options: SeatLayerPickerOptions) {
@@ -451,21 +468,25 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     ///   that they are added, until `endReceipt(label:)`. Only then does the
     ///   ticket leave for the cart.
     func addPending(tierId: String?, keepsReceipt: Bool = false) async -> [SelectedSeat]? {
-        guard !actionInFlight, let asked = pendingSeat else { return nil }
+        guard !actionInFlight, let asked = pendingSeat, let wanted = identity(of: asked) else { return nil }
         actionInFlight = true
+        answeringCard = true
         defer {
-            actionInFlight = false
             sentParty = nil
+            endAnswer()
         }
+        let preferredTierId = tierId ?? pendingTierId
         // A press on "+" and one on the button right after it: these are the
         // seats the page answers with, not the ones from before.
         await askingForSeats?.value
-        guard let pending = pendingSeat, let wanted = identity(of: pending),
-              wanted == identity(of: asked) else { return nil }
+        // Another seat may be asked about by then. The answer is for this one.
+        guard let pending = pendingSeat.flatMap({ identity(of: $0) == wanted ? $0 : nil })
+            ?? controller.snapshot?.selection.first(where: { identity(of: $0) == wanted }) else { return nil }
         let selectedTierId = pending.suite != nil ? pending.tierId : SeatLayerPickerTiering.resolvedTierId(
             for: pending,
-            preferred: tierId ?? pendingTierId
+            preferred: preferredTierId
         )
+        let party = tableParty(of: pending)
         do {
             if selectedTierId != pending.tierId {
                 _ = try await controller.setSeatTier(
@@ -474,7 +495,6 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
                 )
             }
             // The table is the buyer's once the page knows how many come to it.
-            let party = tableParty(of: pending)
             if let party {
                 sentParty = party
                 _ = try await controller.setTableQuantity(
@@ -528,7 +548,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     public func cancelPending() async -> Bool {
         guard !actionInFlight, let pending = pendingSeat else { return false }
         actionInFlight = true
-        defer { actionInFlight = false }
+        answeringCard = true
+        defer { endAnswer() }
         do {
             _ = try await controller.deselectObjects([pending.label])
             settleDeselected(pending)
@@ -550,7 +571,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     public func cancelTable() async -> Bool {
         guard !actionInFlight, let table = pendingTable else { return false }
         actionInFlight = true
-        defer { actionInFlight = false }
+        answeringCard = true
+        defer { endAnswer() }
         do {
             _ = try await controller.deselectObjects([table.label])
             settleDeselected(table)
@@ -575,18 +597,16 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
 
     /// Remove confirmed cart inventory through the serialized controller and
     /// publish only after the runtime accepts the mutation.
+    ///
+    /// Tickets that are asked for while others are on their way out wait for
+    /// those, and go after them.
     public func removeCartLines(_ labels: [String]) async throws {
         var seen: Set<String> = []
         let labels = labels.filter { !$0.isEmpty && seen.insert($0).inserted }
         guard !labels.isEmpty else { return }
-        try requireCartMutation()
         let sessionId = try currentSessionId()
-        let lines = labels.compactMap { label in
-            confirmedCartLines.first { $0.label == label }
-        }
-        guard lines.count == labels.count else { throw cartLineUnavailable() }
-        actionInFlight = true
-        defer { actionInFlight = false }
+        guard let lines = try await linesToRemove(labels, sessionId: sessionId) else { return }
+        defer { endRemoval() }
         // One label takes a whole suite off, and seats that are sold together.
         var gone: Set<String> = []
         var asked: [(line: SeatLayerPickerCartLine, leaving: [String])] = []
@@ -621,17 +641,64 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// seats that a holder sells together gives back all of those.
     public func removeCartLine(_ label: String) async throws {
         guard !label.isEmpty else { return }
-        try requireCartMutation()
         let sessionId = try currentSessionId()
-        guard let line = confirmedCartLines.first(where: { $0.label == label }) else {
-            throw cartLineUnavailable()
-        }
-        actionInFlight = true
-        defer { actionInFlight = false }
+        guard let line = try await linesToRemove([label], sessionId: sessionId)?.first else { return }
+        defer { endRemoval() }
         let leaving = labelsLeaving(with: label)
         _ = try await controller.removeCartLine(label: label)
         leaving.forEach { seatRemovalSubject.send($0) }
         beginRemovalUndo(lines: [line], sessionId: sessionId)
+    }
+
+    /// The answer of a card that asks to take `seat` out of the cart. Says whether
+    /// it has gone; the buyer reads why it has not.
+    func takeOut(_ seat: SelectedSeat) async -> Bool {
+        do {
+            try await removeCartLine(seat.label)
+            return true
+        } catch {
+            controller.record((error as? SeatLayerError) ?? .transport(error.localizedDescription))
+            return false
+        }
+    }
+
+    /// Starts a removal, once those before it are done: the lines of `labels`
+    /// that are still there, or nil where nothing is left to do. A removal that
+    /// started ends with `endRemoval()`.
+    private func linesToRemove(
+        _ labels: [String],
+        sessionId: String
+    ) async throws -> [SeatLayerPickerCartLine]? {
+        func lines() -> [SeatLayerPickerCartLine] {
+            labels.compactMap { label in confirmedCartLines.first { $0.label == label } }
+        }
+        let asked = lines()
+        try requireCartMutation(of: asked, afterRemovals: true)
+        guard asked.count == labels.count else { throw cartLineUnavailable() }
+        guard removalRuns else {
+            removalRuns = true
+            actionInFlight = true
+            return asked
+        }
+        await withCheckedContinuation { waitingRemovals.append($0) }
+        // The one before may have taken these along, and the picker may have
+        // opened another event meanwhile.
+        let left = runtimeSessionId == sessionId ? lines() : []
+        do {
+            if !left.isEmpty { try requireCartMutation(of: left, afterRemovals: true) }
+        } catch {
+            endRemoval()
+            throw error
+        }
+        if left.isEmpty { endRemoval() }
+        return left.isEmpty ? nil : left
+    }
+
+    /// Hands over to the removal that waits next. Nothing else gets in between.
+    private func endRemoval() {
+        guard waitingRemovals.isEmpty else { return waitingRemovals.removeFirst().resume() }
+        removalRuns = false
+        actionInFlight = false
     }
 
     /// `label`, and those of the seats that are sold only with that one.
@@ -675,7 +742,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
                 message: "ticket sales for this event have ended"
             ))
         }
-        try requireCartMutation()
+        try requireCartMutation(
+            of: controller.snapshot?.cartLines.filter { $0.label == label } ?? []
+        )
         actionInFlight = true
         defer { actionInFlight = false }
         _ = try await controller.setTableQuantity(label: label, quantity: quantity)
@@ -693,12 +762,14 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         guard !options.readOnly, controller.isReady else { return }
         // The prompt of a table is asking about it already.
         guard pendingTable?.label != seat.label else { return }
+        // The first press is being given back.
+        guard !isReturning(seat) else { return }
         let isAnswered = seatLayerPickerIsAnswered(
             seat,
             in: controller.snapshot?.selection ?? [],
             answered: answered
         )
-        if isAnswered {
+        if isAnswered || !asksAboutNewSeats(in: controller.snapshot) {
             askAboutRemoving(seat)
         } else {
             askAbout(seat)
@@ -961,6 +1032,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         guard let snapshot else {
             runtimeSessionId = nil
             latestRevision = nil
+            listedLabels = nil
+            returningSeats = []
             answered.removeAll()
             setPendingSeat(nil)
             pendingTable = nil
@@ -983,6 +1056,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             if !policyChanged, let latestRevision, snapshot.revision < latestRevision { return }
         } else {
             runtimeSessionId = snapshot.sessionId
+            listedLabels = nil
+            returningSeats = []
             answered.removeAll()
             checkoutHandoff = nil
             resumedAfterCheckout = false
@@ -1001,10 +1076,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         latestRevision = snapshot.revision
         rememberCountText()
         latestCountText = snapshot.cartCountText
-        let closed = snapshot.event.salesClosed && !controller.lineShape.speaks
-        if options.readOnly || closed || snapshot.hold.active {
-            controller.dismissGeneralAdmissionCandidate()
-        }
+        leaveAreaWithoutSale(in: snapshot)
         let present = Set(snapshot.selection.compactMap(identity))
         // A hold the session ARRIVES with was agreed to before this picker
         // opened — a resumed session, a hold handed over by the host — so its
@@ -1020,18 +1092,14 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             adoptedHoldSeats = false
             heldTickets = nil
         }
-        // A page that says which lines are on the hold knows better than what the
-        // cart was when the hold was first seen.
-        let pageSays = snapshot.cartLines.contains { $0.held != nil }
-        pendingCount = heldTickets.map { held in
-            seatLayerPickerTicketsWithSuitesAsOne(snapshot.cartLines.filter {
-                pageSays ? $0.held == false : !held.contains(seatLayerPickerCartRowIdentity($0))
-            })
-        } ?? 0
         answered = answered.intersection(present)
+        refuseSeats(in: snapshot, had: listedLabels)
+        listedLabels = Set(snapshot.selection.map(\.label))
+        countPending(in: snapshot)
         if let candidate = candidateSeat,
            let identity = identity(of: candidate),
-           !present.contains(identity) {
+           !present.contains(identity)
+            || (cardIntent == .add && salesClosed(in: snapshot) && !answeringCard) {
             candidateSeat = nil
             cardIntent = .add
         }
@@ -1047,21 +1115,55 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         }
     }
 
+    /// Counts what the buyer has picked since the standing hold was made.
+    func countPending(in snapshot: SeatLayerPickerSnapshot?) {
+        guard let snapshot, let heldTickets else {
+            pendingCount = 0
+            return
+        }
+        // A page that says which lines are on the hold knows better than what the
+        // cart was when the hold was first seen.
+        let pageSays = snapshot.cartLines.contains { $0.held != nil }
+        let returning = Set(returningSeats.map(\.label))
+        pendingCount = seatLayerPickerTicketsWithSuitesAsOne(snapshot.cartLines.filter {
+            guard !returning.contains($0.label) else { return false }
+            return pageSays ? $0.held == false : !heldTickets.contains(seatLayerPickerCartRowIdentity($0))
+        })
+    }
+
+    /// The answer of a card has come.
+    private func endAnswer() {
+        answeringCard = false
+        actionInFlight = false
+        settleClosedSale()
+    }
+
+    /// Sales may have closed while an answer was on its way: a question that is
+    /// open still can't be answered any more.
+    func settleClosedSale() {
+        guard let snapshot = controller.snapshot, salesClosed(in: snapshot) else { return }
+        apply(snapshot, policyChanged: true)
+    }
+
     private func nextPending(in snapshot: SeatLayerPickerSnapshot?) -> SelectedSeat? {
         // A live hold no longer silences the card. Seats the hold ARRIVED with
         // are adopted as answered above; a seat tapped afterwards is a new
         // question, and a hold owned by the host is the only one the buyer
         // cannot add to.
-        guard let snapshot,
-              options.confirmSelection,
-              !options.readOnly,
-              !snapshot.hold.active || snapshot.hold.owner != "host" else { return nil }
+        guard let snapshot, !options.readOnly, asksAboutNewSeats(in: snapshot),
+              !salesClosed(in: snapshot) || answeringCard else { return nil }
         return seatLayerPickerNextQuestion(
-            in: snapshot.selection,
+            in: snapshot.selection.filter { !isReturning($0) },
             answered: answered,
             together: snapshot.together,
             tables: tableAsker == .card
         )
+    }
+
+    /// Whether a card asks about a seat before it is in the cart.
+    private func asksAboutNewSeats(in snapshot: SeatLayerPickerSnapshot?) -> Bool {
+        options.confirmSelection
+            && (snapshot?.hold.active != true || snapshot?.hold.owner != "host")
     }
 
     private func nextTable(in snapshot: SeatLayerPickerSnapshot?) -> SelectedSeat? {
@@ -1070,9 +1172,10 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
               // Without the seat card's question the prompt still has to ask: a
               // table is nothing to buy before its guests are known.
               tableAsker != .card || !options.confirmSelection,
-              !snapshot.hold.active || snapshot.hold.owner != "host" else { return nil }
+              !snapshot.hold.active || snapshot.hold.owner != "host",
+              !salesClosed(in: snapshot) || answeringCard || answeringPrompt else { return nil }
         return snapshot.selection.reversed().first {
-            seatLayerPickerAsksForParty($0) && !isAnswered($0)
+            seatLayerPickerAsksForParty($0) && !isAnswered($0) && !isReturning($0)
         }
     }
 
@@ -1089,13 +1192,23 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// change hands for it. It changes nothing on the screen, so a view may say it
     /// while it is drawn.
     func startTables(askedBy asker: SeatLayerPickerTableAsker) {
-        guard tableAsker == .undecided, asker == .prompt || pendingTable == nil else { return }
+        guard tableAsker == .undecided, asker != .card || pendingTable == nil else { return }
         tableAsker = asker
     }
 
     /// Whether the buyer has answered for `seat`, and has it in the cart.
     func isAnswered(_ seat: SelectedSeat) -> Bool {
         identity(of: seat).map { answered.contains($0) } ?? true
+    }
+
+    /// Whether the press on `seat` is being given back.
+    private func isReturning(_ seat: SelectedSeat) -> Bool {
+        returningSeats.contains { $0.label == seat.label }
+    }
+
+    /// Counts `seats` as answered for, without a word to the app.
+    func agree(to seats: [SelectedSeat]) {
+        answered.formUnion(seats.compactMap(identity))
     }
 
     private func identity(of seat: SelectedSeat) -> String? {
@@ -1234,8 +1347,16 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         }
     }
 
-    private func requireCartMutation() throws {
-        if actionInFlight {
+    /// - Parameters:
+    ///   - lines: what is to change. A ticket chosen since the hold was made is
+    ///     not on it, and stays the buyer's to change also where the app owns
+    ///     that hold.
+    ///   - afterRemovals: whether it may wait for tickets that are on their way out.
+    private func requireCartMutation(
+        of lines: [SeatLayerPickerCartLine],
+        afterRemovals: Bool = false
+    ) throws {
+        if actionInFlight, !(afterRemovals && removalRuns) {
             throw SeatLayerError.bridge(.init(code: "busy", message: "a picker action is already in progress"))
         }
         guard controller.isReady else {
@@ -1244,7 +1365,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         guard !options.readOnly else {
             throw SeatLayerError.bridge(.init(code: "read_only", message: "the picker is read-only"))
         }
-        if let hold = controller.snapshot?.hold, hold.active, hold.owner != "picker" {
+        if let hold = controller.snapshot?.hold, hold.active, hold.owner != "picker",
+           lines.isEmpty || lines.contains(where: { $0.held != false }) {
             throw SeatLayerError.bridge(.init(
                 code: "hold_owned_by_host",
                 message: "the active hold belongs to the host"

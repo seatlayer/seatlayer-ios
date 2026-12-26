@@ -52,12 +52,12 @@ extension SeatLayerPickerPresentationModel {
     /// The guests of `seat`, or nil for anything else, and where the page cannot
     /// be told about them.
     ///
-    /// - Parameter inCart: whether the card asks about a table the cart has. Once
-    ///   sales have ended its number stays as it is.
+    /// - Parameter inCart: whether the card asks about a table the cart has. Its
+    ///   number stays as it is where the cart offers no change either.
     func tableParty(of seat: SelectedSeat, inCart: Bool = false) -> SeatLayerPickerTableParty? {
-        guard seatLayerPickerAsksForParty(seat), controller.takesTableQuantity,
-              !inCart || !controller.saysSalesClosed else { return nil }
+        guard seatLayerPickerAsksForParty(seat), controller.takesTableQuantity else { return nil }
         if let sentParty, sentParty.label == seat.label { return sentParty }
+        guard !inCart || mayChangeGuests(held: isHeldByApp(seat)) else { return nil }
         return seatLayerPickerTableParty(
             seat,
             snapshot: controller.snapshot,
@@ -68,12 +68,21 @@ extension SeatLayerPickerPresentationModel {
 
     /// Whether the cart may offer to change the guests of a table, where a card
     /// that can ask for them stands beside it. Those on a hold that the app has
-    /// are not the buyer's to change, until the app gives them back.
+    /// are not the buyer's to change, and a part of the app's own knows no such
+    /// question.
     func mayChangeGuests(held: Bool) -> Bool {
         !options.readOnly
+            && tableAsker != .app
             && controller.takesTableQuantity
             && !controller.saysSalesClosed
-            && (!held || resumedAfterCheckout)
+            && !held
+    }
+
+    /// Whether `table` is on a hold that the app has.
+    private func isHeldByApp(_ table: SelectedSeat) -> Bool {
+        guard let snapshot = controller.snapshot,
+              snapshot.hold.active, snapshot.hold.owner == "host" else { return false }
+        return snapshot.cartLines.first { $0.label == table.label }?.held != false
     }
 
     /// How many guests the cart has `table` for.
@@ -127,7 +136,10 @@ extension SeatLayerPickerPresentationModel {
     func giveBackTable() async -> Bool {
         guard !answeringPrompt else { return false }
         answeringPrompt = true
-        defer { answeringPrompt = false }
+        defer {
+            answeringPrompt = false
+            settleClosedSale()
+        }
         return await cancelTable()
     }
 
@@ -137,7 +149,10 @@ extension SeatLayerPickerPresentationModel {
     func takeTable(_ table: SelectedSeat, guests: Int) async throws {
         guard !answeringPrompt else { return }
         answeringPrompt = true
-        defer { answeringPrompt = false }
+        defer {
+            answeringPrompt = false
+            settleClosedSale()
+        }
         let had = isAnswered(table) ? guestsInCart(of: table) : nil
         if guests != had {
             _ = try await setTableQuantity(label: table.label, quantity: guests)

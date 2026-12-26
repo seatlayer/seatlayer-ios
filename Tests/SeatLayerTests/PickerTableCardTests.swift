@@ -42,6 +42,41 @@ final class PickerTableCardTests: XCTestCase {
         XCTAssertEqual(try most(4, others: 3), 2, "never less than the table takes")
     }
 
+    /// With no room for another guest the table still asks for them: both keys are
+    /// off, and the limit of the order says why.
+    func testAFullOrderLeavesTheRowWithItsReason() throws {
+        let full = try decoded(cart(2, others: 8))
+        let party = seatLayerPickerTableParty(try table(), snapshot: full, had: 2)
+        XCTAssertEqual([party.guests, party.most], [2, 2])
+        guard case .guests(let row) = seatLayerPickerTablePart(
+            try table(), party: party, snapshot: full, strings: strings
+        ) else { return XCTFail("it is not sold whole") }
+        XCTAssertTrue(row.chooses)
+        XCTAssertEqual([row.canTakeFewer, row.canTakeMore], [false, false])
+        XCTAssertEqual(row.detail, "You can select up to 10 tickets for this order.")
+        XCTAssertEqual(
+            seatLayerPickerTableAnswer(party, inCart: true, strings: strings), "Keep 2 guests"
+        )
+        XCTAssertTrue(seatLayerPickerGuestsCanChange(try table(), snapshot: full))
+    }
+
+    func testOnlyATableThatIsSoldWholeSaysSo() throws {
+        func part(_ more: [String: JSONValue]) throws -> SeatLayerPickerTablePart {
+            seatLayerPickerTablePart(
+                try table(more), party: nil, snapshot: nil, strings: strings
+            )
+        }
+        XCTAssertEqual(try part(["bookingMode": "whole", "quantity": 6]), .whole(guests: 6))
+        XCTAssertEqual(try part(["minOccupancy": 6, "quantity": 6]), .whole(guests: 6))
+        // After the sale nobody asks for another number, and it is no whole table.
+        guard case .guests(let row) = try part(["quantity": 3]) else {
+            return XCTFail("it is not sold whole")
+        }
+        XCTAssertFalse(row.chooses)
+        XCTAssertEqual(row.count, 3)
+        XCTAssertNil(row.detail)
+    }
+
     func testAChosenNumberIsKeptInsideWhatTheOrderTakes() throws {
         let party = seatLayerPickerTableParty(
             try table(), snapshot: try decoded(cart(2, limit: 3)), chosen: 5
@@ -157,7 +192,8 @@ final class PickerTableCardTests: XCTestCase {
         XCTAssertEqual(asker(true, true, false), .card)
         XCTAssertEqual(asker(false, true, false), .prompt)
         XCTAssertEqual(asker(true, false, false), .prompt)
-        XCTAssertEqual(asker(true, true, true), .prompt)
+        XCTAssertEqual(asker(true, true, true), .app)
+        XCTAssertEqual(asker(false, false, true), .app)
     }
 
     func testTheOpenQuestionGoesToTheCardThatAsks() {
@@ -200,6 +236,32 @@ final class PickerTableCardTests: XCTestCase {
 
         prompt = nil
         XCTAssertEqual(presentation.tableForSeatCard?.label, "V6")
+    }
+
+    /// An app that asks for the guests in a part of its own is the only one that
+    /// does, also once the cart has the table.
+    func testWhereTheAppAsksThePickerNeverDoes() async throws {
+        let picker = self.picker(answers: ["picker.setTableQuantity": ["snapshot": cart(4, revision: 2)]])
+        let presentation = picker.presentation
+        picker.controller.accept(snapshot: cart(2))
+        // The app's part is up already when the seat card is drawn first.
+        presentation.startTables(askedBy: .app)
+        presentation.seatCardStands()
+        XCTAssertNil(presentation.tableForSeatCard)
+        XCTAssertNil(presentation.pendingSeat)
+        let pending = try XCTUnwrap(presentation.pendingTable)
+        XCTAssertEqual(presentation.activePrompt, .table(pending))
+
+        try await presentation.setTableQuantity(label: "V6", quantity: 4)
+        presentation.confirmTable(pending)
+        XCTAssertNil(presentation.pendingTable)
+        XCTAssertEqual(presentation.confirmedCartLines.map(\.quantity), [4])
+        XCTAssertTrue(presentation.canCheckout)
+
+        presentation.acceptRetap(try table(["quantity": 4]))
+        XCTAssertEqual(presentation.cardIntent, .remove)
+        XCTAssertNil(presentation.tableParty(of: try table(), inCart: true))
+        XCTAssertFalse(presentation.mayChangeGuests(held: false))
     }
 
     func testASecondPressOnATableThePromptAsksAboutRaisesNoCard() throws {
@@ -252,6 +314,28 @@ final class PickerTableCardTests: XCTestCase {
         XCTAssertNil(presentation.chosenGuests)
         XCTAssertNil(presentation.sentParty)
         XCTAssertEqual(presentation.confirmedCartLines.map(\.quantity), [4])
+    }
+
+    /// A second table is pressed while the page takes the ticket type of the first:
+    /// the first one is added for its own guests all the same.
+    func testAPressOnAnotherTableMeanwhileTakesNothingFromTheAnswer() async throws {
+        let picker = self.picker(answers: [
+            "picker.setSeatTier": ["snapshot": cart(2, revision: 2, type: "menu", then: "V7")],
+            "picker.setTableQuantity": ["snapshot": cart(4, revision: 3, type: "menu", then: "V7")],
+        ])
+        let presentation = picker.presentation
+        presentation.letTablesBeAsked(by: .card)
+        picker.controller.accept(snapshot: cart(2, type: "drinks"))
+        let pending = try XCTUnwrap(presentation.pendingSeat)
+        presentation.stepGuests(of: pending, by: 2, inCart: false)
+        let taken = await presentation.addPending(tierId: "menu")
+        XCTAssertEqual(taken?.map(\.label), ["V6"])
+        let calls = await picker.transport.calls
+        XCTAssertEqual(calls.map(\.name), ["picker.setSeatTier", "picker.setTableQuantity"])
+        XCTAssertEqual(calls.last?.payload?["label"], "V6")
+        XCTAssertEqual(calls.last?.payload?["quantity"], 4)
+        XCTAssertEqual(presentation.pendingSeat?.label, "V7")
+        XCTAssertNil(presentation.chosenGuests, "the other table starts with its own number")
     }
 
     func testARefusalLeavesTheCardWithItsNumber() async throws {
@@ -368,6 +452,37 @@ final class PickerTableCardTests: XCTestCase {
         XCTAssertNil(picker.presentation.tableParty(of: try table(), inCart: true))
     }
 
+    /// Once the app has the hold, a table on it keeps its number, and one chosen
+    /// since then can take another.
+    func testAfterTheHandOffOnlyATableChosenSinceThenCanChange() async throws {
+        func after(_ held: Bool) throws -> Picker {
+            let picker = self.picker(answers: [
+                "picker.setTableQuantity": ["snapshot": cart(4, revision: 3)],
+            ])
+            try buy(picker, guests: 3)
+            picker.controller.accept(snapshot: cart(3, revision: 2, held: held))
+            picker.presentation.resumeAfterCheckout()
+            return picker
+        }
+        let since = try after(false)
+        XCTAssertNotNil(since.presentation.tableParty(of: try table(), inCart: true))
+        try await since.presentation.setTableQuantity(label: "V6", quantity: 4)
+        var calls = await since.transport.calls
+        XCTAssertEqual(calls.first?.payload?["quantity"], 4)
+
+        let held = try after(true)
+        XCTAssertFalse(held.presentation.mayChangeGuests(held: true))
+        XCTAssertNil(held.presentation.tableParty(of: try table(), inCart: true))
+        do {
+            try await held.presentation.setTableQuantity(label: "V6", quantity: 4)
+            XCTFail("the app has it")
+        } catch let error as SeatLayerError {
+            XCTAssertEqual(error.code, "hold_owned_by_host")
+        }
+        calls = await held.transport.calls
+        XCTAssertTrue(calls.isEmpty)
+    }
+
     // MARK: - The prompt
 
     func testThePromptTellsThePageAndTakesTheTable() async throws {
@@ -428,7 +543,10 @@ final class PickerTableCardTests: XCTestCase {
         let controller = PickerPage.controller(
             transport: transport,
             capabilities: capabilities,
-            commands: ["picker.setTableQuantity", "picker.deselectObjects", "picker.removeCartLine"]
+            commands: [
+                "picker.setTableQuantity", "picker.setSeatTier", "picker.deselectObjects",
+                "picker.removeCartLine",
+            ]
         )
         return Picker(
             transport: transport,
@@ -461,19 +579,33 @@ final class PickerTableCardTests: XCTestCase {
         try XCTUnwrap(decodeSeatLayerPickerSnapshot(value))
     }
 
-    /// The page with the table for `guests`, and `others` seats beside it.
+    /// The page with the table for `guests`, and `others` seats beside it. With a
+    /// ticket `type` it has two to choose from, and `then` is a table that was
+    /// pressed after it.
     private func cart(
         _ guests: Int,
         others: Int = 0,
         limit: Int = 10,
         revision: Int = 1,
         label: String = "V6",
-        salesClosed: Bool = false
+        salesClosed: Bool = false,
+        held: Bool? = nil,
+        type: String? = nil,
+        then: String? = nil
     ) -> JSONValue {
+        var asked: [String: JSONValue] = ["quantity": .int(guests)]
+        if let type {
+            asked["tierId"] = .string(type)
+            asked["tiers"] = [
+                ["id": "drinks", "name": "Drinks", "price": 25],
+                ["id": "menu", "name": "Menu", "price": 60],
+            ]
+        }
         let line: JSONValue = [
             "lineKey": .string(label), "label": .string(label), "objectId": .string(label),
             "seatId": .string("id-" + label), "rowLabel": .string(label), "objectType": "table",
             "categoryKey": "standard", "unitPrice": 25, "currency": "EUR", "quantity": .int(guests),
+            "held": held.map(JSONValue.bool) ?? .null,
         ]
         let seats: [JSONValue] = (0..<others).map { number in
             [
@@ -483,10 +615,11 @@ final class PickerTableCardTests: XCTestCase {
                 "quantity": 1,
             ]
         }
-        return PickerPage.snapshot(revision: revision, salesClosed: salesClosed, additions: [
+        let hold: JSONValue = held == nil ? ["active": false] : ["active": true, "ownership": "host"]
+        return PickerPage.snapshot(revision: revision, salesClosed: salesClosed, hold: hold, additions: [
             "selection": [
                 "maxSelection": .int(limit),
-                "seats": [fields(label, ["quantity": .int(guests)])],
+                "seats": .array([fields(label, asked)] + (then.map { [fields($0, [:])] } ?? [])),
             ],
             "cart": [
                 "currency": "EUR", "quantity": .int(guests + others),

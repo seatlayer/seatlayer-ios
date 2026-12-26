@@ -27,7 +27,7 @@ extension SeatLayerPickerController {
         ]
         if let tierId { payload["tierId"] = tierId.map(JSONValue.string) ?? .null }
         if let ttlMs { payload["ttlMs"] = .int(ttlMs) }
-        return try await enqueue { generation in
+        let updated: SeatLayerPickerSnapshot? = try await enqueue { generation in
             let result = try await self.send("picker.holdGA", .object(payload))
             let snapshot = try await self.applyMutationResult(result, generation: generation)
             // `held: false` is the page's refusal: it took no places and
@@ -40,6 +40,9 @@ extension SeatLayerPickerController {
             }
             return snapshot
         }
+        // The question about that area is answered, whoever asked it.
+        if generalAdmissionCandidate?.id == areaId { dismissGeneralAdmissionCandidate() }
+        return updated
     }
 
     @discardableResult

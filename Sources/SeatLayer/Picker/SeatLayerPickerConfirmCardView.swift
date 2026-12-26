@@ -28,6 +28,7 @@ public struct SeatLayerPickerSeatConfirmation: View {
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.seatLayerPickerCardSubject) private var given
     private let maxHeight: Double?
+    private let asksForGuests: Bool
     private let onAction: ((SeatLayerPickerConfirmationAction, SelectedSeat) -> Void)?
 
     /// - Parameters:
@@ -35,16 +36,22 @@ public struct SeatLayerPickerSeatConfirmation: View {
     ///     (see `seatLayerConfirmCardRoom`). Without it the card takes at most
     ///     72% of the screen. Past the room the view leaves the card first, and
     ///     then its words scroll above its buttons.
+    ///   - asksForGuests: whether the card asks how many come to a table that takes
+    ///     a number of guests. Set it to false where your layout asks that itself:
+    ///     the table stays in `pendingTable` until `confirmTable(_:)`.
     ///   - onAction: hears what the buyer did, once for each seat.
     public init(
         maxHeight: Double? = nil,
+        asksForGuests: Bool = true,
         onAction: ((SeatLayerPickerConfirmationAction, SelectedSeat) -> Void)? = nil
     ) {
         self.maxHeight = maxHeight
+        self.asksForGuests = asksForGuests
         self.onAction = onAction
     }
 
     public var body: some View {
+        let _ = asksForGuests ? () : presentation.startTables(askedBy: .app)
         // The layer around the card says what it is about, and says it once more
         // while the card goes: an answered card leaves as it was.
         if let subject = given ?? seatLayerPickerCardQuestion(
@@ -373,19 +380,19 @@ struct SeatLayerPickerConfirmationCard: View {
     /// How many come to a table, or that one that is sold whole is nobody else's.
     @ViewBuilder
     private func tablePart(palette: SeatLayerPickerPalette) -> some View {
-        if let party, party.chooses {
+        switch seatLayerPickerTablePart(
+            seat, party: party, snapshot: controller.snapshot, strings: style.strings
+        ) {
+        case .guests(let row):
             SeatLayerPickerCardCountRow(
-                row: seatLayerPickerGuestRow(
-                    party, snapshot: controller.snapshot, strings: style.strings
-                ),
+                row: row,
                 identifier: "seatlayer-places",
                 palette: palette,
                 onStep: busy ? nil : {
                     presentation.stepGuests(of: seat, by: $0, inCart: removing)
                 }
             )
-        } else {
-            let guests = party?.guests ?? seatLayerPickerGuests(of: seat)
+        case .whole(let guests):
             SeatLayerPickerCardBox(
                 words: style.strings.text(.wholeTable),
                 detail: style.strings.text(.wholeTableNote, replacing: [
@@ -638,13 +645,12 @@ struct SeatLayerPickerConfirmationCard: View {
         let leaving = seats
         controller.emitHaptic(.ticketRemoved)
         Task { @MainActor in
-            do {
-                try await presentation.removeCartLine(seat.label)
-                leaving.forEach { onAction?(.remove, $0) }
-                presentation.dismissCandidate()
-            } catch {
+            guard await presentation.takeOut(seat) else {
                 answering = false
+                return
             }
+            leaving.forEach { onAction?(.remove, $0) }
+            presentation.dismissCandidate()
         }
     }
 
