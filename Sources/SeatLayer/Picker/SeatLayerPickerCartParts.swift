@@ -146,7 +146,8 @@ struct SeatLayerPickerCartText: View {
 
     /// The place, or nothing for a seat whose card has named it already.
     var name = ""
-    /// The offer that sets the price: its mark stands after the name.
+    /// The offer that sets the price: its mark stands after the name, or after
+    /// the facts where there is none.
     var offer: SeatLayerPriceOffer?
     /// Where in the place.
     var facts: [SeatLayerPickerCartFact] = []
@@ -167,8 +168,7 @@ struct SeatLayerPickerCartText: View {
 
     private var text: Text {
         var line = Text(verbatim: "")
-        if !name.isEmpty { line = ink(name) }
-        if let offer, offer.name != nil { line = line + mark(of: offer) }
+        if !name.isEmpty { line = marked(ink(name)) }
         for (index, fact) in facts.enumerated() {
             if index > 0 || !name.isEmpty { line = line + Text(verbatim: "\u{00a0}· ") }
             if fact.value.isEmpty {
@@ -181,7 +181,13 @@ struct SeatLayerPickerCartText: View {
             }
             line = line + ink(fact.value)
         }
-        return line
+        return name.isEmpty ? marked(line) : line
+    }
+
+    /// `words`, and the mark of the offer behind them.
+    private func marked(_ words: Text) -> Text {
+        guard let offer, offer.name != nil else { return words }
+        return words + mark(of: offer)
     }
 
     private func ink(_ words: String) -> Text {
