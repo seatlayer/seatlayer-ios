@@ -10,6 +10,8 @@
 - **In 3D the pressed seat stays in view over its card,** with a map page that names
   `seat-over-card-3d-v1`. A seat low in the view was covered by its own card. For a
   card of your own there is `seatOverCard3D(_:covered:)` with `supportsSeatOverCard3D`.
+- **A long connection message in 3D stands under "Back to venue".** It covered the
+  button's words.
 
 ## 0.9.0
 

@@ -23,7 +23,8 @@ let seatLayerPickerConnectionWideMaxWidth: Double = 360
 ///
 /// `testChip` and `viewMode` are the controls' frames in leading-edge terms;
 /// either may be absent. `fallbackTop` is where the top line starts when
-/// neither is drawn.
+/// neither is drawn. `sceneRow` is where the 3D scene's own row under that line
+/// ends, with the way back to the venue: what goes under the line goes under it.
 func seatLayerPickerConnectionPlace(
     mapWidth: Double,
     inset: Double = 10,
@@ -33,7 +34,8 @@ func seatLayerPickerConnectionPlace(
     wide: Bool,
     naturalWidth: Double,
     height: Double = SeatLayerPickerSizeTokens.connectionStatusHeight,
-    levelsOnLine: Bool = false
+    levelsOnLine: Bool = false,
+    sceneRow: Double? = nil
 ) -> SeatLayerPickerConnectionPlace {
     let gap = SeatLayerPickerSizeTokens.connectionStatusSwitchGap
     let lineMiddle: Double = testChip.map { Double($0.midY) }
@@ -54,7 +56,8 @@ func seatLayerPickerConnectionPlace(
     }
     let lineBottom = max(
         testChip.map { Double($0.maxY) } ?? fallbackTop,
-        viewMode.map { Double($0.maxY) } ?? fallbackTop
+        viewMode.map { Double($0.maxY) } ?? fallbackTop,
+        sceneRow ?? 0
     )
     var width = max(0, mapWidth - inset * 2)
     if wide { width = min(width, seatLayerPickerConnectionWideMaxWidth) }

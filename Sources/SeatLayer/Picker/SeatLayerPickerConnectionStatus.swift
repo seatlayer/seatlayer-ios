@@ -38,6 +38,7 @@ struct SeatLayerPickerConnectionLayer: View {
     let fallbackTop: Double
     let wide: Bool
     var levelsOnLine = false
+    var sceneRow: Double?
 
     @State private var natural: CGSize = .zero
 
@@ -60,7 +61,8 @@ struct SeatLayerPickerConnectionLayer: View {
                         wide: wide,
                         naturalWidth: Double(natural.width),
                         height: max(SeatLayerPickerSizeTokens.connectionStatusHeight, Double(natural.height)),
-                        levelsOnLine: levelsOnLine
+                        levelsOnLine: levelsOnLine,
+                        sceneRow: sceneRow
                     )
                     SeatLayerPickerConnectionStatus(shown: shown, oneLineEach: !place.below)
                         .frame(width: place.width, alignment: .leading)
