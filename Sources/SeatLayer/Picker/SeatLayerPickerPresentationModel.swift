@@ -1047,10 +1047,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         latestRevision = snapshot.revision
         rememberCountText()
         latestCountText = snapshot.cartCountText
-        let closed = snapshot.event.salesClosed && !controller.lineShape.speaks
-        if options.readOnly || closed || snapshot.hold.active {
-            controller.dismissGeneralAdmissionCandidate()
-        }
+        leaveAreaWithoutSale(in: snapshot)
         let present = Set(snapshot.selection.compactMap(identity))
         // A hold the session ARRIVES with was agreed to before this picker
         // opened — a resumed session, a hold handed over by the host — so its

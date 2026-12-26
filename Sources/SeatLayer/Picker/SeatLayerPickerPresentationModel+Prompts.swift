@@ -5,13 +5,17 @@ import Foundation
 
 @MainActor
 extension SeatLayerPickerPresentationModel {
-    /// Holds `quantity` places of `area`, and closes its card once the page has
+    /// Holds `quantity` places of `area`, which closes its card once the page has
     /// taken them. While that is on its way the card stays, and takes no other
     /// press.
     func takePlaces(in area: GAArea, quantity: Int, tierId: String?) async throws {
         guard !answeringPrompt else { return }
         answeringPrompt = true
-        defer { answeringPrompt = false }
+        defer {
+            answeringPrompt = false
+            // What came in between let the card stay for its answer.
+            leaveAreaWithoutSale(in: controller.snapshot)
+        }
         if let tierId {
             _ = try await controller.holdGeneralAdmission(
                 areaId: area.id,
@@ -26,6 +30,20 @@ extension SeatLayerPickerPresentationModel {
                 ttlMs: options.normalizedHoldTtlMs
             )
         }
+    }
+
+    /// Whether `snapshot` takes no new tickets. An event whose waiting line speaks
+    /// has not opened yet.
+    func salesClosed(in snapshot: SeatLayerPickerSnapshot) -> Bool {
+        snapshot.event.salesClosed && !controller.lineShape.speaks
+    }
+
+    /// Puts the card of a standing area away once none of its places can be held
+    /// any more. One whose answer is on its way waits for that.
+    func leaveAreaWithoutSale(in snapshot: SeatLayerPickerSnapshot?) {
+        guard let snapshot, !answeringPrompt, controller.generalAdmissionCandidate != nil,
+              options.readOnly || salesClosed(in: snapshot)
+                || (snapshot.hold.active && snapshot.hold.owner != "picker") else { return }
         controller.dismissGeneralAdmissionCandidate()
     }
 
