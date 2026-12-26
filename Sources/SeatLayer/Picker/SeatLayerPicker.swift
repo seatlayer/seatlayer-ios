@@ -1040,7 +1040,7 @@ private struct SeatLayerPickerReadyLayout: View {
 
     private func requestClose() {
         Task { @MainActor in
-            await presentation.back(using: onClose, closeReason: .closeButton)
+            await presentation.close(using: onClose, reason: .closeButton)
         }
     }
 

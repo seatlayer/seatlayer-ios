@@ -296,10 +296,13 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         if activePrompt != nil { return .prompt }
         if askedSuite != nil { return .confirmation }
         if sheetDetent == .open { return .cart }
-        if controller.snapshot?.map.buyerView != "map" { return .venue }
+        guard let map = controller.snapshot?.map else { return .close }
+        if map.buyerView != "map" { return .venue }
         if pendingSeat != nil || candidateSeat != nil { return .confirmation }
-        if controller.snapshot?.map.focusedSectionId != nil
-            || (controller.snapshot?.map.rung ?? "zones") != "zones" { return .section }
+        // A venue without zones reads as "sections" when all of it is on the screen, and a
+        // small one as "seats": there the camera has no step left.
+        if map.focusedSectionId != nil
+            || (map.rung != "zones" && SeatLayerPickerMapControlModel.canStepBack(map)) { return .section }
         return .close
     }
 

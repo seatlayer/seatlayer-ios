@@ -529,6 +529,21 @@ final class PickerPresentationTests: XCTestCase {
         XCTAssertEqual(calls.map(\.name), ["picker.zoomOut", "picker.zoomOut", "picker.abort"])
     }
 
+    func testBackClosesWhereTheWholeVenueIsOnTheScreen() async {
+        for rung in ["sections", "seats", "zones"] {
+            let controller = readyController(transport: PresentationTransportSpy(), commands: ["picker.zoomOut"])
+            let presentation = SeatLayerPickerPresentationModel(
+                controller: controller,
+                options: .init(confirmSelection: false, panelInitiallyCollapsed: true)
+            )
+            XCTAssertEqual(presentation.nextBackStep, .close, "the map is still loading")
+            controller.accept(snapshot: snapshot(
+                revision: 1, labels: [], rung: rung, mapAdditions: ["atVenueFit": true, "canZoomOut": false]
+            ))
+            XCTAssertEqual(presentation.nextBackStep, .close, rung)
+        }
+    }
+
     func testASecondTapOnAnAnsweredSeatAsksBeforeItRemoves() throws {
         let transport = PresentationTransportSpy()
         let controller = readyController(transport: transport, commands: [])

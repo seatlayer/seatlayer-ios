@@ -4,6 +4,10 @@
 
 **Fixed**
 
+- **The close button closes the picker.** It took one step back instead, out of the
+  section or the open cart, and in a venue without zones or while the map was loading
+  it did nothing at all. `handleBack()` goes one step at a time as before, and closes
+  in such a venue too.
 - **A message on a phone's map stands over the level button.** It covered the
   button's words.
 - **The cart's number answers the ticket as it lands.** It grew half a second later.
