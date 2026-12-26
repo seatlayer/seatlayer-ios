@@ -18,6 +18,8 @@ driven by a typed Swift controller; the venue map inside them is SeatLayer's
 own, the same map buyers see on the web. SeatLayer is seating chart and
 reserved-seat ticketing software built for venues up to stadium scale.
 
+![The seat map picker of the iOS SDK: a seat's card with its ticket types and the view from it, a look around in 3D from the seat, both seats in the cart, and the 3D venue](https://raw.githubusercontent.com/seatlayer/seatlayer-ios/main/Docs/media/picker-flow.gif)
+
 ## What SeatLayer is
 
 SeatLayer is reserved-seat ticketing and seating software: organizers sell with hosted checkout,
