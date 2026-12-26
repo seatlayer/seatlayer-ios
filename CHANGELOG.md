@@ -13,6 +13,14 @@
 - **`initialBuyerView: .list` opens the picker in the list,** with a map page that
   names `first-view-list-v1`. An older page opens on the map.
 
+**Improved**
+
+- **`SeatLayerPicker.prewarm(configuration:)` prepares the picker of one event.** With a
+  map page that names `page-prepare-v1` the event's map is there before the buyer opens
+  it. Without a configuration it prepares the page alone, as before.
+- **The map comes sooner,** with a map page that names `page-prepare-v1`. It asks for the
+  event while it loads, not after it.
+
 **Fixed**
 
 - **The close button closes the picker, at once and from everywhere.** It took one step
