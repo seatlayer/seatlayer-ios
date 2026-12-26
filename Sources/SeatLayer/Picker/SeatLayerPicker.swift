@@ -525,7 +525,10 @@ private struct SeatLayerPickerReadyLayout: View {
                 SeatLayerPickerToastBand(
                     // Above the card, never under it: a message is the
                     // reply to the press that opened the card.
-                    bottomInset: max(bottomChromeHeight, cardCover),
+                    bottomInset: max(
+                        messageFoot(levelButton: decision.levelButtonVisible && !cardIsUp),
+                        cardCover
+                    ),
                     lifted: decisionVisible && cardCover == 0
                 )
             }
@@ -889,6 +892,14 @@ private struct SeatLayerPickerReadyLayout: View {
         guard !usesWideLayout, chrome.mapControls, chrome.showsColorblind(wide: false),
               accessibilityAvailability.colorblind else { return 0 }
         return SeatLayerPickerSizeTokens.minimumHitTarget + SeatLayerPickerSizeTokens.mapAnchorGap
+    }
+
+    /// What a message on the map stands over. On a phone it is as wide as the
+    /// map, and would cover the words of the level button.
+    private func messageFoot(levelButton: Bool) -> Double {
+        guard levelButton, !usesWideLayout else { return bottomChromeHeight }
+        return bottomChromeHeight + levelButtonLift
+            + seatLayerPickerLevelButtonReach
     }
 
     /// Whether the levels' pill fits on the map's top line, at the widths the

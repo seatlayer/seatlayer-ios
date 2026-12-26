@@ -505,7 +505,7 @@ public struct SeatLayerPickerCartTotalLine: View {
         .accessibilityAddTraits(.updatesFrequently)
         .accessibilityIdentifier("seatlayer-cart-total-line")
         .onChange(of: presentation.cartLanding) { landing in
-            guard landing == .mapMayMove, !reduceMotion else { return }
+            guard landing == .chipLanded, !reduceMotion else { return }
             swollen = true
             Task { @MainActor in
                 try? await Task.sleep(

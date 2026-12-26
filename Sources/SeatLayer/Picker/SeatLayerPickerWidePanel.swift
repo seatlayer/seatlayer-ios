@@ -214,7 +214,7 @@ struct SeatLayerPickerPanelTotalLine: View {
         .accessibilityIdentifier("seatlayer-panel-total-line")
         // The line answers a ticket landing in the cart, as the phone's does.
         .onChange(of: presentation.cartLanding) { landing in
-            guard landing == .mapMayMove, !reduceMotion else { return }
+            guard landing == .chipLanded, !reduceMotion else { return }
             swollen = true
             Task { @MainActor in
                 try? await Task.sleep(
