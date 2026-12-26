@@ -316,6 +316,28 @@ final class PickerTableCardTests: XCTestCase {
         XCTAssertEqual(presentation.confirmedCartLines.map(\.quantity), [4])
     }
 
+    /// A second table is pressed while the page takes the ticket type of the first:
+    /// the first one is added for its own guests all the same.
+    func testAPressOnAnotherTableMeanwhileTakesNothingFromTheAnswer() async throws {
+        let picker = self.picker(answers: [
+            "picker.setSeatTier": ["snapshot": cart(2, revision: 2, type: "menu", then: "V7")],
+            "picker.setTableQuantity": ["snapshot": cart(4, revision: 3, type: "menu", then: "V7")],
+        ])
+        let presentation = picker.presentation
+        presentation.letTablesBeAsked(by: .card)
+        picker.controller.accept(snapshot: cart(2, type: "drinks"))
+        let pending = try XCTUnwrap(presentation.pendingSeat)
+        presentation.stepGuests(of: pending, by: 2, inCart: false)
+        let taken = await presentation.addPending(tierId: "menu")
+        XCTAssertEqual(taken?.map(\.label), ["V6"])
+        let calls = await picker.transport.calls
+        XCTAssertEqual(calls.map(\.name), ["picker.setSeatTier", "picker.setTableQuantity"])
+        XCTAssertEqual(calls.last?.payload?["label"], "V6")
+        XCTAssertEqual(calls.last?.payload?["quantity"], 4)
+        XCTAssertEqual(presentation.pendingSeat?.label, "V7")
+        XCTAssertNil(presentation.chosenGuests, "the other table starts with its own number")
+    }
+
     func testARefusalLeavesTheCardWithItsNumber() async throws {
         let refusal = SeatLayerError.bridge(.init(code: "conflict", message: "taken"))
         let picker = self.picker(refusals: ["picker.setTableQuantity": refusal])
@@ -521,7 +543,10 @@ final class PickerTableCardTests: XCTestCase {
         let controller = PickerPage.controller(
             transport: transport,
             capabilities: capabilities,
-            commands: ["picker.setTableQuantity", "picker.deselectObjects", "picker.removeCartLine"]
+            commands: [
+                "picker.setTableQuantity", "picker.setSeatTier", "picker.deselectObjects",
+                "picker.removeCartLine",
+            ]
         )
         return Picker(
             transport: transport,
@@ -554,7 +579,9 @@ final class PickerTableCardTests: XCTestCase {
         try XCTUnwrap(decodeSeatLayerPickerSnapshot(value))
     }
 
-    /// The page with the table for `guests`, and `others` seats beside it.
+    /// The page with the table for `guests`, and `others` seats beside it. With a
+    /// ticket `type` it has two to choose from, and `then` is a table that was
+    /// pressed after it.
     private func cart(
         _ guests: Int,
         others: Int = 0,
@@ -562,8 +589,18 @@ final class PickerTableCardTests: XCTestCase {
         revision: Int = 1,
         label: String = "V6",
         salesClosed: Bool = false,
-        held: Bool? = nil
+        held: Bool? = nil,
+        type: String? = nil,
+        then: String? = nil
     ) -> JSONValue {
+        var asked: [String: JSONValue] = ["quantity": .int(guests)]
+        if let type {
+            asked["tierId"] = .string(type)
+            asked["tiers"] = [
+                ["id": "drinks", "name": "Drinks", "price": 25],
+                ["id": "menu", "name": "Menu", "price": 60],
+            ]
+        }
         let line: JSONValue = [
             "lineKey": .string(label), "label": .string(label), "objectId": .string(label),
             "seatId": .string("id-" + label), "rowLabel": .string(label), "objectType": "table",
@@ -582,7 +619,7 @@ final class PickerTableCardTests: XCTestCase {
         return PickerPage.snapshot(revision: revision, salesClosed: salesClosed, hold: hold, additions: [
             "selection": [
                 "maxSelection": .int(limit),
-                "seats": [fields(label, ["quantity": .int(guests)])],
+                "seats": .array([fields(label, asked)] + (then.map { [fields($0, [:])] } ?? [])),
             ],
             "cart": [
                 "currency": "EUR", "quantity": .int(guests + others),

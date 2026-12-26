@@ -450,21 +450,24 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     ///   that they are added, until `endReceipt(label:)`. Only then does the
     ///   ticket leave for the cart.
     func addPending(tierId: String?, keepsReceipt: Bool = false) async -> [SelectedSeat]? {
-        guard !actionInFlight, let asked = pendingSeat else { return nil }
+        guard !actionInFlight, let asked = pendingSeat, let wanted = identity(of: asked) else { return nil }
         actionInFlight = true
         defer {
             actionInFlight = false
             sentParty = nil
         }
+        let preferredTierId = tierId ?? pendingTierId
         // A press on "+" and one on the button right after it: these are the
         // seats the page answers with, not the ones from before.
         await askingForSeats?.value
-        guard let pending = pendingSeat, let wanted = identity(of: pending),
-              wanted == identity(of: asked) else { return nil }
+        // Another seat may be asked about by then. The answer is for this one.
+        guard let pending = pendingSeat.flatMap({ identity(of: $0) == wanted ? $0 : nil })
+            ?? controller.snapshot?.selection.first(where: { identity(of: $0) == wanted }) else { return nil }
         let selectedTierId = pending.suite != nil ? pending.tierId : SeatLayerPickerTiering.resolvedTierId(
             for: pending,
-            preferred: tierId ?? pendingTierId
+            preferred: preferredTierId
         )
+        let party = tableParty(of: pending)
         do {
             if selectedTierId != pending.tierId {
                 _ = try await controller.setSeatTier(
@@ -473,7 +476,6 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
                 )
             }
             // The table is the buyer's once the page knows how many come to it.
-            let party = tableParty(of: pending)
             if let party {
                 sentParty = party
                 _ = try await controller.setTableQuantity(
