@@ -333,6 +333,13 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
     public var holdTtlMs: Int?
     public var initialHoldId: String?
     public var max3DSeats: Int?
+    /// From how many seats on a chart opens in 3D whose author left "Opens in" on
+    /// Automatic. Standing places are not counted. `nil` opens such a chart in the
+    /// map.
+    ///
+    /// It decides only while ``initialBuyerView`` is `.chart`. Needs a page that
+    /// names `first-view-by-size-v1`; an older one opens the map.
+    public var open3DFromSeats: Int?
     /// Whether the 3D venue draws its standing crowd.
     public var enable3DCrowd: Bool
     /// Whether the venue in 3D is made ready while the buyer looks at the map,
@@ -395,6 +402,7 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
         holdTtlMs: Int? = nil,
         initialHoldId: String? = nil,
         max3DSeats: Int? = nil,
+        open3DFromSeats: Int? = nil,
         enable3DCrowd: Bool = true,
         prepare3D: Bool = true,
         leaveSlow3D: Bool = false,
@@ -423,6 +431,7 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
         self.holdTtlMs = holdTtlMs
         self.initialHoldId = initialHoldId
         self.max3DSeats = max3DSeats
+        self.open3DFromSeats = open3DFromSeats
         self.enable3DCrowd = enable3DCrowd
         self.prepare3D = prepare3D
         self.leaveSlow3D = leaveSlow3D
@@ -463,6 +472,7 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
         if let normalizedHoldTtlMs { config["holdTtlMs"] = .int(normalizedHoldTtlMs) }
         if let normalizedInitialHoldId { config["initialHoldId"] = .string(normalizedInitialHoldId) }
         if let normalizedMax3DSeats { config["max3DSeats"] = .int(normalizedMax3DSeats) }
+        if enable3D, let open3DFromSeats { config["open3DFromSeats"] = .int(open3DFromSeats) }
         if !enable3DCrowd { config["enable3DCrowd"] = .bool(false) }
         if enable3D && prepare3D { config["prepare3D"] = .bool(true) }
         if enable3D && leaveSlow3D { config["leaveSlow3D"] = .bool(true) }
