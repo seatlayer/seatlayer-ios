@@ -46,6 +46,10 @@ struct SeatLayerPickerCardPrimary: View {
                     .seatLayerPickerCardText(.primary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                    // One word in the place of the other: of two that fade
+                    // over each other neither is read.
+                    .id(label)
+                    .transition(.identity)
             }
             .foregroundColor(ink)
             .padding(.horizontal, seatLayerPickerCardButtonPad)
