@@ -96,13 +96,15 @@ func seatLayerPickerWordInASentence(_ word: String) -> String {
 }
 
 /// How far from the middle of a seat, or of a table that takes `table` of the
-/// map, its card stands.
-private func seatLayerPickerSeatGap(_ table: CGSize?) -> CGSize {
+/// map, its card stands: `clear` from the chairs.
+private func seatLayerPickerSeatGap(
+    _ table: CGSize?,
+    clear: CGFloat = CGFloat(SeatLayerPickerSizeTokens.confirmCardTopInset)
+) -> CGSize {
     let least = CGFloat(SeatLayerPickerSizeTokens.confirmCardWideSeatGap)
-    let edge = CGFloat(SeatLayerPickerSizeTokens.confirmCardTopInset)
     return CGSize(
-        width: max(least, (table?.width ?? 0) / 2 + edge),
-        height: max(least, (table?.height ?? 0) / 2 + edge)
+        width: max(least, (table?.width ?? 0) / 2 + clear),
+        height: max(least, (table?.height ?? 0) / 2 + clear)
     )
 }
 
@@ -121,7 +123,20 @@ func seatLayerPickerCardBesideSeat(
     seat: CGPoint,
     table: CGSize? = nil
 ) -> CGPoint {
-    let gap = seatLayerPickerSeatGap(table)
+    let edge = CGFloat(SeatLayerPickerSizeTokens.confirmCardTopInset)
+    var gaps = [seatLayerPickerSeatGap(table)]
+    if table != nil {
+        // A table that fills the map: the card comes nearer to its chairs, and
+        // then only its middle is kept free.
+        gaps += [seatLayerPickerSeatGap(table, clear: edge / 3), seatLayerPickerSeatGap(nil)]
+    }
+    return gaps.lazy.compactMap { seatLayerPickerCardPlace(card: card, map: map, seat: seat, gap: $0) }.first
+        ?? seatLayerPickerCardInTheMiddle(card: card, map: map)
+}
+
+/// The place of a card that leaves `gap` round `seat` free, or nil where the map
+/// has none.
+private func seatLayerPickerCardPlace(card: CGSize, map: CGSize, seat: CGPoint, gap: CGSize) -> CGPoint? {
     let edge = CGFloat(SeatLayerPickerSizeTokens.confirmCardTopInset)
     let left = max(edge, min(seat.x - card.width / 2, map.width - edge - card.width))
     let above = seat.y - gap.height - card.height
@@ -131,11 +146,7 @@ func seatLayerPickerCardBesideSeat(
     let side = seat.x <= map.width / 2
         ? seat.x + gap.width
         : seat.x - gap.width - card.width
-    guard side >= edge, side + card.width <= map.width - edge else {
-        return table == nil
-            ? seatLayerPickerCardInTheMiddle(card: card, map: map)
-            : seatLayerPickerCardBesideSeat(card: card, map: map, seat: seat)
-    }
+    guard side >= edge, side + card.width <= map.width - edge else { return nil }
     let level = max(edge, min(seat.y - card.height / 2, map.height - edge - card.height))
     return CGPoint(x: side, y: level)
 }
