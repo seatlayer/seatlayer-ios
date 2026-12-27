@@ -542,7 +542,7 @@ final class PickerLayoutDecisionTests: XCTestCase {
 
     func testAMountedDockAbsorbsTheSafeInsetOnceAndLiftsTheAnchors() throws {
         var options = SeatLayerPickerOptions()
-        options.chrome.dock = true
+        options.chrome.showDockBar = true
         let decision = SeatLayerPickerLayoutDecision(makeContext(
             snapshot: try makeSnapshot(rung: "seats", focusedSection: "s-1"),
             options: options,

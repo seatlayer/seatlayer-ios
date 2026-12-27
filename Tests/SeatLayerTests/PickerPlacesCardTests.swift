@@ -205,9 +205,9 @@ final class PickerPlacesCardTests: XCTestCase {
     /// press on another area meanwhile has a card of its own.
     func testAHoldAnswersOnlyTheAreaItIsFor() async throws {
         let (controller, _) = asking(PickerPageTransport())
-        _ = try await controller.holdGeneralAdmission(areaId: "pit", quantity: 1)
+        _ = try await controller.setGeneralAdmissionQuantity(areaId: "pit", quantity: 1)
         XCTAssertEqual(controller.generalAdmissionCandidate?.id, "lawn")
-        _ = try await controller.holdGeneralAdmission(areaId: "lawn", quantity: 1)
+        _ = try await controller.setGeneralAdmissionQuantity(areaId: "lawn", quantity: 1)
         XCTAssertNil(controller.generalAdmissionCandidate)
     }
 

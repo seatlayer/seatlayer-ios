@@ -31,7 +31,7 @@ enum SeatLayerPickerReadyMetrics {
 ///
 /// The insets normally settle on the frame after the first snapshot; this is
 /// the backstop for a runtime that never answers.
-public let seatLayerPickerMapFramingGraceMs = 700
+let seatLayerPickerMapFramingGraceMs = 700
 
 struct SeatLayerPickerLayoutContext: Sendable, Equatable {
     var snapshot: SeatLayerPickerSnapshot?
@@ -392,7 +392,7 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
             ? max(SeatLayerPickerSizeTokens.peekHeight, context.phoneCartHeight)
             : 0
         if visibility.dock,
-           chrome.dock,
+           chrome.showDockBar,
            snapshot?.map.rung == "seats",
            snapshot?.map.focusedSectionId != nil {
             bottom += (context.isAccessibilityTypeSize

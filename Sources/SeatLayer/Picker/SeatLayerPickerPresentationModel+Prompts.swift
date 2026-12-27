@@ -18,14 +18,14 @@ extension SeatLayerPickerPresentationModel {
             settleClosedSale()
         }
         if let tierId {
-            _ = try await controller.holdGeneralAdmission(
+            _ = try await controller.setGeneralAdmissionQuantity(
                 areaId: area.id,
                 quantity: quantity,
                 tierId: .some(tierId),
                 ttlMs: options.normalizedHoldTtlMs
             )
         } else {
-            _ = try await controller.holdGeneralAdmission(
+            _ = try await controller.setGeneralAdmissionQuantity(
                 areaId: area.id,
                 quantity: quantity,
                 ttlMs: options.normalizedHoldTtlMs

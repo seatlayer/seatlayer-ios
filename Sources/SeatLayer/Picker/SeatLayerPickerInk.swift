@@ -14,15 +14,15 @@ import Foundation
 /// build, on every machine, without a simulator.
 
 /// An opaque colour, in the sRGB the token document is authored in.
-public struct SeatLayerPickerInkColor: Sendable, Equatable {
-    public let red: Double
-    public let green: Double
-    public let blue: Double
+struct SeatLayerPickerInkColor: Sendable, Equatable {
+    let red: Double
+    let green: Double
+    let blue: Double
     /// Kept so a wash can be composited; every measurement is taken after
     /// compositing, never on a translucent value.
-    public let alpha: Double
+    let alpha: Double
 
-    public init(red: Double, green: Double, blue: Double, alpha: Double = 1) {
+    init(red: Double, green: Double, blue: Double, alpha: Double = 1) {
         self.red = min(1, max(0, red))
         self.green = min(1, max(0, green))
         self.blue = min(1, max(0, blue))
@@ -30,7 +30,7 @@ public struct SeatLayerPickerInkColor: Sendable, Equatable {
     }
 
     /// A `#rrggbb` or `#aarrggbb` token value, or nil for anything else.
-    public init?(hex raw: String) {
+    init?(hex raw: String) {
         var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if value.hasPrefix("#") { value.removeFirst() }
         guard value.count == 6 || value.count == 8,
@@ -46,21 +46,21 @@ public struct SeatLayerPickerInkColor: Sendable, Equatable {
 
     /// The widget's darkest ink — near-black, not pure black. One true black
     /// on an otherwise navy-inked card reads as a printing error.
-    public static let bandDarkInk = SeatLayerPickerInkColor(
+    static let bandDarkInk = SeatLayerPickerInkColor(
         red: 0x0B / 255, green: 0x0F / 255, blue: 0x19 / 255
     )
 
-    public static let white = SeatLayerPickerInkColor(red: 1, green: 1, blue: 1)
+    static let white = SeatLayerPickerInkColor(red: 1, green: 1, blue: 1)
 }
 
 /// The picker's own ink arithmetic.
-public enum SeatLayerPickerInk {
+enum SeatLayerPickerInk {
     /// Composite `overlay` at `opacity` over the opaque `base`.
     ///
     /// The picker's washes are drawn, not blended by the reader's eye, so any
     /// contrast figure taken against the base alone is a figure for a colour
     /// that is never on screen. `overlay`'s own alpha multiplies `opacity`.
-    public static func blend(
+    static func blend(
         _ overlay: SeatLayerPickerInkColor,
         _ opacity: Double,
         over base: SeatLayerPickerInkColor
@@ -74,7 +74,7 @@ public enum SeatLayerPickerInk {
     }
 
     /// `from` walked `amount` of the way toward `to`.
-    public static func lerp(
+    static func lerp(
         _ from: SeatLayerPickerInkColor,
         _ to: SeatLayerPickerInkColor,
         _ amount: Double
@@ -88,7 +88,7 @@ public enum SeatLayerPickerInk {
     }
 
     /// The WCAG relative luminance of an opaque colour.
-    public static func relativeLuminance(
+    static func relativeLuminance(
         _ color: SeatLayerPickerInkColor
     ) -> Double {
         func channel(_ value: Double) -> Double {
@@ -102,7 +102,7 @@ public enum SeatLayerPickerInk {
     }
 
     /// The WCAG contrast ratio between two opaque colours, 1 to 21.
-    public static func contrastRatio(
+    static func contrastRatio(
         _ a: SeatLayerPickerInkColor,
         _ b: SeatLayerPickerInkColor
     ) -> Double {
@@ -116,7 +116,7 @@ public enum SeatLayerPickerInk {
     /// White wherever white clears 3:1 on the band, and the widget's near-black
     /// otherwise — so a pale yellow category keeps its name and a deep blue one
     /// does not lose it.
-    public static func bandInk(
+    static func bandInk(
         _ band: SeatLayerPickerInkColor
     ) -> SeatLayerPickerInkColor {
         contrastRatio(.white, band) >= 3 ? .white : .bandDarkInk
@@ -124,7 +124,7 @@ public enum SeatLayerPickerInk {
 
     /// The ink of ordinary words on a full colour: white where white reaches
     /// 4.5:1 on it, else whichever of white and the near-black reads better.
-    public static func wordInk(
+    static func wordInk(
         on ground: SeatLayerPickerInkColor
     ) -> SeatLayerPickerInkColor {
         let white = contrastRatio(.white, ground)
@@ -139,7 +139,7 @@ public enum SeatLayerPickerInk {
     /// is lost on a white panel and a navy one on a dark map button. It is
     /// kept where it reaches `floor`, else walked toward `text` in tenths
     /// until it does, so as much of its hue stays as can be read.
-    public static func readable(
+    static func readable(
         _ accent: SeatLayerPickerInkColor,
         on grounds: [SeatLayerPickerInkColor],
         toward text: SeatLayerPickerInkColor,

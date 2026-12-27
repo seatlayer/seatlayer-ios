@@ -11,7 +11,7 @@ import Foundation
 ///
 /// Pure, so the arithmetic every chrome component depends on is exercised by
 /// the macOS unit suite rather than by a simulator.
-public enum SeatLayerPickerMapAnchorRegion: String, Sendable, CaseIterable {
+enum SeatLayerPickerMapAnchorRegion: String, Sendable, CaseIterable {
     /// Test chip, and the immersive back pill it steps below.
     case topLeading
     /// The Map | 3D segmented control.
@@ -33,13 +33,13 @@ public enum SeatLayerPickerMapAnchorRegion: String, Sendable, CaseIterable {
 /// Only the edges the region is anchored to carry a number; the others are
 /// nil, so a caller cannot accidentally pin a bottom-trailing control to the
 /// top of the map.
-public struct SeatLayerPickerAnchorInsets: Sendable, Equatable {
-    public let top: Double?
-    public let leading: Double?
-    public let bottom: Double?
-    public let trailing: Double?
+struct SeatLayerPickerAnchorInsets: Sendable, Equatable {
+    let top: Double?
+    let leading: Double?
+    let bottom: Double?
+    let trailing: Double?
 
-    public init(top: Double? = nil, leading: Double? = nil, bottom: Double? = nil, trailing: Double? = nil) {
+    init(top: Double? = nil, leading: Double? = nil, bottom: Double? = nil, trailing: Double? = nil) {
         self.top = top
         self.leading = leading
         self.bottom = bottom
@@ -55,21 +55,21 @@ public struct SeatLayerPickerAnchorInsets: Sendable, Equatable {
 /// reported. The map's rectangle already ends above the cart sheet, which is a
 /// row of the column rather than chrome on the map, so the sheet is not in
 /// this number.
-public struct SeatLayerPickerAnchorPlan: Sendable, Equatable {
+struct SeatLayerPickerAnchorPlan: Sendable, Equatable {
     /// Distance from every map edge — `size.mapAnchorInset`.
-    public let inset: Double
+    let inset: Double
     /// Distance between two members of one region — `size.mapAnchorGap`.
-    public let gap: Double
+    let gap: Double
     /// Extra room at the foot for a mounted dock plus its safe inset.
-    public let bottomLift: Double
+    let bottomLift: Double
     /// Height of the Map | 3D control where it is drawn on the same line as
     /// the leading rail, which is what pushes the floor rail down a line.
-    public let topTrailingControlHeight: Double
+    let topTrailingControlHeight: Double
     /// Height of the immersive scene's back pill, counted only while it is
     /// actually drawn.
-    public let backPillHeight: Double
+    let backPillHeight: Double
 
-    public init(
+    init(
         inset: Double = SeatLayerPickerSizeTokens.mapAnchorInset,
         gap: Double = SeatLayerPickerSizeTokens.mapAnchorGap,
         bottomLift: Double = 0,
@@ -84,7 +84,7 @@ public struct SeatLayerPickerAnchorPlan: Sendable, Equatable {
     }
 
     /// The edges `region` is anchored to.
-    public func insets(for region: SeatLayerPickerMapAnchorRegion) -> SeatLayerPickerAnchorInsets {
+    func insets(for region: SeatLayerPickerMapAnchorRegion) -> SeatLayerPickerAnchorInsets {
         switch region {
         case .topLeading:
             return SeatLayerPickerAnchorInsets(top: testChipTop, leading: inset)
@@ -108,7 +108,7 @@ public struct SeatLayerPickerAnchorPlan: Sendable, Equatable {
     /// The control column is tighter than the rest: three discs of one subject
     /// read as one control at `size.zoomColumnGap`, and at the map's own gap
     /// they read as three separate ones.
-    public func gap(for region: SeatLayerPickerMapAnchorRegion) -> Double {
+    func gap(for region: SeatLayerPickerMapAnchorRegion) -> Double {
         region == .bottomTrailing ? SeatLayerPickerSizeTokens.zoomColumnGap : gap
     }
 
@@ -118,7 +118,7 @@ public struct SeatLayerPickerAnchorPlan: Sendable, Equatable {
     /// pill is actually drawn — not merely whenever the scene is up. A step
     /// keyed to "the scene is showing" leaves a gap on every scene that draws
     /// no pill.
-    public var testChipTop: Double {
+    var testChipTop: Double {
         backPillHeight > 0 ? inset + backPillHeight + gap : inset
     }
 
@@ -126,7 +126,7 @@ public struct SeatLayerPickerAnchorPlan: Sendable, Equatable {
     /// that is drawn (`floorStripHeight`), else on the map's own top line,
     /// beside the Map | 3D control rather than under it. In the 3D scene too:
     /// the scene's way back starts under both.
-    public func testBadgeTop(floorStripHeight: Double?) -> Double {
+    func testBadgeTop(floorStripHeight: Double?) -> Double {
         guard let floorStripHeight, floorStripHeight > 0 else { return inset }
         return leadingRailTop + floorStripHeight + gap
     }
@@ -141,7 +141,7 @@ public struct SeatLayerPickerAnchorPlan: Sendable, Equatable {
     /// Where the floor rail starts: the map's own top line, or one line under
     /// the Map | 3D control when that shares the line. The rail runs the map's
     /// full width, so the two would otherwise be drawn over each other.
-    public var leadingRailTop: Double {
+    var leadingRailTop: Double {
         topTrailingControlHeight > 0 ? inset + topTrailingControlHeight + gap : inset
     }
 }

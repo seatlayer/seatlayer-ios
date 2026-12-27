@@ -174,6 +174,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// two are different sentences to the buyer — "securing your seats" and
     /// "opening checkout" — and a single flag could only say one of them.
     @Published public private(set) var handoffInFlight = false
+    /// Whether the hold the buyer pressed checkout for is being made. The answer
+    /// of a card sets `actionInFlight` too, and secures no seats.
+    var makingHold: Bool { checkoutTask != nil && !handoffInFlight }
     /// Seats the buyer has picked since the standing hold was made.
     ///
     /// Zero without a hold. With one it is what the checkout button offers to
@@ -248,7 +251,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     public var canCheckout: Bool {
         guard controller.isReady,
               !options.readOnly,
-              !actionInFlight,
+              // A press while tickets are on their way out goes after them.
+              !actionInFlight || (removalRuns && checkoutTask == nil),
               activePrompt == nil,
               pendingSeat == nil,
               !confirmedCartLines.isEmpty,
@@ -624,7 +628,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
                 asked.flatMap(\.leaving).forEach { seatRemovalSubject.send($0) }
             } else {
                 for (line, leaving) in asked {
-                    _ = try await controller.removeCartLine(label: line.label)
+                    _ = try await controller.removeObject(line.label)
                     removed.append(line)
                     leaving.forEach { seatRemovalSubject.send($0) }
                 }
@@ -646,7 +650,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         guard let line = try await linesToRemove([label], sessionId: sessionId)?.first else { return }
         defer { endRemoval() }
         let leaving = labelsLeaving(with: label)
-        _ = try await controller.removeCartLine(label: label)
+        _ = try await controller.removeObject(label)
         leaving.forEach { seatRemovalSubject.send($0) }
         beginRemovalUndo(lines: [line], sessionId: sessionId)
     }
@@ -674,7 +678,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             labels.compactMap { label in confirmedCartLines.first { $0.label == label } }
         }
         let asked = lines()
-        try requireCartMutation(of: asked, afterRemovals: true)
+        try requireCartMutation(of: asked, afterRemovals: checkoutTask == nil)
         guard asked.count == labels.count else { throw cartLineUnavailable() }
         guard removalRuns else {
             removalRuns = true
@@ -702,6 +706,22 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         actionInFlight = false
     }
 
+    /// Lets the tickets on their way out go before the checkout, which takes
+    /// what is left.
+    private func finishRemovals() async throws {
+        let sessionId = runtimeSessionId
+        if removalRuns {
+            await withCheckedContinuation { waitingRemovals.append($0) }
+            // No removal starts behind a checkout: this was the last.
+            removalRuns = false
+        }
+        if !actionInFlight { actionInFlight = true }
+        guard sessionId == runtimeSessionId, !confirmedCartLines.isEmpty else { throw NothingLeft() }
+    }
+
+    /// The last ticket went out under the press on the checkout.
+    private struct NothingLeft: Error {}
+
     /// `label`, and those of the seats that are sold only with that one.
     private func labelsLeaving(with label: String) -> [String] {
         guard let snapshot = controller.snapshot,
@@ -728,7 +748,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             // Remove only the lines restored by this attempt so a retry cannot
             // silently keep a default tier or quantity in the buyer's cart.
             for line in restored.reversed() {
-                _ = try? await controller.removeCartLine(label: line.label)
+                _ = try? await controller.removeObject(line.label)
             }
             throw error
         }
@@ -878,7 +898,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     ) async throws -> SeatLayerPickerCheckoutHandoff {
         if let checkoutTask { return try await checkoutTask.value }
 
+        let goesAfterRemovals = removalRuns
         let task = Task { @MainActor [weak self, controller, options] in
+            if goesAfterRemovals { try await self?.finishRemovals() }
             let handoff = try await controller.checkout(ttlMs: options.normalizedHoldTtlMs)
             // Before the app's own checkout runs, which can empty the cart.
             self?.checkoutCountText = self?.confirmedCountText
@@ -889,7 +911,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
                 try await handler(handoff)
                 return handoff
             } catch {
-                _ = try? await controller.rejectHandoff(handoff.holdId)
+                _ = try? await controller.rejectCheckoutHandoff(handoff)
                 throw error
             }
         }
@@ -904,6 +926,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             checkoutHandoff = handoff
             resumedAfterCheckout = false
             return handoff
+        } catch is NothingLeft {
+            throw cartLineUnavailable()
         } catch let error as SeatLayerError {
             lastActionError = error
             controller.record(error)
@@ -1307,14 +1331,14 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     private func restoreCartLine(_ line: SeatLayerPickerCartLine) async throws {
         if line.objectType == "ga" {
             if let tierId = line.tierId {
-                _ = try await controller.holdGeneralAdmission(
+                _ = try await controller.setGeneralAdmissionQuantity(
                     areaId: line.objectId,
                     quantity: max(1, line.quantity),
                     tierId: .some(tierId),
                     ttlMs: options.normalizedHoldTtlMs
                 )
             } else {
-                _ = try await controller.holdGeneralAdmission(
+                _ = try await controller.setGeneralAdmissionQuantity(
                     areaId: line.objectId,
                     quantity: max(1, line.quantity),
                     ttlMs: options.normalizedHoldTtlMs
@@ -1343,7 +1367,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             }
             _ = try await controller.setSeatTier(seatId: selectedSeatId, tierId: tierId)
         } catch {
-            _ = try? await controller.removeCartLine(label: line.label)
+            _ = try? await controller.removeObject(line.label)
             throw error
         }
     }

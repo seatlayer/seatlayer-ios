@@ -26,6 +26,9 @@ public struct SeatLayerPickerCartSheet: View {
     @State private var footHeight: Double = 0
     @State private var drag: Double?
     @State private var dragStart: SeatLayerPickerSheetDetent = .peek
+    /// How fast the finger was that let the sheet go, in ways to its rest per
+    /// second.
+    @State private var speed: Double = 0
     @State private var seatCount = 0
 
     private let onCheckout: SeatLayerPickerCheckoutHandler
@@ -99,9 +102,11 @@ public struct SeatLayerPickerCartSheet: View {
             value: offerHeight
         )
         .animation(
-            seatLayerPickerAnimation(.sheet, reduceMotion: reduceMotion, curve: .spring),
-            value: presentation.sheetDetent
+            drag == nil ? seatLayerPickerSheetSpring(speed: speed, reduceMotion: reduceMotion) : nil,
+            value: rest.place
         )
+        .onChange(of: rest.place) { _ in speed = 0 }
+        .preference(key: SeatLayerPickerCartRestKey.self, value: rest)
         // A new seat closes the list: the buyer is choosing on the map.
         .onChange(of: presentation.confirmedCartLines.count) { count in
             defer { seatCount = count }
@@ -149,6 +154,15 @@ public struct SeatLayerPickerCartSheet: View {
         )
     }
 
+    /// Where the sheet stands, or is on its way to.
+    private var rest: SeatLayerPickerCartRest {
+        .init(
+            height: footHeight > 0 ? bodyHeight + footHeight : 0,
+            place: .init(detent: presentation.sheetDetent, held: drag != nil),
+            speed: speed
+        )
+    }
+
     /// Up grows the sheet 1:1, both ends give rather than stop, and a release
     /// settles onto a rung — the nearest one, or the next one along when the
     /// finger was still moving fast enough to mean it.
@@ -179,6 +193,11 @@ public struct SeatLayerPickerCartSheet: View {
                         in: detents
                     )
                 }
+                speed = seatLayerPickerSheetSpeed(
+                    velocity * 4,
+                    from: drag ?? base,
+                    to: detents.height(of: settled)
+                )
                 drag = nil
                 presentation.sheetDetent = settled
             }
@@ -203,18 +222,18 @@ public struct SeatLayerPickerCartSheet: View {
                 }
             }
                 .seatLayerPickerBouncesOnlyWhenScrollable()
-                .frame(height: max(0, bodyHeight), alignment: .top)
+                .modifier(SeatLayerPickerFoldingHeight(height: bodyHeight, alignment: .top))
                 .clipped()
         } else if hasTickets {
             SeatLayerPickerPartHost(.cartList) { SeatLayerPickerCartList() }
-                .frame(height: max(0, bodyHeight), alignment: .top)
+                .modifier(SeatLayerPickerFoldingHeight(height: bodyHeight, alignment: .top))
                 .clipped()
         } else {
             // The tray scrolls inside its box rather than being cut where the
             // map leaves it less room than it wants.
             ScrollView(.vertical, showsIndicators: false) { tray }
                 .seatLayerPickerBouncesOnlyWhenScrollable()
-                .frame(height: max(0, bodyHeight), alignment: .top)
+                .modifier(SeatLayerPickerFoldingHeight(height: bodyHeight, alignment: .top))
                 .clipped()
         }
     }
@@ -267,6 +286,41 @@ struct SeatLayerPickerCartFootHeightKey: PreferenceKey {
     static func reduce(value: inout Double, nextValue: () -> Double) {
         value = max(value, nextValue())
     }
+}
+
+/// Where the phone's sheet stands, or is on its way to: at once, not at every
+/// step of the way.
+struct SeatLayerPickerCartRest: Equatable {
+    struct Place: Equatable {
+        var detent = SeatLayerPickerSheetDetent.peek
+        /// A finger has it.
+        var held = false
+    }
+
+    /// Zero while nothing has been measured.
+    var height: Double = 0
+    var place = Place()
+    var speed: Double = 0
+}
+
+struct SeatLayerPickerCartRestKey: PreferenceKey {
+    static var defaultValue = SeatLayerPickerCartRest()
+    static func reduce(value: inout SeatLayerPickerCartRest, nextValue: () -> SeatLayerPickerCartRest) {
+        let next = nextValue()
+        if next.height > 0 { value = next }
+    }
+}
+
+/// The spring that opens and closes the phone's sheet, and carries what stands
+/// on it. Nothing moves for a buyer who asked for less motion.
+func seatLayerPickerSheetSpring(speed: Double = 0, reduceMotion: Bool) -> Animation? {
+    let physics = SeatLayerPickerPhysicsTokens.self
+    return reduceMotion ? nil : .interpolatingSpring(
+        mass: physics.sheetSpringMass,
+        stiffness: physics.sheetSpringStiffness,
+        damping: physics.sheetSpringDamping,
+        initialVelocity: speed
+    )
 }
 
 /// The phone's cart row: the circle that opens the list, what is in the cart

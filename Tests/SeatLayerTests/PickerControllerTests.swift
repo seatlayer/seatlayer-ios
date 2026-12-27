@@ -370,7 +370,7 @@ final class PickerControllerTests: XCTestCase {
         let secondOwner = UUID()
         let transport = PickerTransportSpy()
         let bundle = BundleInfo([
-            "bundle": "1.7.19",
+            "bundle": "1.8.0",
             "protocol": ["min": 2, "max": 2],
             "capabilities": .array([]),
             "commands": .array([]),
@@ -714,7 +714,7 @@ final class PickerControllerTests: XCTestCase {
         let controller = readyController(transport: transport, commands: ["picker.holdGA"])
 
         do {
-            _ = try await controller.holdGeneralAdmission(areaId: "ga-1", quantity: 2)
+            _ = try await controller.setGeneralAdmissionQuantity(areaId: "ga-1", quantity: 2)
             XCTFail("held: false should throw, so the prompt stays open")
         } catch let error as SeatLayerError {
             XCTAssertEqual(error.code, "hold_unavailable")
@@ -772,7 +772,7 @@ final class PickerControllerTests: XCTestCase {
         capabilities: [String] = []
     ) -> SeatLayerPickerController {
         let bundle = BundleInfo([
-            "bundle": "1.7.19",
+            "bundle": "1.8.0",
             "protocol": ["min": 2, "max": 2],
             "capabilities": .array(capabilities.map(JSONValue.string)),
             "commands": .array(commands.map(JSONValue.string)),

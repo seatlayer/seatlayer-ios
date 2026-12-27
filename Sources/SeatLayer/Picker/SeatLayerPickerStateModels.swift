@@ -14,18 +14,18 @@ import Foundation
 /// it themselves.
 ///
 /// Pure and macOS-testable.
-public struct SeatLayerPickerBookedTracker: Sendable, Equatable {
+struct SeatLayerPickerBookedTracker: Sendable, Equatable {
     /// The hand-off being watched, until it settles one way or the other.
-    public private(set) var pending: SeatLayerPickerCheckoutHandoff?
+    private(set) var pending: SeatLayerPickerCheckoutHandoff?
     /// The hand-off that settled to booked. Set once, and only once.
-    public private(set) var booked: SeatLayerPickerCheckoutHandoff?
+    private(set) var booked: SeatLayerPickerCheckoutHandoff?
     private var expiredSinceHandoff = false
     private var sawHoldAfterHandoff = false
 
-    public init() {}
+    init() {}
 
     /// The picker handed a hold to checkout.
-    public mutating func handedOff(_ handoff: SeatLayerPickerCheckoutHandoff) {
+    mutating func handedOff(_ handoff: SeatLayerPickerCheckoutHandoff) {
         pending = handoff
         expiredSinceHandoff = false
         sawHoldAfterHandoff = false
@@ -33,7 +33,7 @@ public struct SeatLayerPickerBookedTracker: Sendable, Equatable {
 
     /// The runtime announced an expiry. Whatever happens to the hold next, it
     /// was not a sale.
-    public mutating func holdExpired() {
+    mutating func holdExpired() {
         expiredSinceHandoff = true
         pending = nil
     }
@@ -43,7 +43,7 @@ public struct SeatLayerPickerBookedTracker: Sendable, Equatable {
     /// Returns true exactly once — on the read where the handed-off hold has
     /// gone and no expiry preceded it.
     @discardableResult
-    public mutating func observe(holdActive: Bool) -> Bool {
+    mutating func observe(holdActive: Bool) -> Bool {
         guard let handoff = pending, !expiredSinceHandoff else { return false }
         guard sawHoldAfterHandoff else {
             // The hold must be seen alive at least once after the hand-off,
@@ -61,7 +61,7 @@ public struct SeatLayerPickerBookedTracker: Sendable, Equatable {
     /// The page said `handoff` is booked, after `markBooked`. True the first
     /// time for that hold.
     @discardableResult
-    public mutating func said(_ handoff: SeatLayerPickerCheckoutHandoff) -> Bool {
+    mutating func said(_ handoff: SeatLayerPickerCheckoutHandoff) -> Bool {
         guard booked?.holdId != handoff.holdId else { return false }
         pending = nil
         booked = handoff
@@ -69,7 +69,7 @@ public struct SeatLayerPickerBookedTracker: Sendable, Equatable {
     }
 
     /// Clears the reading, for a picker that resumes after checkout.
-    public mutating func reset() {
+    mutating func reset() {
         pending = nil
         booked = nil
         expiredSinceHandoff = false
@@ -197,7 +197,7 @@ public func seatLayerPickerHoldLapseTelling(
 
 /// Seconds left on a hold, floored at zero, from an epoch the runtime may
 /// report in either seconds or milliseconds.
-public func seatLayerPickerHoldSecondsRemaining(
+func seatLayerPickerHoldSecondsRemaining(
     expiresAt: Double,
     now: Double
 ) -> Int {
@@ -206,13 +206,13 @@ public func seatLayerPickerHoldSecondsRemaining(
 }
 
 /// `m:ss`, the picker's only clock.
-public func seatLayerPickerHoldClock(_ seconds: Int) -> String {
+func seatLayerPickerHoldClock(_ seconds: Int) -> String {
     let clamped = max(0, seconds)
     return String(format: "%d:%02d", clamped / 60, clamped % 60)
 }
 
 /// The last minute, when the pill inverts and starts counting out loud.
-public let seatLayerPickerHoldExpiringSeconds = 60
+let seatLayerPickerHoldExpiringSeconds = 60
 
 /// What an inline bar says when the runtime refuses to change a hold.
 ///
@@ -220,26 +220,26 @@ public let seatLayerPickerHoldExpiringSeconds = 60
 /// runtime refuses to grow or shrink it from the picker. None of those refusals
 /// is a failure the buyer can read as one, so the bar says the STATE instead —
 /// and the runtime's own sentence is never shown.
-public enum SeatLayerPickerHoldStateNotice: Sendable, Equatable {
+enum SeatLayerPickerHoldStateNotice: Sendable, Equatable {
     /// The seats are with checkout; the way forward is to give them back.
     case inCheckout
     /// The seats are held by this picker already; there is nothing to release.
     case alreadyHeld
 
-    public var title: SeatLayerPickerStringKey {
+    var title: SeatLayerPickerStringKey {
         self == .inCheckout ? .holdInCheckoutTitle : .holdAlreadyHeldTitle
     }
 
-    public var body: SeatLayerPickerStringKey {
+    var body: SeatLayerPickerStringKey {
         self == .inCheckout ? .holdInCheckoutBody : .holdAlreadyHeldBody
     }
 
     /// Only a hand-off can be given back; the other shape offers dismiss alone.
-    public var releases: Bool { self == .inCheckout }
+    var releases: Bool { self == .inCheckout }
 }
 
 /// The notice one refusal code earns, or nil where the error is a real error.
-public func seatLayerPickerHoldStateNotice(
+func seatLayerPickerHoldStateNotice(
     code: String,
     hasHandoff: Bool
 ) -> SeatLayerPickerHoldStateNotice? {

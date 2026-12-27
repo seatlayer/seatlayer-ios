@@ -6,8 +6,8 @@
 [![iOS](https://img.shields.io/badge/iOS-%E2%89%A515-000000.svg)](https://developer.apple.com/ios/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-111827.svg)](LICENSE)
 
-> **Latest release: 0.10.0.** Add it with Swift Package Manager from this
-> repository's `v0.10.0` tag.
+> **Latest release: 1.0.0.** Add it with Swift Package Manager from this
+> repository's `v1.0.0` tag.
 
 The official SeatLayer iOS seat map SDK for Swift and SwiftUI adds an
 interactive seating chart and a ready-made native seat picker to ticketing apps.
@@ -63,7 +63,7 @@ Or declare it explicitly in a manifest:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/seatlayer/seatlayer-ios.git", from: "0.10.0")
+    .package(url: "https://github.com/seatlayer/seatlayer-ios.git", from: "1.0.0")
 ]
 ```
 
@@ -392,9 +392,7 @@ and `controller.refreshAccess()` asks for a new token without a new page.
 
 Missing or throwing builders fall back to the canonical component. Test Mode
 intentionally has no builder slot and follows runtime event truth. The picker
-draws no "Powered by SeatLayer" line. `SeatLayerPickerAttribution` and
-`SeatLayerPickerChromeOptions.attribution` are kept so that your app still
-builds, and do nothing.
+draws no "Powered by SeatLayer" line.
 
 Pass `theme`, `themeMode`, `styles`, `strings`, `options`, and `builders` to
 `SeatLayerPicker`; UIKit can apply theme/string/style changes in place with
@@ -487,10 +485,10 @@ has the offer's mark, with the price before it struck through. In your own
 screen, draw `SeatLayerPickerOfferBanner()`, read `snapshot.offer` for its
 words, and call `snapshot.priceOffer(of: categoryKey, tierId: …)` for one price.
 
-`SeatLayerPickerChromeOptions` keeps the original Boolean `overview`, `zoom`,
-and `colorblind` master switches. Dense phone layouts keep those actions in
-native sheets by default; enable `phoneOverview`, `phoneZoom`, or
-`phoneColorblind` to duplicate an enabled master action directly on the map.
+`overview`, `zoom`, `fit` and `colorblind` of `SeatLayerPickerChromeOptions` are
+the master switches of the map controls. A phone keeps the overview and the
+color-blind colors in its native sheets by default; enable `phoneOverview` or
+`phoneColorblind` to have an enabled one directly on the map as well.
 A tablet's side panel lists the venue's sections only with
 `SeatLayerPickerChromeOptions(sectionNavigator: true)`, with your own
 `sectionNavigator` builder, or while VoiceOver is on.
@@ -512,7 +510,7 @@ is composed from the same public surface.
 | `floorSelector` | `SeatLayerPickerFloorSelector` | The level button on a phone's map, and the levels and zones in 3D |
 | `floorStrip` | `SeatLayerPickerFloorStrip` | The strip of levels in a tablet's side panel |
 | `sectionNavigator` | `SeatLayerPickerSectionNavigator` | Section context and stepping, where a tablet's side panel lists the sections |
-| `dockBar` | `SeatLayerPickerDockBar` | Focused section and cart entry, with `SeatLayerPickerChromeOptions(dock: true)` |
+| `dockBar` | `SeatLayerPickerDockBar` | Focused section and cart entry, with `SeatLayerPickerChromeOptions(showDockBar: true)` |
 | `accessibilityFilters` | `SeatLayerPickerAccessibilityFilters` | Runtime-authored access needs |
 | `map` | `SeatLayerPickerMap` | The single renderer-owned venue surface |
 | `mapControls` | `SeatLayerPickerMapControls` | Fit, overview, zoom, access, Map/3D/List |
@@ -642,6 +640,49 @@ method: `seatLayerViewDidBecomeReady`, `selectionDidChange`,
 `didReceiveUnknownEvent` for anything a newer map version adds. Most are
 argument labels of `seatLayerView(_:...)`, for example
 `seatLayerView(_:selectionDidChange:)`.
+
+## What 1.x promises
+
+An app that builds with one 1.x version also builds with every later one. Public names stay, and a setting keeps its meaning. A name that gets a better one is marked as deprecated and works until 2.0.
+
+What can come in any update:
+
+- New values in lists of values, such as error codes, notices and busy states. Keep a default case where you handle them.
+- New settings. Pass settings by name, not by position.
+- Changes to how the ready-made picker looks and moves. Your own theme, styles and parts stay as you set them.
+
+Each version of the SDK loads one fixed version of the map page. That page changes only when you update the SDK.
+
+## Moving from 0.x to 1.0
+
+1.0 is 0.10 without what did nothing, and with the command names of the other
+SeatLayer SDKs. An app that uses `SeatLayerPicker` with its options, style and
+callbacks builds as it is. Swift Package Manager does not take 1.0 by itself: change
+the version of the package to `from: "1.0.0"`, or in Xcode to "Up to Next Major
+Version" from 1.0.0.
+
+These have a new name. The old one works until 2.0, and Xcode offers to replace it:
+
+| 0.x | 1.0 |
+| --- | --- |
+| `removeCartLine(label:)` | `removeObject(_:)` |
+| `holdGeneralAdmission(areaId:quantity:…)` of the picker | `setGeneralAdmissionQuantity(areaId:quantity:…)` |
+| `setLimitedViewFilter(_:)` | `setLimitedViewHidden(_:)` |
+| `setVenue3DNavigationMode(_:)` | `set3DNavigationMode(_:)` |
+| `setInteractionEnabled(_:)` | `setMapInteractionEnabled(_:)` |
+| `rejectHandoff(_:)`, with the id | `rejectCheckoutHandoff(_:)`, with the handoff |
+| `SeatLayerPickerChromeOptions(dock:)` | `SeatLayerPickerChromeOptions(showDockBar:)` |
+
+These are gone:
+
+- `SeatLayerPickerAttribution` and `attribution` of the chrome options, which drew
+  nothing.
+- `phoneZoom` and `phoneFit` of the chrome options. `zoom` and `fit` count on a phone
+  as well.
+- `compact` of `SeatLayerPickerBuyerViewControl`, `SeatLayerPickerSeatNotes` and
+  `SeatLayerPickerTicketTiers`, which changed nothing.
+- `SeatLayerPickerSizeTokens` and the other token lists, and helpers that measure,
+  move and word the ready-made parts. Put a number of your own where you used one.
 
 ## Forward compatibility
 

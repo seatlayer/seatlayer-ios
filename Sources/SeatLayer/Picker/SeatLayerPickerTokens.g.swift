@@ -8,10 +8,10 @@
 import Foundation
 
 /// The design-token document version these files were generated from.
-public let seatLayerPickerTokensVersion = 1
+let seatLayerPickerTokensVersion = 1
 
 /// The generated token files, in the order the generator writes them.
-public let seatLayerPickerGeneratedTokenFiles: [String] = [
+let seatLayerPickerGeneratedTokenFiles: [String] = [
     "SeatLayerPickerTokensColor.g.swift",
     "SeatLayerPickerTokensSize.g.swift",
     "SeatLayerPickerTokensRadius.g.swift",

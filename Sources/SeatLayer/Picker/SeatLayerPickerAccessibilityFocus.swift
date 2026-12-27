@@ -12,7 +12,7 @@ import Foundation
 /// fraction of the screen, floored at a minimum, and never taller than the
 /// screen itself. The row list scrolls inside the bound rather than the sheet
 /// growing to hold it.
-public func seatLayerAccessSheetHeight(screenHeight: Double) -> Double {
+func seatLayerAccessSheetHeight(screenHeight: Double) -> Double {
     guard screenHeight.isFinite, screenHeight > 0 else {
         return SeatLayerPickerSizeTokens.accessSheetMinHeight
     }

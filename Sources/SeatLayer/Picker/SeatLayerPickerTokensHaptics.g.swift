@@ -7,28 +7,28 @@
 import Foundation
 
 /// Which platform haptic each buyer-facing cue fires.
-public enum SeatLayerPickerHapticNameTokens {
+enum SeatLayerPickerHapticNameTokens {
     /// `selection`
-    public static let selectionAdded = "selection"
+    static let selectionAdded = "selection"
     /// `selection`
-    public static let sectionFocused = "selection"
+    static let sectionFocused = "selection"
     /// `light`
-    public static let ticketRemoved = "light"
+    static let ticketRemoved = "light"
     /// `warning`
-    public static let holdEnding = "warning"
+    static let holdEnding = "warning"
     /// `medium`
-    public static let holdCreated = "medium"
+    static let holdCreated = "medium"
     /// `heavy`
-    public static let holdExpired = "heavy"
+    static let holdExpired = "heavy"
     /// `light`
-    public static let cardArrived = "light"
+    static let cardArrived = "light"
     /// `medium`
-    public static let seatConfirmed = "medium"
+    static let seatConfirmed = "medium"
     /// `selection`
-    public static let cardCancelled = "selection"
+    static let cardCancelled = "selection"
 
     /// Every cue, keyed by its token name.
-    public static let all: [String: String] = [
+    static let all: [String: String] = [
         "selectionAdded": selectionAdded,
         "sectionFocused": sectionFocused,
         "ticketRemoved": ticketRemoved,
@@ -41,5 +41,5 @@ public enum SeatLayerPickerHapticNameTokens {
     ]
 
     /// The first snapshot of a session never fires a cue.
-    public static let firstSnapshotPolicy = "The first snapshot of a session never fires a cue: a resumed focus or hold is not something the buyer just did."
+    static let firstSnapshotPolicy = "The first snapshot of a session never fires a cue: a resumed focus or hold is not something the buyer just did."
 }

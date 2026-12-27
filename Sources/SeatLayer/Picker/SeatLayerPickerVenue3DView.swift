@@ -463,7 +463,7 @@ public struct SeatLayerVenue3D: View {
                       seatView: controller.seatView,
                       touchNavigation3D: controller.touchNavigation3D
                   ).navigationMode else { return }
-            _ = try await controller.setVenue3DNavigationMode(next)
+            _ = try await controller.set3DNavigationMode(next)
         }
     }
 

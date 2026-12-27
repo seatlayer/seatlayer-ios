@@ -46,9 +46,10 @@ private struct SeatLayerPickerCardMeasureKey: PreferenceKey {
 }
 
 /// A height that is laid out at every step of its animation, so that what stands
-/// around the view moves with it as one.
-private struct SeatLayerPickerFoldingHeight: ViewModifier, Animatable {
+/// around the view moves with it as one, and a cut goes where its edge is.
+struct SeatLayerPickerFoldingHeight: ViewModifier, Animatable {
     var height: Double
+    var alignment: Alignment = .center
 
     var animatableData: Double {
         get { height }
@@ -56,7 +57,7 @@ private struct SeatLayerPickerFoldingHeight: ViewModifier, Animatable {
     }
 
     func body(content: Content) -> some View {
-        content.frame(height: max(0, height))
+        content.frame(height: max(0, height), alignment: alignment)
     }
 }
 

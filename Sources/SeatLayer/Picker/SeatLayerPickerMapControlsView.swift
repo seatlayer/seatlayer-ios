@@ -38,11 +38,8 @@ public struct SeatLayerPickerBuyerViewControl: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
-    private let compact: Bool
 
-    public init(compact: Bool = false) {
-        self.compact = compact
-    }
+    public init() {}
 
     public var body: some View {
         let snapshot = controller.snapshot
@@ -254,14 +251,15 @@ public struct SeatLayerPickerMapControls: View {
     private let includeBuyerViewControl: Bool
 
     public init(
-        topInset: Double = SeatLayerPickerSizeTokens.mapAnchorInset,
+        topInset: Double? = nil,
         bottomInset: Double = 0,
-        edgeInset: Double = SeatLayerPickerSizeTokens.mapAnchorInset,
+        edgeInset: Double? = nil,
         includeBuyerViewControl: Bool = true
     ) {
-        self.topInset = max(0, topInset)
+        let standard = SeatLayerPickerSizeTokens.mapAnchorInset
+        self.topInset = max(0, topInset ?? standard)
         self.bottomInset = max(0, bottomInset)
-        self.edgeInset = max(0, edgeInset)
+        self.edgeInset = max(0, edgeInset ?? standard)
         self.includeBuyerViewControl = includeBuyerViewControl
     }
 
@@ -309,7 +307,7 @@ public struct SeatLayerPickerMapControls: View {
             ZStack {
                 if includeBuyerViewControl {
                     anchored(.topTrailing) {
-                        SeatLayerPickerBuyerViewControl(compact: !usesWideLayout)
+                        SeatLayerPickerBuyerViewControl()
                     }
                 }
                 Group {
@@ -453,7 +451,7 @@ public struct SeatLayerPickerMapControls: View {
                 palette: palette
             ) { _ = try await controller.overview() }
         case .viewMode:
-            SeatLayerPickerBuyerViewControl(compact: false)
+            SeatLayerPickerBuyerViewControl()
         case .colorblind:
             colorblindDisc(palette: palette)
         }

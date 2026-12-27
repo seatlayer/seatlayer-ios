@@ -114,10 +114,12 @@ final class PickerProjectionTests: XCTestCase {
     func testAdaptiveMapControlDefaultsMatchPhoneAndWideOwnership() {
         let chrome = SeatLayerPickerChromeOptions()
         XCTAssertFalse(chrome.showsOverview(wide: false))
-        XCTAssertFalse(chrome.showsZoom(wide: false))
         XCTAssertFalse(chrome.showsColorblind(wide: false))
         XCTAssertTrue(chrome.showsOverview(wide: true))
-        XCTAssertTrue(chrome.showsZoom(wide: true))
+        for wide in [false, true] {
+            XCTAssertTrue(chrome.showsZoom(wide: wide))
+            XCTAssertTrue(chrome.showsFit(wide: wide))
+        }
         XCTAssertTrue(chrome.showsColorblind(wide: true))
 
         let explicit = SeatLayerPickerChromeOptions(

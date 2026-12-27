@@ -183,6 +183,38 @@ final class PickerPresentationTests: XCTestCase {
         _ = continueCancellable
     }
 
+    /// The button says that seats are being secured for the hold alone: a card's
+    /// answer and a ticket that leaves secure none.
+    func testOnlyAPressOnCheckoutSecuresSeats() async throws {
+        let transport = PresentationTransportSpy(
+            responses: ["picker.continue": checkoutResponse()],
+            delayNanoseconds: 30_000_000
+        )
+        let controller = readyController(
+            transport: transport, commands: ["picker.continue", "picker.removeCartLine"]
+        )
+        let presentation = SeatLayerPickerPresentationModel(
+            controller: controller,
+            options: .init(confirmSelection: false)
+        )
+        controller.accept(snapshot: snapshot(
+            revision: 1, labels: ["A-1", "A-2"], seatIds: ["1", "2"]
+        ))
+
+        let removal = Task { try? await presentation.removeCartLine("A-1") }
+        while !presentation.actionInFlight { await Task.yield() }
+        XCTAssertFalse(presentation.makingHold)
+        await removal.value
+
+        let checkout = Task { try await presentation.checkout { _ in
+            XCTAssertFalse(presentation.makingHold, "the app's own step has other words")
+        } }
+        while !presentation.actionInFlight { await Task.yield() }
+        XCTAssertTrue(presentation.makingHold)
+        _ = try await checkout.value
+        XCTAssertFalse(presentation.makingHold)
+    }
+
     /// A press after the handoff asks the runtime again and hands the app the
     /// same hold again, as React Native does: "Continue to checkout" is never
     /// a button that cannot check out.
@@ -448,6 +480,85 @@ final class PickerPresentationTests: XCTestCase {
         let calls = await transport.recordedCalls()
         XCTAssertEqual(calls.compactMap { $0.payload?["label"]?.stringValue }, ["A-1", "A-2", "A-3"])
         XCTAssertTrue(presentation.confirmedCartLines.isEmpty)
+        XCTAssertFalse(presentation.actionInFlight)
+    }
+
+    /// The one button the buyer came for stays through a removal, which takes
+    /// a while on a real event. Its press goes after the ticket on its way out.
+    func testACheckoutPressedDuringARemovalGoesAfterIt() async throws {
+        let transport = PresentationTransportSpy(
+            responses: ["picker.continue": checkoutResponse()],
+            responseSequences: [
+                "picker.removeCartLine": [
+                    ["snapshot": snapshot(revision: 2, labels: ["A-2", "A-3"])],
+                    ["snapshot": snapshot(revision: 3, labels: ["A-3"])],
+                ],
+            ],
+            delayNanoseconds: 50_000_000
+        )
+        let controller = readyController(
+            transport: transport, commands: ["picker.continue", "picker.removeCartLine"]
+        )
+        let presentation = SeatLayerPickerPresentationModel(
+            controller: controller, options: .init(confirmSelection: false)
+        )
+        controller.accept(snapshot: snapshot(revision: 1, labels: ["A-1", "A-2", "A-3"]))
+        let removals = [
+            Task { try await presentation.removeCartLine("A-1") },
+            Task { try await presentation.removeCartLine("A-2") },
+        ]
+        while !presentation.actionInFlight { await Task.yield() }
+        await Task.yield()
+        XCTAssertTrue(presentation.canCheckout)
+
+        let checkout = Task { try await presentation.checkout { _ in } }
+        while !presentation.makingHold { await Task.yield() }
+        XCTAssertFalse(presentation.canCheckout, "one press is enough")
+        do {
+            try await presentation.removeCartLine("A-3")
+            XCTFail("nothing leaves the cart behind a checkout")
+        } catch let error as SeatLayerError {
+            XCTAssertEqual(error.code, "busy")
+        }
+        for removal in removals { try await removal.value }
+        XCTAssertTrue(presentation.actionInFlight)
+        _ = try await checkout.value
+
+        let calls = await transport.recordedCalls()
+        XCTAssertEqual(calls.map(\.name), [
+            "picker.removeCartLine", "picker.removeCartLine", "picker.continue",
+        ])
+        XCTAssertFalse(presentation.actionInFlight)
+    }
+
+    func testACheckoutPressedAsTheLastTicketLeavesAsksForNothing() async throws {
+        let transport = PresentationTransportSpy(
+            responses: [
+                "picker.continue": checkoutResponse(),
+                "picker.removeCartLine": ["snapshot": snapshot(revision: 2, labels: [])],
+            ],
+            delayNanoseconds: 50_000_000
+        )
+        let controller = readyController(
+            transport: transport, commands: ["picker.continue", "picker.removeCartLine"]
+        )
+        let presentation = SeatLayerPickerPresentationModel(
+            controller: controller, options: .init(confirmSelection: false)
+        )
+        controller.accept(snapshot: snapshot(revision: 1, labels: ["A-1"]))
+        let removal = Task { try await presentation.removeCartLine("A-1") }
+        while !presentation.actionInFlight { await Task.yield() }
+        do {
+            _ = try await presentation.checkout { _ in XCTFail("nothing to hand over") }
+            XCTFail("the cart is empty")
+        } catch let error as SeatLayerError {
+            XCTAssertEqual(error.code, "cart_line_unavailable")
+        }
+        try await removal.value
+
+        let calls = await transport.recordedCalls()
+        XCTAssertEqual(calls.map(\.name), ["picker.removeCartLine"])
+        XCTAssertNil(presentation.lastActionError, "the empty cart says it")
         XCTAssertFalse(presentation.actionInFlight)
     }
 
@@ -1050,7 +1161,7 @@ final class PickerPresentationTests: XCTestCase {
         let controller = SeatLayerPickerController(
             transport: transport,
             bundleInfo: BundleInfo([
-                "bundle": "1.7.19",
+                "bundle": "1.8.0",
                 "protocol": ["min": 2, "max": 2],
                 "capabilities": .array(capabilities.map(JSONValue.string)),
                 "commands": .array(commands.map(JSONValue.string)),
@@ -1385,7 +1496,7 @@ final class PickerPublicOptionTests: XCTestCase {
         XCTAssertTrue(options.showBookedOverlay)
         XCTAssertTrue(options.persistColorblindPreference)
         // The ticket panel already names the section the buyer is in.
-        XCTAssertFalse(options.chrome.dock)
+        XCTAssertFalse(options.chrome.showDockBar)
         XCTAssertTrue(options.chrome.seatCardGlass)
     }
 
@@ -1393,10 +1504,8 @@ final class PickerPublicOptionTests: XCTestCase {
         let defaults = SeatLayerPickerChromeOptions()
 
         for control in [
-            defaults.showsFit(wide:),
             defaults.showsExtendHoldPrompt(wide:),
             defaults.showsOverview(wide:),
-            defaults.showsZoom(wide:),
             defaults.showsColorblind(wide:),
         ] {
             XCTAssertTrue(control(true))
@@ -1405,12 +1514,10 @@ final class PickerPublicOptionTests: XCTestCase {
 
         let asked = SeatLayerPickerChromeOptions(
             phoneOverview: true,
-            phoneZoom: true,
-            phoneColorblind: true,
-            phoneFit: true
+            phoneColorblind: true
         )
-        XCTAssertTrue(asked.showsFit(wide: false))
         XCTAssertTrue(asked.showsOverview(wide: false))
+        XCTAssertTrue(asked.showsColorblind(wide: false))
     }
 
     func testTheThemeCarriesTheOrganizerLookWithoutInventingOne() {

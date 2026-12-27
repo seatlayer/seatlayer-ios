@@ -1,5 +1,48 @@
 # Changelog
 
+## 1.0.0
+
+The picker looks and works as in 0.10, and from here on an update of 1.x builds without a
+change in your app: [what 1.x promises](README.md#what-1x-promises). Few apps have a line
+to change: [moving from 0.x to 1.0](README.md#moving-from-0x-to-10).
+
+**The map: 1.7.19 to 1.8.0**
+
+**Changed**
+
+- **The picker's commands have the names of the other SDKs:** `removeObject(_:)`,
+  `setGeneralAdmissionQuantity(areaId:quantity:tierId:ttlMs:)`, `setLimitedViewHidden(_:)`,
+  `set3DNavigationMode(_:)`, `setMapInteractionEnabled(_:)` and
+  `rejectCheckoutHandoff(_:)`. `dock` of the chrome options is `showDockBar`. The old names
+  work until 2.0.
+
+**Removed**
+
+- `SeatLayerPickerAttribution`, `attribution`, `phoneZoom` and `phoneFit` of the chrome
+  options, and `compact` of three parts that look the same on every width.
+- The token lists such as `SeatLayerPickerSizeTokens`, and helpers that measure, move and
+  word the ready-made parts, are not public any more.
+
+**Fixed**
+
+- **The cart opens and closes as one sheet.** It was cut away at the press, and the ground
+  of the bar sank below its words and came back. The map's buttons ride on the sheet now.
+- **The checkout button stays while a ticket leaves the cart.** It turned grey for up to
+  two seconds. A press on it goes after the ticket on its way out.
+- **"Securing your seats" stands on the button only at checkout.** It came for a moment
+  when a table was added or a ticket taken out.
+- **The word on the pressed button changes at once.** "Added" faded in over "Add seat", and
+  neither could be read.
+- **The view from a seat in 3D looks at the part above the card.** What the buyer wants to
+  see stood behind it.
+- **A press on a section shows no seat's name first.** The name of the seat under the
+  finger stood there for a moment.
+- **A turned tablet keeps the seat of an open card in sight.**
+- **The whole venue stays in the 3D picture** when the buyer presses a stand, a price or a
+  ticket.
+- **A Season or a run on a phone:** the number of tickets in the cart is never cut, and a
+  long date fits on its button.
+
 ## 0.10.0
 
 **The map: 1.7.16 to 1.7.19**

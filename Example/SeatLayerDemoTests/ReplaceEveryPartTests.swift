@@ -315,7 +315,7 @@ final class ReplaceEveryPartTests: XCTestCase {
         case .dockBar:
             return Stage(
                 map: ["rung": "seats", "focusedSectionId": "arena-b"],
-                options: { $0.chrome.dock = true }
+                options: { $0.chrome.showDockBar = true }
             )
         case .bestAvailable:
             return Stage(cartOpen: true)

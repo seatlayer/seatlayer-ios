@@ -65,13 +65,13 @@ public struct SeatLayerPickerToast: Sendable, Equatable, Identifiable {
 // tokens.json gap: the shake itself is not in the token document — only its
 // duration is (`motion.duration.bump`). The travel and the number of passes
 // are named here so the integrator can lift them.
-public enum SeatLayerPickerToastShake {
+enum SeatLayerPickerToastShake {
     /// How far the card travels at the widest point of the shake, in points.
     /// Far enough to be a movement, near enough that the sentence stays
     /// readable through it.
-    public static let amplitude: Double = 6
+    static let amplitude: Double = 6
     /// How many times it crosses centre.
-    public static let passes: Double = 3
+    static let passes: Double = 3
 }
 
 /// How far a shaking toast stands from centre at `progress` — 0 at the start,
@@ -80,7 +80,7 @@ public enum SeatLayerPickerToastShake {
 /// Damped by design: the movement is largest as the card arrives and is gone
 /// by the end, so the toast never sits vibrating under a sentence the buyer is
 /// still reading.
-public func seatLayerPickerToastShakeOffset(
+func seatLayerPickerToastShakeOffset(
     progress: Double,
     amplitude: Double = SeatLayerPickerToastShake.amplitude
 ) -> Double {
@@ -90,7 +90,7 @@ public func seatLayerPickerToastShakeOffset(
 }
 
 /// How long one toast stays up before it takes itself away.
-public let seatLayerPickerToastDwell = TimeInterval(
+let seatLayerPickerToastDwell = TimeInterval(
     SeatLayerPickerMotionDurationTokens.toastDwell
 ) / 1000
 

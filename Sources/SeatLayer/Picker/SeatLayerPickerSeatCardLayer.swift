@@ -490,7 +490,7 @@ struct SeatLayerPickerCardHeightKey: PreferenceKey {
 /// handle, the anchors dim and go inert, and the footer's action greys out
 /// while a buyer is answering one question.
 @MainActor
-public func seatLayerPickerCardIsUp(
+func seatLayerPickerCardIsUp(
     presentation: SeatLayerPickerPresentationModel,
     controller: SeatLayerPickerController,
     options: SeatLayerPickerOptions

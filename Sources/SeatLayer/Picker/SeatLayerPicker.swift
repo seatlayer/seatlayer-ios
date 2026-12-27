@@ -191,6 +191,7 @@ private struct SeatLayerPickerReadyLayout: View {
     @State private var reportedReady: ReadyInfo?
     @State private var reportedHold: SeatLayerPickerHold?
     @State private var phoneCartHeight = SeatLayerPickerSizeTokens.peekHeight
+    @State private var cartRest = SeatLayerPickerCartRest()
     @State private var containerWidth: Double?
     @State private var containerHeight: Double?
     @State private var mapWidth: Double = 0
@@ -617,7 +618,7 @@ private struct SeatLayerPickerReadyLayout: View {
     private func chrome(palette: SeatLayerPickerPalette) -> some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
-            if style.options.chrome.dock, chromeVisibility.dock {
+            if style.options.chrome.showDockBar, chromeVisibility.dock {
                 SeatLayerPickerPartHost(.dockBar) { SeatLayerPickerDockBar() }
             }
             if style.options.chrome.cartSheet,
@@ -627,17 +628,21 @@ private struct SeatLayerPickerReadyLayout: View {
                     SeatLayerPickerCartSheet(onCheckout: onCheckout)
                 }
                 .background {
-                    GeometryReader { geometry in
-                        Color.clear.preference(
-                            key: SeatLayerPickerCartHeightPreferenceKey.self,
-                            value: geometry.size.height
-                        )
+                    // The picker's own sheet says where it will stand.
+                    if builders[.cartSheet] != nil {
+                        GeometryReader { geometry in
+                            Color.clear.preference(
+                                key: SeatLayerPickerCartHeightPreferenceKey.self,
+                                value: geometry.size.height
+                            )
+                        }
                     }
                 }
                 .onPreferenceChange(SeatLayerPickerCartHeightPreferenceKey.self) { height in
-                    guard height.isFinite, height > 0 else { return }
+                    guard builders[.cartSheet] != nil, height.isFinite, height > 0 else { return }
                     phoneCartHeight = height
                 }
+                .onPreferenceChange(SeatLayerPickerCartRestKey.self, perform: followSheet)
             }
         }
 
@@ -1075,6 +1080,16 @@ private struct SeatLayerPickerReadyLayout: View {
     /// wash over the map ends at it. An app's own sheet has its own shape.
     private var ownSheetHeight: Double {
         phoneCartSheetVisible && builders[.cartSheet] == nil ? phoneCartHeight : 0
+    }
+
+    /// The map's own controls stand on the sheet, and go up and down with it.
+    private func followSheet(_ rest: SeatLayerPickerCartRest) {
+        guard builders[.cartSheet] == nil, rest.height.isFinite, rest.height > 0 else { return }
+        let moves = cartRest.height > 0 && rest.place != cartRest.place && !rest.place.held
+        cartRest = rest
+        withAnimation(moves ? seatLayerPickerSheetSpring(speed: rest.speed, reduceMotion: reduceMotion) : nil) {
+            phoneCartHeight = rest.height
+        }
     }
 
     /// The sheet never opens itself and it gives the map back the moment the

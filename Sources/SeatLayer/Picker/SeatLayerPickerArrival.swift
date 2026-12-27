@@ -7,22 +7,22 @@ import Foundation
 /// together reads as a page redraw; landing them one after the next reads as
 /// rows being found. The whole set is bounded by `motion.duration.fly`, so a
 /// long list never turns its own arrival into a wait.
-public struct SeatLayerPickerArrival: Sendable, Equatable {
+struct SeatLayerPickerArrival: Sendable, Equatable {
     /// How long this row waits before it begins, in milliseconds.
-    public let delayMilliseconds: Int
+    let delayMilliseconds: Int
     /// How long it then takes, in milliseconds.
-    public let durationMilliseconds: Int
+    let durationMilliseconds: Int
 
-    public init(delayMilliseconds: Int, durationMilliseconds: Int) {
+    init(delayMilliseconds: Int, durationMilliseconds: Int) {
         self.delayMilliseconds = delayMilliseconds
         self.durationMilliseconds = durationMilliseconds
     }
 
     /// The whole thing, start to rest.
-    public var totalMilliseconds: Int { delayMilliseconds + durationMilliseconds }
+    var totalMilliseconds: Int { delayMilliseconds + durationMilliseconds }
 
-    public var delay: TimeInterval { Double(delayMilliseconds) / 1_000 }
-    public var duration: TimeInterval { Double(durationMilliseconds) / 1_000 }
+    var delay: TimeInterval { Double(delayMilliseconds) / 1_000 }
+    var duration: TimeInterval { Double(durationMilliseconds) / 1_000 }
 }
 
 /// How far into the run a row may still be waiting. A row that has spent its
@@ -35,7 +35,7 @@ let seatLayerPickerArrivalLatestStart: Double = 0.9
 /// Deterministic by construction — the answer is the index and nothing else,
 /// so the same list arriving twice arrives the same way, and a still of it can
 /// be compared against a golden.
-public func seatLayerPickerArrival(index: Int) -> SeatLayerPickerArrival? {
+func seatLayerPickerArrival(index: Int) -> SeatLayerPickerArrival? {
     guard index >= 0 else { return nil }
     let durations = SeatLayerPickerMotionDurationTokens.self
     let queued = durations.stagger * index
@@ -52,7 +52,7 @@ public func seatLayerPickerArrival(index: Int) -> SeatLayerPickerArrival? {
 /// A row already on screen is not arriving; the rows that were not there
 /// before are, in the order the list carries them. The result is addressed by
 /// the row's own key so a later removal does not renumber a row mid-flight.
-public func seatLayerPickerArrivals(
+func seatLayerPickerArrivals(
     keys: [String],
     seen: Set<String>
 ) -> [String: Int] {

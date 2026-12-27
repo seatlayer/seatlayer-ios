@@ -26,24 +26,24 @@ import Foundation
 ///    apart in the first place.
 
 /// The square every glyph below is authored in.
-public let seatLayerSeatIconViewBox: Double = 20
+let seatLayerSeatIconViewBox: Double = 20
 
 /// Stroke weight at the authored box size, scaled with the drawn size.
-public let seatLayerSeatIconStrokeWidth: Double = 1.45
+let seatLayerSeatIconStrokeWidth: Double = 1.45
 
 /// One glyph: the circles the web draws as `<circle>`, then its `<path>` data.
 ///
 /// Kept apart rather than folded into one path string so the transcription can
 /// be read against the web source element for element.
-public struct SeatLayerSeatGlyph: Sendable, Equatable {
+struct SeatLayerSeatGlyph: Sendable, Equatable {
     /// `[cx, cy, r]` per circle, in the 20-unit box.
-    public let circles: [[Double]]
+    let circles: [[Double]]
     /// SVG path data, in the 20-unit box, stroked.
-    public let paths: [String]
+    let paths: [String]
     /// SVG path data painted FILLED — the web's `fill="currentColor"` shapes.
-    public let fills: [String]
+    let fills: [String]
 
-    public init(
+    init(
         circles: [[Double]] = [],
         paths: [String] = [],
         fills: [String] = []
@@ -61,7 +61,7 @@ public struct SeatLayerSeatGlyph: Sendable, Equatable {
 /// `note` is the organizer's free sentence; `aisle`, `entrance` and `booth` say
 /// where a seat is; `contrast` is the accessibility
 /// sheet's colour row and is deliberately not a seat attribute.
-public let seatLayerSeatGlyphs: [String: SeatLayerSeatGlyph] = [
+let seatLayerSeatGlyphs: [String: SeatLayerSeatGlyph] = [
     // A seated figure over a wheel — authored as an outline so it does not
     // read as a blob beside eleven outline siblings.
     "wheelchair": SeatLayerSeatGlyph(
@@ -193,7 +193,7 @@ public let seatLayerSeatGlyphs: [String: SeatLayerSeatGlyph] = [
 /// An unknown key answers nil rather than a placeholder: a row whose drawing is
 /// missing prints its words alone, which is a correct row, where a broken box
 /// would be a defect the buyer can see.
-public func seatLayerSeatIconPath(_ key: String) -> CGPath? {
+func seatLayerSeatIconPath(_ key: String) -> CGPath? {
     guard let glyph = seatLayerSeatGlyphs[key] else { return nil }
     let path = CGMutablePath()
     for circle in glyph.circles where circle.count == 3 {
@@ -211,7 +211,7 @@ public func seatLayerSeatIconPath(_ key: String) -> CGPath? {
 }
 
 /// The filled half of the glyph `key` names, or nil where it has none.
-public func seatLayerSeatIconFillPath(_ key: String) -> CGPath? {
+func seatLayerSeatIconFillPath(_ key: String) -> CGPath? {
     let fills = seatLayerSeatGlyphs[key]?.fills ?? []
     guard !fills.isEmpty else { return nil }
     let path = CGMutablePath()
@@ -231,7 +231,7 @@ public func seatLayerSeatIconFillPath(_ key: String) -> CGPath? {
 /// Arc flags must be separated from their neighbours, as they are in the
 /// authored data. The compact SVG form that glues `0 1 0` into `010` is not
 /// accepted, and would be a transcription error rather than a new glyph style.
-public func seatLayerParseSVGPath(_ data: String) -> CGPath {
+func seatLayerParseSVGPath(_ data: String) -> CGPath {
     let path = CGMutablePath()
     var scanner = SeatLayerSVGPathScanner(data)
     var current = CGPoint.zero
@@ -547,11 +547,11 @@ public struct SeatLayerPickerSeatIcon: View {
     public init(
         iconKey: String,
         color: Color,
-        size: Double = SeatLayerPickerSizeTokens.confirmNoteIconSize
+        size: Double? = nil
     ) {
         self.iconKey = iconKey
         self.color = color
-        self.size = size
+        self.size = size ?? SeatLayerPickerSizeTokens.confirmNoteIconSize
     }
 
     public var body: some View {

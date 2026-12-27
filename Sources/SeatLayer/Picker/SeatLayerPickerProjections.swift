@@ -12,7 +12,7 @@ import Foundation
 ///
 /// Order-independent by construction: the identity of a line does not move
 /// when a sibling above it leaves.
-public func seatLayerPickerCartRowIdentity(
+func seatLayerPickerCartRowIdentity(
     _ line: SeatLayerPickerCartLine
 ) -> String {
     let identity = SeatLayerPickerProjections.ticketIdentity(of: line)
@@ -27,7 +27,7 @@ public func seatLayerPickerCartRowIdentity(
 /// The identity above, with the list position appended only for lines that
 /// name nothing to tell them apart — two identical rows are indistinguishable
 /// inventory, and the position is the only thing left that separates them.
-public func seatLayerPickerCartRowIdentities(
+func seatLayerPickerCartRowIdentities(
     _ lines: [SeatLayerPickerCartLine]
 ) -> [String] {
     var used: Set<String> = []

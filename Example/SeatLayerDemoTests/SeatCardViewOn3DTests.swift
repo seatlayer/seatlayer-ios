@@ -133,9 +133,9 @@ final class SeatCardViewOn3DTests: XCTestCase {
         XCTAssertEqual(asked, 1)
     }
 
-    /// The scene brings a seat out over its card. It is told of the card again
-    /// when the buyer is back from a look from the seat, and not meanwhile.
-    func testTheSceneIsToldOfTheCardAgainAfterALookFromTheSeat() async throws {
+    /// The scene brings a seat out over its card, and the view from the seat
+    /// looks over it too. So it is told of the card at both turns.
+    func testTheSceneIsToldOfTheCardAtALookFromTheSeatAndAfterIt() async throws {
         let stage = open(scene(), capabilities: ["seat-over-card-3d-v1"])
         func told() async -> [JSONValue] {
             await stage.page.payloads(of: "picker.frameSeat").filter { $0["covered"] != nil }
@@ -148,11 +148,12 @@ final class SeatCardViewOn3DTests: XCTestCase {
         stage.controller.accept(snapshot: seated.snapshot(revision: 2, seats: [3]))
         try await stage.settle()
         let looking = await told()
-        XCTAssertEqual(looking.count, first.count)
+        XCTAssertGreaterThan(looking.count, first.count)
+        XCTAssertEqual(looking.last?["seatId"]?.stringValue, "s3")
         stage.controller.accept(snapshot: scene().snapshot(revision: 3, seats: [3]))
         try await stage.settle()
         let back = await told()
-        XCTAssertGreaterThan(back.count, first.count)
+        XCTAssertGreaterThan(back.count, looking.count)
         XCTAssertEqual(back.last?["seatId"]?.stringValue, "s3")
     }
 

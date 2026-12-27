@@ -362,10 +362,17 @@ public final class SeatLayerPickerController: ObservableObject {
         ])
     }
 
+    /// Takes one line off the cart, by its label.
     @discardableResult
-    public func removeCartLine(label: String) async throws -> SeatLayerPickerSnapshot? {
+    public func removeObject(_ label: String) async throws -> SeatLayerPickerSnapshot? {
         try validateNonEmpty(label, named: "label")
         return try await mutation("picker.removeCartLine", ["label": .string(label)])
+    }
+
+    @available(*, deprecated, renamed: "removeObject(_:)")
+    @discardableResult
+    public func removeCartLine(label: String) async throws -> SeatLayerPickerSnapshot? {
+        try await removeObject(label)
     }
 
     /// Takes several lines off the cart: with one command where the page has
@@ -381,7 +388,7 @@ public final class SeatLayerPickerController: ObservableObject {
             ])
         }
         var latest = snapshot
-        for label in labels { latest = try await removeCartLine(label: label) }
+        for label in labels { latest = try await removeObject(label) }
         return latest
     }
 

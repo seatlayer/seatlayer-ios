@@ -18,13 +18,13 @@ import SwiftUI
 // standing before the finger lands.
 
 /// One control's measured rectangle, under the key it registered with.
-public struct SeatLayerPickerBlockedRegionEntry: Equatable {
+struct SeatLayerPickerBlockedRegionEntry: Equatable {
     /// Stable for the life of the control; two controls never share one.
-    public let key: AnyHashable
+    let key: AnyHashable
     /// Where the control stands, in the map surface's own coordinates.
-    public let region: SeatLayerBlockedRegion
+    let region: SeatLayerBlockedRegion
 
-    public init(key: AnyHashable, region: SeatLayerBlockedRegion) {
+    init(key: AnyHashable, region: SeatLayerBlockedRegion) {
         self.key = key
         self.region = region
     }
@@ -41,7 +41,7 @@ public struct SeatLayerPickerBlockedRegionEntry: Equatable {
 /// Deliberately free of SwiftUI so the bookkeeping is exercised by the macOS
 /// unit suite: the SwiftUI half below only measures.
 @MainActor
-public final class SeatLayerPickerBlockedRegionsReporter: ObservableObject {
+final class SeatLayerPickerBlockedRegionsReporter: ObservableObject {
     private var registry: SeatLayerPickerBlockedRegionRegistry?
     private var regionReport: SeatLayerPickerBlockedRegionsReport?
     private var interactionReport: SeatLayerPickerCoalescedReport<Bool>?
@@ -60,7 +60,7 @@ public final class SeatLayerPickerBlockedRegionsReporter: ObservableObject {
     /// change delivered — takes it off this list.
     private var lowering: Set<AnyHashable> = []
 
-    public init(linger: TimeInterval = seatLayerBlockedRegionLinger) {
+    init(linger: TimeInterval = seatLayerBlockedRegionLinger) {
         registry = SeatLayerPickerBlockedRegionRegistry(
             linger: linger,
             report: { [weak self] regions in
@@ -73,18 +73,18 @@ public final class SeatLayerPickerBlockedRegionsReporter: ObservableObject {
     }
 
     /// What the runtime has been told about, in registration order.
-    public var regions: [SeatLayerBlockedRegion] { registry?.regions ?? [] }
+    var regions: [SeatLayerBlockedRegion] { registry?.regions ?? [] }
 
     /// Point the reporter at a mounted runtime.
     ///
     /// A fresh runtime knows nothing until it is told, so both reports forget
     /// what the previous one was sent rather than de-duplicating against it.
-    public func attach(to controller: SeatLayerPickerController) {
+    func attach(to controller: SeatLayerPickerController) {
         guard self.controller !== controller else { return }
         self.controller = controller
         regionReport = controller.makeBlockedRegionsReport()
         interactionReport = SeatLayerPickerCoalescedReport(equals: ==) { [weak controller] enabled in
-            try? await controller?.setInteractionEnabled(enabled)
+            try? await controller?.setMapInteractionEnabled(enabled)
         }
         regionReport?.report(regions)
     }
@@ -92,7 +92,7 @@ public final class SeatLayerPickerBlockedRegionsReporter: ObservableObject {
     /// The composing layout is going away: the guard goes with it, and the
     /// runtime is told so rather than being left guarding a screen that no
     /// longer exists.
-    public func detach() {
+    func detach() {
         registry?.removeAll()
         present.removeAll()
         lowering.removeAll()
@@ -107,7 +107,7 @@ public final class SeatLayerPickerBlockedRegionsReporter: ObservableObject {
     ///
     /// Keys that were present and no longer are leave through the registry, so
     /// they keep guarding for `seatLayerBlockedRegionLinger` first.
-    public func apply(_ entries: [SeatLayerPickerBlockedRegionEntry]) {
+    func apply(_ entries: [SeatLayerPickerBlockedRegionEntry]) {
         let arriving = entries.map(\.key)
         for key in present where !arriving.contains(key) {
             lower(key)
@@ -127,7 +127,7 @@ public final class SeatLayerPickerBlockedRegionsReporter: ObservableObject {
     /// dialog pushed over the page. Its scrim covers the map, and the tap that
     /// dismisses it reaches the web view too, so a sheet used to close and step
     /// the camera out with one touch.
-    public func cover(_ key: AnyHashable, _ region: SeatLayerBlockedRegion?) {
+    func cover(_ key: AnyHashable, _ region: SeatLayerBlockedRegion?) {
         guard let region else {
             present.removeAll { $0 == key }
             lower(key)
@@ -153,12 +153,12 @@ public final class SeatLayerPickerBlockedRegionsReporter: ObservableObject {
     /// The second half of §2.4: a surface that takes the whole map wants the
     /// map quiet as well as unclaimed. Coalesced, because the layout asks on
     /// every pass and the answer changes twice per decision.
-    public func setInteractionEnabled(_ enabled: Bool) {
+    func setInteractionEnabled(_ enabled: Bool) {
         interactionReport?.report(enabled)
     }
 
     /// Deliver both pending reports now, so a test does not race the run loop.
-    public func flush() async {
+    func flush() async {
         await regionReport?.flush()
         await interactionReport?.flush()
     }

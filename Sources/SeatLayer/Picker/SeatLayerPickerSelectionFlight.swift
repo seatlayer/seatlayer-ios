@@ -3,27 +3,27 @@ import Foundation
 import SwiftUI
 #endif
 
-public enum SeatLayerPickerSelectionFlightLayout: String, Sendable, Equatable, CaseIterable {
+enum SeatLayerPickerSelectionFlightLayout: String, Sendable, Equatable, CaseIterable {
     case phone
     case wide
 }
 
-public struct SeatLayerPickerSelectionFlightPoint: Sendable, Equatable {
-    public let x: Double
-    public let y: Double
+struct SeatLayerPickerSelectionFlightPoint: Sendable, Equatable {
+    let x: Double
+    let y: Double
 
-    public init(x: Double, y: Double) {
+    init(x: Double, y: Double) {
         self.x = x
         self.y = y
     }
 }
 
-public struct SeatLayerPickerSelectionFlightPlan: Sendable, Equatable {
-    public let start: SeatLayerPickerSelectionFlightPoint
-    public let control: SeatLayerPickerSelectionFlightPoint
-    public let end: SeatLayerPickerSelectionFlightPoint
-    public let durationMilliseconds: Int
-    public let skipped: Bool
+struct SeatLayerPickerSelectionFlightPlan: Sendable, Equatable {
+    let start: SeatLayerPickerSelectionFlightPoint
+    let control: SeatLayerPickerSelectionFlightPoint
+    let end: SeatLayerPickerSelectionFlightPoint
+    let durationMilliseconds: Int
+    let skipped: Bool
     /// Past the cart is the end of the screen: the chip stops there.
     var calm = false
 }
@@ -55,7 +55,7 @@ public struct SeatLayerPickerSelectionFlightMoment: Sendable, Equatable, Identif
 /// what left the card is a specific seat, and the buyer should be able to read
 /// WHICH one on its way to the summary that has already counted it. That is the
 /// one thing a card which simply closes cannot say.
-public enum SeatLayerPickerSelectionFlight {
+enum SeatLayerPickerSelectionFlight {
     /// Where the chip leaves from and where it lands.
     ///
     /// `origin` is the card's own centre and `target` the footer's summary
@@ -63,7 +63,7 @@ public enum SeatLayerPickerSelectionFlight {
     /// host composing its own chrome reports neither — and the fallbacks are
     /// the same figures the web and Flutter use: the middle of the map for the
     /// card, and a fixed inset above the foot of the screen for the summary.
-    public static func plan(
+    static func plan(
         width: Double,
         height: Double,
         layout: SeatLayerPickerSelectionFlightLayout,
@@ -111,7 +111,7 @@ public enum SeatLayerPickerSelectionFlight {
         )
     }
 
-    public static func point(
+    static func point(
         at progress: Double,
         in plan: SeatLayerPickerSelectionFlightPlan
     ) -> SeatLayerPickerSelectionFlightPoint {
@@ -163,7 +163,7 @@ public enum SeatLayerPickerSelectionFlight {
     ///
     /// It appears at just over half size, reaches full size after a fifth, and
     /// shrinks until the count takes over.
-    public static func scaleAndOpacity(
+    static func scaleAndOpacity(
         at progress: Double
     ) -> (scale: Double, opacity: Double) {
         let t = min(1, max(0, progress))

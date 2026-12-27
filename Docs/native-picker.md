@@ -236,7 +236,7 @@ the suite as one.
 - `snapshot.cartCountText` ("1 suite · 8 guests") takes the place of the ticket
   count. `presentation.confirmedCountText` is the same for the confirmed cart:
   while a card asks about something new it stays as it was before.
-- `controller.removeCartLine(label:)` with any one label of the suite, or
+- `controller.removeObject(_:)` with any one label of the suite, or
   `controller.deselectObjects(_:)` with any one of its seats, gives back all of
   it. Send one command, not one for each seat.
 
@@ -415,7 +415,7 @@ The canonical 29 parts are:
 | `floorSelector` | `SeatLayerPickerFloorSelector` | Both | The chart has two levels or more. In the wide layout with `floorStrip: false`, and in 3D |
 | `floorStrip` | `SeatLayerPickerFloorStrip` | Both | The chart has two levels or more. In the phone layout with `floorStrip: true` or a builder of your own |
 | `sectionNavigator` | `SeatLayerPickerSectionNavigator` | Wide only | With `sectionNavigator: true`, a builder of your own, or VoiceOver on |
-| `dockBar` | `SeatLayerPickerDockBar` | Both | With `dock: true`, while a section is open |
+| `dockBar` | `SeatLayerPickerDockBar` | Both | With `showDockBar: true`, while a section is open |
 | `accessibilityFilters` | `SeatLayerPickerAccessibilityFilters` | Both | In the sheet of the accessibility button |
 | `map` | `SeatLayerPickerMap` | Both | Always |
 | `mapControls` | `SeatLayerPickerMapControls` | Both | On the map. A builder of your own is not called in 3D |
@@ -514,17 +514,15 @@ source lock.
 label, text, and selection roles. `auto`, `light`, and `dark` are supported.
 
 `SeatLayerPickerChromeOptions` contains the default-part visibility gates.
-`overview`, `zoom`, and `colorblind` remain Boolean master gates for source
-compatibility. Compact layouts place these actions in their native sheets by
-default; `phoneOverview`, `phoneZoom`, and `phoneColorblind` opt an enabled
-master action into direct map chrome. `sectionNavigator`, off by default, lists
+`overview`, `zoom`, `fit` and `colorblind` are the master gates of the map
+controls. Compact layouts place the overview and the color-blind colors in their
+native sheets by default; `phoneOverview` and `phoneColorblind` opt an enabled
+one into direct map chrome. `sectionNavigator`, off by default, lists
 the venue's sections in the wide layout's side panel; the list is drawn all the
 same for a `sectionNavigator` builder and while VoiceOver is on. Layout remains `adaptive`, `phone`, or
 `wide` through `SeatLayerPickerLayoutMode`.
 
-The picker draws no "Powered by SeatLayer" line, on any plan. The `attribution`
-Boolean and `SeatLayerPickerAttribution` are kept so that your app still builds,
-and do nothing.
+The picker draws no "Powered by SeatLayer" line, on any plan.
 
 ## State ownership
 

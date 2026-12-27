@@ -47,7 +47,7 @@ public struct SeatLayerChartLoadTrace: Sendable, Equatable {
 /// The runtime names the stage it got to before it gave up; the outcome is the
 /// fallback for a trace that reports a failure without saying where, and the
 /// constant is the last resort so a failure is never surfaced nameless.
-public func seatLayerPickerChartLoadFailureCode(
+func seatLayerPickerChartLoadFailureCode(
     _ trace: SeatLayerChartLoadTrace
 ) -> String? {
     guard !trace.succeeded else { return nil }
@@ -82,14 +82,14 @@ public struct SeatLayerChartLoad: Sendable, Equatable {
 }
 
 /// Decodes only the `trace` nested in a `telemetry.chartLoad` event.
-public func decodeSeatLayerChartLoadEvent(
+func decodeSeatLayerChartLoadEvent(
     _ payload: JSONValue?
 ) -> SeatLayerChartLoadTrace? {
     decodeSeatLayerChartLoadTrace(payload?["trace"])
 }
 
 /// Decodes an additive trace without treating unknown fields as failure.
-public func decodeSeatLayerChartLoadTrace(
+func decodeSeatLayerChartLoadTrace(
     _ value: JSONValue?
 ) -> SeatLayerChartLoadTrace? {
     guard let raw = value?.objectValue else { return nil }

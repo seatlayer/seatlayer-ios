@@ -29,7 +29,7 @@ let seatLayerBlockedRegionsCommand = "picker.setBlockedRegions"
 /// card's Add button, an overview disc — must keep guarding a moment longer.
 /// Such a touch was seen to arrive some 134 ms late. Much longer, and the next
 /// press of a buyer who closes a card and goes on at once is lost.
-public let seatLayerBlockedRegionLinger: TimeInterval = 0.3
+let seatLayerBlockedRegionLinger: TimeInterval = 0.3
 
 /// One rectangle of native chrome over the map, in the map's own logical
 /// points, measured from the map surface's top-left corner.
@@ -144,7 +144,7 @@ public typealias SeatLayerPickerBlockedRegionsReport =
 /// host has already handled the tap — a control that leaves on its own tap
 /// would otherwise stop guarding exactly where the finger is.
 @MainActor
-public final class SeatLayerPickerBlockedRegionRegistry {
+final class SeatLayerPickerBlockedRegionRegistry {
     private let report: ([SeatLayerBlockedRegion]) -> Void
     private let departed: (AnyHashable) -> Void
     private let linger: TimeInterval
@@ -156,7 +156,7 @@ public final class SeatLayerPickerBlockedRegionRegistry {
     /// list — at the end of its linger, not when it was asked to go. It is what
     /// lets the owner know a lowered key is finally gone, rather than guessing
     /// at the timing of it.
-    public init(
+    init(
         linger: TimeInterval = seatLayerBlockedRegionLinger,
         report: @escaping ([SeatLayerBlockedRegion]) -> Void,
         departed: @escaping (AnyHashable) -> Void = { _ in }
@@ -168,10 +168,10 @@ public final class SeatLayerPickerBlockedRegionRegistry {
 
     /// Whether `key` still has a rectangle in the list — including one that is
     /// lingering after its control has gone.
-    public func isRegistered(_ key: AnyHashable) -> Bool { rects[key] != nil }
+    func isRegistered(_ key: AnyHashable) -> Bool { rects[key] != nil }
 
     /// What is registered right now, in registration order.
-    public var regions: [SeatLayerBlockedRegion] {
+    var regions: [SeatLayerBlockedRegion] {
         order.compactMap { rects[$0] }
     }
 
@@ -179,7 +179,7 @@ public final class SeatLayerPickerBlockedRegionRegistry {
     ///
     /// Forgetting is deferred by `linger`; recording again in the meantime
     /// simply keeps the rectangle.
-    public func set(_ key: AnyHashable, _ rect: SeatLayerBlockedRegion?) {
+    func set(_ key: AnyHashable, _ rect: SeatLayerBlockedRegion?) {
         guard let rect else {
             guard rects[key] != nil, leaving[key] == nil else { return }
             guard linger > 0 else {
@@ -203,7 +203,7 @@ public final class SeatLayerPickerBlockedRegionRegistry {
     }
 
     /// Forget everything at once, with no linger: the layout itself is gone.
-    public func removeAll() {
+    func removeAll() {
         for task in leaving.values { task.cancel() }
         leaving.removeAll()
         rects.removeAll()
@@ -220,7 +220,7 @@ public final class SeatLayerPickerBlockedRegionRegistry {
 }
 
 /// Element-wise equality, for the coalescing report.
-public func seatLayerBlockedRegionsEqual(
+func seatLayerBlockedRegionsEqual(
     _ a: [SeatLayerBlockedRegion],
     _ b: [SeatLayerBlockedRegion]
 ) -> Bool {

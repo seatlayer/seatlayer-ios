@@ -269,16 +269,16 @@ func seatLayerCartNotes(
 /// simulator. The live chrome fills this in from the resolved palette, which a
 /// host's branding may have changed; the tests fill it in from the generated
 /// light and dark token sets.
-public struct SeatLayerSeatNoteInkPalette: Sendable, Equatable {
-    public let surface: SeatLayerPickerInkColor
-    public let text: SeatLayerPickerInkColor
-    public let mutedText: SeatLayerPickerInkColor
-    public let warning: SeatLayerPickerInkColor
-    public let warnText: SeatLayerPickerInkColor
-    public let premium: SeatLayerPickerInkColor
-    public let premiumText: SeatLayerPickerInkColor
+struct SeatLayerSeatNoteInkPalette: Sendable, Equatable {
+    let surface: SeatLayerPickerInkColor
+    let text: SeatLayerPickerInkColor
+    let mutedText: SeatLayerPickerInkColor
+    let warning: SeatLayerPickerInkColor
+    let warnText: SeatLayerPickerInkColor
+    let premium: SeatLayerPickerInkColor
+    let premiumText: SeatLayerPickerInkColor
 
-    public init(
+    init(
         surface: SeatLayerPickerInkColor,
         text: SeatLayerPickerInkColor,
         mutedText: SeatLayerPickerInkColor,
@@ -297,7 +297,7 @@ public struct SeatLayerSeatNoteInkPalette: Sendable, Equatable {
     }
 
     /// The picker's own colours, as the generated token document names them.
-    public static func tokens(dark: Bool) -> SeatLayerSeatNoteInkPalette {
+    static func tokens(dark: Bool) -> SeatLayerSeatNoteInkPalette {
         func hex(_ light: String, _ darkValue: String) -> SeatLayerPickerInkColor {
             SeatLayerPickerInkColor(hex: dark ? darkValue : light)
                 ?? SeatLayerPickerInkColor(red: 0, green: 0, blue: 0)
@@ -336,17 +336,17 @@ public struct SeatLayerSeatNoteInkPalette: Sendable, Equatable {
 }
 
 /// A note's four resolved colours.
-public struct SeatLayerSeatNoteInk: Sendable, Equatable {
+struct SeatLayerSeatNoteInk: Sendable, Equatable {
     /// What the note stands on: a quiet box, or for a line that says where the
     /// seat is the card itself.
-    public let ground: SeatLayerPickerInkColor
+    let ground: SeatLayerPickerInkColor
     /// The title's ink.
-    public let ink: SeatLayerPickerInkColor
+    let ink: SeatLayerPickerInkColor
     /// The organizer's second line, one step quieter than `ink`, and measured
     /// against `ground`.
-    public let bodyInk: SeatLayerPickerInkColor
+    let bodyInk: SeatLayerPickerInkColor
     /// The glyph's ink.
-    public let iconInk: SeatLayerPickerInkColor
+    let iconInk: SeatLayerPickerInkColor
 }
 
 /// What `tone` paints on `palette`.
@@ -354,7 +354,7 @@ public struct SeatLayerSeatNoteInk: Sendable, Equatable {
 /// Pure, so a test can measure the contrast of every pair against the ground it
 /// ACTUALLY paints on, in both themes. Only the glyph of a warning and of a
 /// premium seat has a colour of its own: the box is the same quiet one for all.
-public func seatLayerSeatNoteInk(
+func seatLayerSeatNoteInk(
     _ palette: SeatLayerSeatNoteInkPalette,
     _ tone: SeatLayerSeatNoteTone
 ) -> SeatLayerSeatNoteInk {

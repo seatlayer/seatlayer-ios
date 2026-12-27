@@ -94,12 +94,12 @@ public final class SeatLayerPickerUIKitHapticAdapter: SeatLayerPickerHapticAdapt
 }
 #endif
 
-public struct SeatLayerPickerHapticSnapshot: Sendable, Equatable {
-    public let selectionCount: Int
-    public let focusedSectionId: String?
-    public let hasHold: Bool
+struct SeatLayerPickerHapticSnapshot: Sendable, Equatable {
+    let selectionCount: Int
+    let focusedSectionId: String?
+    let hasHold: Bool
 
-    public init(
+    init(
         selectionCount: Int = 0,
         focusedSectionId: String? = nil,
         hasHold: Bool = false
@@ -109,7 +109,7 @@ public struct SeatLayerPickerHapticSnapshot: Sendable, Equatable {
         self.hasHold = hasHold
     }
 
-    public init(_ snapshot: SeatLayerPickerSnapshot) {
+    init(_ snapshot: SeatLayerPickerSnapshot) {
         self.init(
             selectionCount: snapshot.selection.count,
             focusedSectionId: snapshot.map.focusedSectionId,
@@ -118,21 +118,21 @@ public struct SeatLayerPickerHapticSnapshot: Sendable, Equatable {
     }
 }
 
-public struct SeatLayerPickerHapticPolicyState: Sendable, Equatable {
-    public enum HoldLifecycle: String, Sendable, Equatable {
+struct SeatLayerPickerHapticPolicyState: Sendable, Equatable {
+    enum HoldLifecycle: String, Sendable, Equatable {
         case inactive
         case active
         case expiredAwaitingInactive
         case reportedInactive
     }
 
-    public let seeded: Bool
-    public let selectionCount: Int
-    public let focusedSectionId: String?
-    public let hasHold: Bool
-    public let holdLifecycle: HoldLifecycle
+    let seeded: Bool
+    let selectionCount: Int
+    let focusedSectionId: String?
+    let hasHold: Bool
+    let holdLifecycle: HoldLifecycle
 
-    public init(
+    init(
         seeded: Bool = false,
         selectionCount: Int = 0,
         focusedSectionId: String? = nil,
@@ -147,11 +147,11 @@ public struct SeatLayerPickerHapticPolicyState: Sendable, Equatable {
     }
 }
 
-public struct SeatLayerPickerHapticPolicyResult: Sendable, Equatable {
-    public let state: SeatLayerPickerHapticPolicyState
-    public let cues: [SeatLayerPickerHapticCue]
+struct SeatLayerPickerHapticPolicyResult: Sendable, Equatable {
+    let state: SeatLayerPickerHapticPolicyState
+    let cues: [SeatLayerPickerHapticCue]
 
-    public init(
+    init(
         state: SeatLayerPickerHapticPolicyState,
         cues: [SeatLayerPickerHapticCue]
     ) {
@@ -162,16 +162,16 @@ public struct SeatLayerPickerHapticPolicyResult: Sendable, Equatable {
 
 /// Pure transition policy. Snapshot adoption never depends on feedback, and
 /// the first snapshot seeds state silently so resumed holds do not buzz.
-public enum SeatLayerPickerHaptics {
-    public static let initialState = SeatLayerPickerHapticPolicyState()
+enum SeatLayerPickerHaptics {
+    static let initialState = SeatLayerPickerHapticPolicyState()
 
-    public static func strength(
+    static func strength(
         for cue: SeatLayerPickerHapticCue
     ) -> SeatLayerPickerHapticStrength {
         SeatLayerPickerHapticTokens.strength(for: cue)
     }
 
-    public static func reduce(
+    static func reduce(
         _ state: SeatLayerPickerHapticPolicyState,
         snapshot: SeatLayerPickerHapticSnapshot
     ) -> SeatLayerPickerHapticPolicyResult {
@@ -214,7 +214,7 @@ public enum SeatLayerPickerHaptics {
 
     /// Explicit expiry is distinct from a deliberate release and fires once
     /// until an inactive snapshot and a genuinely new active hold re-arm it.
-    public static func signalHoldExpired(
+    static func signalHoldExpired(
         _ state: SeatLayerPickerHapticPolicyState
     ) -> SeatLayerPickerHapticPolicyResult {
         guard state.holdLifecycle != .expiredAwaitingInactive,
@@ -239,7 +239,7 @@ public enum SeatLayerPickerHaptics {
     ///
     /// Named so a caller can tell the two families apart without reading this
     /// file: everything else is announced by the surface that owns the moment.
-    public static let deducedFromSnapshots: Set<SeatLayerPickerHapticCue> = [
+    static let deducedFromSnapshots: Set<SeatLayerPickerHapticCue> = [
         .selectionAdded, .sectionFocused, .holdCreated, .holdExpired,
     ]
 
