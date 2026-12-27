@@ -1,9 +1,9 @@
 import Foundation
 
 /// The amounts one standing area can be asked for.
-public struct SeatLayerStandingAmounts: Sendable, Equatable {
-    public let minimum: Int
-    public let maximum: Int
+struct SeatLayerStandingAmounts: Sendable, Equatable {
+    let minimum: Int
+    let maximum: Int
 }
 
 /// The area as the latest snapshot describes it, or `area` when it names none.

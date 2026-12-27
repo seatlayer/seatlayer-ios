@@ -203,7 +203,7 @@ public final class SeatLayerBuyerAssetLoader {
 ///
 /// Deliberately not a general URL parser: the only shape the runtime emits is
 /// this one, and anything else is a request this side must not make.
-public func seatLayerAssetReferenceEvent(_ reference: String) -> String? {
+func seatLayerAssetReferenceEvent(_ reference: String) -> String? {
     let prefix = "/pub/events/"
     guard reference.hasPrefix(prefix) else { return nil }
     let rest = reference.dropFirst(prefix.count)

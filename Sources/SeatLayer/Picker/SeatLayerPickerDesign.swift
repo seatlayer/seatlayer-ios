@@ -5,19 +5,19 @@ import SwiftUI
 
 /// Hash of the canonical cross-platform picker token input used to generate
 /// this file. Flutter and React Native publish the same hash.
-public let seatLayerPickerTokenSourceSHA256 =
+let seatLayerPickerTokenSourceSHA256 =
     "a57752cbc9b1bcb6d4fbe6abcc9294bcfbf0fcf82c2a71f2e2925d944bab92bb"
 
 /// Hash of the canonical locale input used by the native picker strings.
-public let seatLayerPickerLocaleSourceSHA256 =
+let seatLayerPickerLocaleSourceSHA256 =
     "b41c27bb05ca381063e5cbd2675bd920de59b8ba6891cac5fd403bb06d567e37"
 
 /// Hash of the platform-neutral picker component catalogue.
-public let seatLayerPickerComponentSourceSHA256 =
+let seatLayerPickerComponentSourceSHA256 =
     "ab517f8b0c816144949d2553e709c4a462d78638fcc6860d6f50140520374c14"
 
 /// Hash of the platform-neutral picker specification.
-public let seatLayerPickerSpecSourceSHA256 =
+let seatLayerPickerSpecSourceSHA256 =
     "828c7422f1ed4f55a5bade99b87d1cbe4dea9cf8e656e68086bba877f8a8482c"
 
 // Every number the native chrome draws now enters Swift through
@@ -25,7 +25,7 @@ public let seatLayerPickerSpecSourceSHA256 =
 // file keeps only the behaviour built on top of those constants.
 
 /// One animated moment in the native chrome.
-public enum SeatLayerPickerMotionEffect: String, Sendable, Equatable, CaseIterable {
+enum SeatLayerPickerMotionEffect: String, Sendable, Equatable, CaseIterable {
     case enter
     case exit
     case dock
@@ -44,19 +44,19 @@ public enum SeatLayerPickerMotionEffect: String, Sendable, Equatable, CaseIterab
 }
 
 /// The named curves the picker animates along.
-public enum SeatLayerPickerMotionCurve: String, Sendable, Equatable, CaseIterable {
+enum SeatLayerPickerMotionCurve: String, Sendable, Equatable, CaseIterable {
     case easeEnter
     case easeExit
     case spring
 }
 
-public struct SeatLayerPickerCubicBezier: Sendable, Equatable {
-    public let x1: Double
-    public let y1: Double
-    public let x2: Double
-    public let y2: Double
+struct SeatLayerPickerCubicBezier: Sendable, Equatable {
+    let x1: Double
+    let y1: Double
+    let x2: Double
+    let y2: Double
 
-    public init(x1: Double, y1: Double, x2: Double, y2: Double) {
+    init(x1: Double, y1: Double, x2: Double, y2: Double) {
         self.x1 = x1
         self.y1 = y1
         self.x2 = x2
@@ -69,43 +69,43 @@ public struct SeatLayerPickerCubicBezier: Sendable, Equatable {
 /// The generated namespace is `SeatLayerPickerMotionDurationTokens`; this one
 /// keeps the `…Milliseconds` spellings the chrome already uses and the
 /// effect-keyed lookup the motion resolver is built on.
-public enum SeatLayerPickerMotionTokens {
-    public static let budgetMilliseconds = SeatLayerPickerMotionDurationTokens.budgetMs
-    public static let enterMilliseconds = SeatLayerPickerMotionDurationTokens.enter
-    public static let exitMilliseconds = SeatLayerPickerMotionDurationTokens.exit
-    public static let dockMilliseconds = SeatLayerPickerMotionDurationTokens.dock
-    public static let sheetMilliseconds = SeatLayerPickerMotionDurationTokens.sheet
-    public static let flyMilliseconds = SeatLayerPickerMotionDurationTokens.fly
-    public static let popMilliseconds = SeatLayerPickerMotionDurationTokens.pop
-    public static let staggerMilliseconds = SeatLayerPickerMotionDurationTokens.stagger
-    public static let crossfadeMilliseconds = SeatLayerPickerMotionDurationTokens.crossfade
-    public static let toastMilliseconds = SeatLayerPickerMotionDurationTokens.toast
-    public static let immersiveMilliseconds = SeatLayerPickerMotionDurationTokens.immersive
-    public static let undoWindowMilliseconds = SeatLayerPickerMotionDurationTokens.undoWindow
+enum SeatLayerPickerMotionTokens {
+    static let budgetMilliseconds = SeatLayerPickerMotionDurationTokens.budgetMs
+    static let enterMilliseconds = SeatLayerPickerMotionDurationTokens.enter
+    static let exitMilliseconds = SeatLayerPickerMotionDurationTokens.exit
+    static let dockMilliseconds = SeatLayerPickerMotionDurationTokens.dock
+    static let sheetMilliseconds = SeatLayerPickerMotionDurationTokens.sheet
+    static let flyMilliseconds = SeatLayerPickerMotionDurationTokens.fly
+    static let popMilliseconds = SeatLayerPickerMotionDurationTokens.pop
+    static let staggerMilliseconds = SeatLayerPickerMotionDurationTokens.stagger
+    static let crossfadeMilliseconds = SeatLayerPickerMotionDurationTokens.crossfade
+    static let toastMilliseconds = SeatLayerPickerMotionDurationTokens.toast
+    static let immersiveMilliseconds = SeatLayerPickerMotionDurationTokens.immersive
+    static let undoWindowMilliseconds = SeatLayerPickerMotionDurationTokens.undoWindow
 
-    public static func duration(
+    static func duration(
         _ effect: SeatLayerPickerMotionEffect
     ) -> Int {
         SeatLayerPickerMotionDurationTokens.inBudget[effect.rawValue]
             ?? SeatLayerPickerMotionDurationTokens.enter
     }
 
-    public static var allDurations: [SeatLayerPickerMotionEffect: Int] {
+    static var allDurations: [SeatLayerPickerMotionEffect: Int] {
         Dictionary(uniqueKeysWithValues: SeatLayerPickerMotionEffect.allCases.map {
             ($0, duration($0))
         })
     }
 }
 
-public struct SeatLayerPickerResolvedMotion: Sendable, Equatable {
-    public let effect: SeatLayerPickerMotionEffect
-    public let durationMilliseconds: Int
-    public let curve: SeatLayerPickerCubicBezier
+struct SeatLayerPickerResolvedMotion: Sendable, Equatable {
+    let effect: SeatLayerPickerMotionEffect
+    let durationMilliseconds: Int
+    let curve: SeatLayerPickerCubicBezier
     /// Effects with no meaningful reduced form are omitted rather than played
     /// instantly when Reduce Motion is enabled.
-    public let skipped: Bool
+    let skipped: Bool
 
-    public init(
+    init(
         effect: SeatLayerPickerMotionEffect,
         durationMilliseconds: Int,
         curve: SeatLayerPickerCubicBezier,
@@ -120,7 +120,7 @@ public struct SeatLayerPickerResolvedMotion: Sendable, Equatable {
 
 public enum SeatLayerPickerMotion {
     /// The canonical reduced-motion policy, as the token document words it.
-    public static let reducedMotionPolicy =
+    static let reducedMotionPolicy =
         SeatLayerPickerMotionDurationTokens.reducedMotionPolicy
 
     /// Whether the picker is being drawn for a capture rather than for a
@@ -144,18 +144,18 @@ public enum SeatLayerPickerMotion {
     }()
 
     /// Motion with no reduced form: skipped rather than played instantly.
-    public static let skippedWhenReduced: Set<SeatLayerPickerMotionEffect> = [
+    static let skippedWhenReduced: Set<SeatLayerPickerMotionEffect> = [
         .fly, .stagger,
     ]
 
-    public static func curve(
+    static func curve(
         _ curve: SeatLayerPickerMotionCurve
     ) -> SeatLayerPickerCubicBezier {
         SeatLayerPickerCurveTokens.all[curve.rawValue]
             ?? SeatLayerPickerCurveTokens.easeEnter
     }
 
-    public static func resolve(
+    static func resolve(
         _ effect: SeatLayerPickerMotionEffect,
         reduceMotion: Bool,
         curve curveName: SeatLayerPickerMotionCurve = .easeEnter
@@ -174,27 +174,27 @@ public enum SeatLayerPickerMotion {
 
 /// The platform strength each buyer-facing cue fires, resolved from the
 /// generated `SeatLayerPickerHapticNameTokens`.
-public enum SeatLayerPickerHapticTokens {
-    public static let selectionAdded =
+enum SeatLayerPickerHapticTokens {
+    static let selectionAdded =
         strength(named: SeatLayerPickerHapticNameTokens.selectionAdded)
-    public static let sectionFocused =
+    static let sectionFocused =
         strength(named: SeatLayerPickerHapticNameTokens.sectionFocused)
-    public static let holdCreated =
+    static let holdCreated =
         strength(named: SeatLayerPickerHapticNameTokens.holdCreated)
-    public static let holdExpired =
+    static let holdExpired =
         strength(named: SeatLayerPickerHapticNameTokens.holdExpired)
-    public static let ticketRemoved =
+    static let ticketRemoved =
         strength(named: SeatLayerPickerHapticNameTokens.ticketRemoved)
-    public static let holdEnding =
+    static let holdEnding =
         strength(named: SeatLayerPickerHapticNameTokens.holdEnding)
-    public static let cardArrived =
+    static let cardArrived =
         strength(named: SeatLayerPickerHapticNameTokens.cardArrived)
-    public static let seatConfirmed =
+    static let seatConfirmed =
         strength(named: SeatLayerPickerHapticNameTokens.seatConfirmed)
-    public static let cardCancelled =
+    static let cardCancelled =
         strength(named: SeatLayerPickerHapticNameTokens.cardCancelled)
 
-    public static func strength(
+    static func strength(
         for cue: SeatLayerPickerHapticCue
     ) -> SeatLayerPickerHapticStrength {
         strength(named: SeatLayerPickerHapticNameTokens.all[cue.rawValue] ?? "")

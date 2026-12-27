@@ -57,7 +57,7 @@ public func seatLayerPickerMayAskAboutSeat(
 /// "Not for sale" is a property of the CATEGORY, not of the seat: an organizer
 /// marks a whole price band unsellable and every seat in it goes inert
 /// together. A seat whose category this snapshot does not carry is left alone.
-public func seatLayerPickerCategoryIsSelectable(
+func seatLayerPickerCategoryIsSelectable(
     _ seat: SelectedSeat,
     in snapshot: SeatLayerPickerSnapshot?
 ) -> Bool {
@@ -71,7 +71,7 @@ public func seatLayerPickerCategoryIsSelectable(
 ///
 /// A booth, a table or a general-admission area is not a seat, and the button
 /// must not call it one.
-public func seatLayerPickerCardPrimaryKey(
+func seatLayerPickerCardPrimaryKey(
     _ seat: SelectedSeat,
     question: SeatLayerPickerCardQuestion
 ) -> SeatLayerPickerStringKey {
@@ -85,7 +85,7 @@ public func seatLayerPickerCardPrimaryKey(
 /// A chart that named its rows "Tier" or "Bank" said so on purpose, and the
 /// card prints the organizer's word rather than correcting it to "Row". A chair
 /// that is sold on its own stands at a table.
-public func seatLayerPickerRowWord(
+func seatLayerPickerRowWord(
     _ seat: SelectedSeat,
     strings: SeatLayerPickerStrings
 ) -> String {
@@ -108,7 +108,7 @@ func seatLayerPickerRowWord(
 
 /// What the chart calls the thing in the row. A booth holds a place, not a
 /// seat.
-public func seatLayerPickerSeatWord(
+func seatLayerPickerSeatWord(
     _ seat: SelectedSeat,
     strings: SeatLayerPickerStrings
 ) -> String {
@@ -124,7 +124,7 @@ public func seatLayerPickerSeatWord(
 ///
 /// `sectionCode` is the section's own id where the snapshot carries one, which
 /// strips exactly that token without leaning on the abbreviation rule below.
-public func seatLayerPickerRowLabel(
+func seatLayerPickerRowLabel(
     _ rowLabel: String?,
     section sectionLabel: String?,
     sectionCode: String? = nil
@@ -148,7 +148,7 @@ public func seatLayerPickerRowLabel(
 }
 
 /// The code the snapshot gave the section named `sectionLabel`, if any.
-public func seatLayerPickerSectionCode(
+func seatLayerPickerSectionCode(
     _ snapshot: SeatLayerPickerSnapshot?,
     sectionLabel: String?
 ) -> String? {
@@ -169,14 +169,14 @@ public func seatLayerPickerSectionCode(
 /// field here comes from the line's own seat facts, with the seat behind the
 /// line as the only fallback, and two tickets in one row therefore print two
 /// different addresses.
-public struct SeatLayerPickerCartCardWords: Sendable, Equatable {
+struct SeatLayerPickerCartCardWords: Sendable, Equatable {
     /// The card's title: the venue section, and the one fact here that can be
     /// longer than the panel.
-    public let name: String
+    let name: String
     /// Row, seat and ticket type, in that order, on the muted line under it.
-    public let position: String
+    let position: String
 
-    public init(name: String, position: String) {
+    init(name: String, position: String) {
         self.name = name
         self.position = position
     }
@@ -188,7 +188,7 @@ public struct SeatLayerPickerCartCardWords: Sendable, Equatable {
 /// `211` printed as the card's title, and `211-Q · 12` under it says the
 /// section twice and leaves the buyer reading a code — the same rule the seat
 /// card uses, from the same helper.
-public func seatLayerPickerCartCardWords(
+func seatLayerPickerCartCardWords(
     line: SeatLayerPickerCartLine,
     seat: SelectedSeat?,
     sectionCode: String?,
@@ -293,13 +293,13 @@ func seatLayerPickerNamesSection(
 // tokens.json gap: the web and Flutter both spell this 72 as a file-local
 // constant. Lift it to `size.confirmCardDismissDrag` when the token document
 // next moves.
-public let seatLayerPickerCardDismissDrag: Double = 72
+let seatLayerPickerCardDismissDrag: Double = 72
 
 /// A downward flick this fast cancels however short it was.
 ///
 /// A deliberate flick clears it easily; the drift at the end of a slow,
 /// reconsidered drag does not.
-public let seatLayerPickerCardDismissVelocity =
+let seatLayerPickerCardDismissVelocity =
     SeatLayerPickerPhysicsTokens.swipeFlingVelocity
 
 /// How far the card actually moves when it has been pushed `drag` points.
@@ -308,7 +308,7 @@ public let seatLayerPickerCardDismissVelocity =
 /// that afterwards, so the resistance itself says the card is already far
 /// enough. Upward it barely moves at all: there is nothing above the card to
 /// drag it towards.
-public func seatLayerPickerCardRubberBand(_ drag: Double) -> Double {
+func seatLayerPickerCardRubberBand(_ drag: Double) -> Double {
     if drag <= 0 { return drag / 6 }
     if drag <= seatLayerPickerCardDismissDrag { return drag }
     return seatLayerPickerCardDismissDrag
@@ -316,7 +316,7 @@ public func seatLayerPickerCardRubberBand(_ drag: Double) -> Double {
 }
 
 /// Whether letting go here answers the card.
-public func seatLayerPickerCardDragDismisses(
+func seatLayerPickerCardDragDismisses(
     drag: Double,
     velocity: Double
 ) -> Bool {
@@ -328,24 +328,24 @@ public func seatLayerPickerCardDragDismisses(
 /// `seatLayerPickerAnswerLayout`. Not a half, because the two answers are not
 /// equally likely; not a third, because `Cancel` still has to read as a button
 /// rather than as a margin.
-public let seatLayerPickerCardCancelShare = 0.34
+let seatLayerPickerCardCancelShare = 0.34
 
 /// The gap between two buttons in the card's answer row.
-public let seatLayerPickerAnswerGap = 8.0
+let seatLayerPickerAnswerGap = 8.0
 
 /// What `Cancel` adds to its label: 12 points either side.
-public let seatLayerPickerCancelChrome = 24.0
+let seatLayerPickerCancelChrome = 24.0
 
 /// What the primary answer adds to its label: 12 points either side, and the
 /// 16-point tick with 7 points before the word.
-public let seatLayerPickerPrimaryChrome = 47.0
+let seatLayerPickerPrimaryChrome = 47.0
 
 /// How far the primary answer's label may shrink before the answers stack.
-public let seatLayerPickerPrimaryMinimumScale = 0.7
+let seatLayerPickerPrimaryMinimumScale = 0.7
 
 /// How a card lays out two answers that both draw their words. The ready-made
 /// seat card closes with a square and does not use this.
-public enum SeatLayerPickerAnswerLayout: Equatable, Sendable {
+enum SeatLayerPickerAnswerLayout: Equatable, Sendable {
     /// Side by side: `Cancel` this wide, the primary answer the rest.
     case row(cancelWidth: Double)
     /// The primary answer on top at the row's full width; `Cancel` under it,
@@ -359,7 +359,7 @@ public enum SeatLayerPickerAnswerLayout: Equatable, Sendable {
 /// more, so it never prints as "Can…". The primary answer takes the rest, and
 /// its label may shrink to 70%. Where even that does not fit, the answers
 /// stack. Label widths are at the size the card draws them.
-public func seatLayerPickerAnswerLayout(
+func seatLayerPickerAnswerLayout(
     available: Double,
     reservedFor3D: Double,
     cancelLabel: Double,
@@ -380,11 +380,11 @@ public func seatLayerPickerAnswerLayout(
 /// The collapsed sheet's summary line is what the ticket has just changed, so
 /// that is where the chip lands.
 // tokens.json gap: Flutter's file-local `_peekAim`.
-public let seatLayerPickerCartChipAim: Double = 24
+let seatLayerPickerCartChipAim: Double = 24
 
 /// When the flying chip reaches full size, as a fraction of its flight.
 // tokens.json gap: Flutter's file-local `_flyRise`.
-public let seatLayerPickerCartChipRise = 0.22
+let seatLayerPickerCartChipRise = 0.22
 
 // MARK: - What the card prints
 

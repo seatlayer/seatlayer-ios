@@ -54,9 +54,9 @@ function header(...notes) {
   ];
 }
 
-function namespace(lines, name, docLines, body) {
+function namespace(lines, name, docLines, body, access = "") {
   for (const line of docLines) lines.push(`/// ${line}`);
-  lines.push(`public enum ${name} {`);
+  lines.push(`${access}enum ${name} {`);
   lines.push(...body);
   lines.push("}", "");
 }
@@ -73,12 +73,12 @@ function renderColor(tokens) {
     const entries = section(tokens, "color", mode);
     const body = [];
     for (const [key, value] of entries) {
-      body.push(doc(value), `    public static let ${key} = ${swiftString(value)}`);
+      body.push(doc(value), `    static let ${key} = ${swiftString(value)}`);
     }
     body.push(
       "",
       "    /// Every role in this palette, keyed by its token name.",
-      "    public static let all: [String: String] = [",
+      "    static let all: [String: String] = [",
       ...entries.map(([key]) => `        ${swiftString(key)}: ${key},`),
       "    ]",
     );
@@ -99,15 +99,15 @@ function renderSize(tokens) {
     body.push(doc(value));
     body.push(
       COUNT_SIZE_KEYS.has(key)
-        ? `    public static let ${key} = ${Math.trunc(value)}`
-        : `    public static let ${key}: Double = ${swiftDouble(value)}`,
+        ? `    static let ${key} = ${Math.trunc(value)}`
+        : `    static let ${key}: Double = ${swiftDouble(value)}`,
     );
   }
   body.push(
     "",
     "    /// Every size, keyed by its token name. Counts widen to `Double` so",
     "    /// one table can carry the whole group.",
-    "    public static let all: [String: Double] = [",
+    "    static let all: [String: Double] = [",
     ...entries.map(
       ([key]) =>
         COUNT_SIZE_KEYS.has(key)
@@ -129,12 +129,12 @@ function renderSize(tokens) {
 function renderScalar(tokens, group, name, docLines, sourceNote) {
   const body = [];
   for (const [key, value] of section(tokens, group)) {
-    body.push(doc(value), `    public static let ${key}: Double = ${swiftDouble(value)}`);
+    body.push(doc(value), `    static let ${key}: Double = ${swiftDouble(value)}`);
   }
   body.push(
     "",
     "    /// Every value in this group, keyed by its token name.",
-    "    public static let all: [String: Double] = [",
+    "    static let all: [String: Double] = [",
     ...section(tokens, group).map(
       ([key]) => `        ${swiftString(key)}: ${key},`,
     ),
@@ -149,13 +149,13 @@ function renderType(tokens) {
   const lines = header("The type ramp and the per-surface Dynamic Type clamps.");
   lines.push(
     "/// One role in the picker's type ramp.",
-    "public struct SeatLayerPickerTypeToken: Sendable, Equatable {",
+    "struct SeatLayerPickerTypeToken: Sendable, Equatable {",
     "    /// Point size before the platform's text-size setting is applied.",
-    "    public let size: Double",
+    "    let size: Double",
     "    /// Numeric weight, on the 100–950 scale the design sources use.",
-    "    public let weight: Double",
+    "    let weight: Double",
     "",
-    "    public init(size: Double, weight: Double) {",
+    "    init(size: Double, weight: Double) {",
     "        self.size = size",
     "        self.weight = weight",
     "    }",
@@ -173,7 +173,7 @@ function renderType(tokens) {
   for (const [key, value] of roles) {
     body.push(
       doc(`size ${value.size}, weight ${value.weight}`),
-      `    public static let ${key} = SeatLayerPickerTypeToken(`,
+      `    static let ${key} = SeatLayerPickerTypeToken(`,
       `        size: ${swiftDouble(value.size)},`,
       `        weight: ${swiftDouble(value.weight)}`,
       "    )",
@@ -182,7 +182,7 @@ function renderType(tokens) {
   body.push(
     "",
     "    /// Every role, keyed by its token name.",
-    "    public static let all: [String: SeatLayerPickerTypeToken] = [",
+    "    static let all: [String: SeatLayerPickerTypeToken] = [",
     ...roles.map(([key]) => `        ${swiftString(key)}: ${key},`),
     "    ]",
   );
@@ -196,12 +196,12 @@ function renderType(tokens) {
   const clamps = section(tokens, "type", "scaleClamp");
   const clampBody = [];
   for (const [key, value] of clamps) {
-    clampBody.push(doc(value), `    public static let ${key}: Double = ${swiftDouble(value)}`);
+    clampBody.push(doc(value), `    static let ${key}: Double = ${swiftDouble(value)}`);
   }
   clampBody.push(
     "",
     "    /// Every clamp, keyed by its surface name.",
-    "    public static let all: [String: Double] = [",
+    "    static let all: [String: Double] = [",
     ...clamps.map(([key]) => `        ${swiftString(key)}: ${key},`),
     "    ]",
   );
@@ -230,31 +230,31 @@ function renderMotion(tokens) {
   const lines = header("Motion durations, curves and the touch simulation.");
   const durationBody = [
     "    /// Nothing in this namespace's in-budget durations may exceed this.",
-    `    public static let budgetMs = ${Math.trunc(motion.budgetMs)}`,
+    `    static let budgetMs = ${Math.trunc(motion.budgetMs)}`,
   ];
   for (const [key, value] of durations) {
-    durationBody.push(doc(`${value} ms`), `    public static let ${key} = ${Math.trunc(value)}`);
+    durationBody.push(doc(`${value} ms`), `    static let ${key} = ${Math.trunc(value)}`);
   }
   for (const [key, value] of outside) {
     durationBody.push(
       `    /// \`${value}\` ms — deliberately outside the budget.`,
-      `    public static let ${key} = ${Math.trunc(value)}`,
+      `    static let ${key} = ${Math.trunc(value)}`,
     );
   }
   durationBody.push(
     "",
     "    /// The durations inside the budget, keyed by token name.",
-    "    public static let inBudget: [String: Int] = [",
+    "    static let inBudget: [String: Int] = [",
     ...durations.map(([key]) => `        ${swiftString(key)}: ${key},`),
     "    ]",
     "",
     "    /// The durations deliberately outside the budget, keyed by token name.",
-    "    public static let outsideBudget: [String: Int] = [",
+    "    static let outsideBudget: [String: Int] = [",
     ...outside.map(([key]) => `        ${swiftString(key)}: ${key},`),
     "    ]",
     "",
     "    /// What the picker does when the viewer asks for less movement.",
-    `    public static let reducedMotionPolicy = ${swiftString(motion.reducedMotion)}`,
+    `    static let reducedMotionPolicy = ${swiftString(motion.reducedMotion)}`,
   );
   namespace(
     lines,
@@ -265,12 +265,12 @@ function renderMotion(tokens) {
 
   const physicsBody = [];
   for (const [key, value] of physics) {
-    physicsBody.push(doc(value), `    public static let ${key}: Double = ${swiftDouble(value)}`);
+    physicsBody.push(doc(value), `    static let ${key}: Double = ${swiftDouble(value)}`);
   }
   physicsBody.push(
     "",
     "    /// Every constant in the simulation, keyed by its token name.",
-    "    public static let all: [String: Double] = [",
+    "    static let all: [String: Double] = [",
     ...physics.map(([key]) => `        ${swiftString(key)}: ${key},`),
     "    ]",
   );
@@ -290,7 +290,7 @@ function renderMotion(tokens) {
     const [x1, y1, x2, y2] = value.cubicBezier;
     curveBody.push(
       doc(`${value.name} ${value.cubicBezier.join(", ")}`),
-      `    public static let ${key} = SeatLayerPickerCubicBezier(`,
+      `    static let ${key} = SeatLayerPickerCubicBezier(`,
       `        x1: ${swiftDouble(x1)}, y1: ${swiftDouble(y1)},`,
       `        x2: ${swiftDouble(x2)}, y2: ${swiftDouble(y2)}`,
       "    )",
@@ -299,7 +299,7 @@ function renderMotion(tokens) {
   curveBody.push(
     "",
     "    /// Every curve, keyed by its token name.",
-    "    public static let all: [String: SeatLayerPickerCubicBezier] = [",
+    "    static let all: [String: SeatLayerPickerCubicBezier] = [",
     ...curves.map(([key]) => `        ${swiftString(key)}: ${key},`),
     "    ]",
   );
@@ -316,17 +316,17 @@ function renderHaptics(tokens) {
   const entries = section(tokens, "haptics");
   const body = [];
   for (const [key, value] of entries) {
-    body.push(doc(value), `    public static let ${key} = ${swiftString(value)}`);
+    body.push(doc(value), `    static let ${key} = ${swiftString(value)}`);
   }
   body.push(
     "",
     "    /// Every cue, keyed by its token name.",
-    "    public static let all: [String: String] = [",
+    "    static let all: [String: String] = [",
     ...entries.map(([key]) => `        ${swiftString(key)}: ${key},`),
     "    ]",
     "",
     "    /// The first snapshot of a session never fires a cue.",
-    `    public static let firstSnapshotPolicy = ${swiftString(tokens.haptics.note)}`,
+    `    static let firstSnapshotPolicy = ${swiftString(tokens.haptics.note)}`,
   );
   const lines = header("Which platform haptic each cue fires.");
   namespace(
@@ -402,11 +402,12 @@ function renderStrings(tokens) {
     "SeatLayerPickerPluralKeys",
     ["Every string that has singular and plural wordings."],
     familyBody,
+    "public ",
   );
 
   const body = [
     "    /// The English default for every key.",
-    "    public static let english: [SeatLayerPickerStringKey: String] = [",
+    "    static let english: [SeatLayerPickerStringKey: String] = [",
     ...entries.map(
       (entry) => `        .${entry.key}: ${swiftString(entry.value)},`,
     ),
@@ -428,10 +429,10 @@ function renderIndex(tokens, files) {
   );
   lines.push(
     "/// The design-token document version these files were generated from.",
-    `public let seatLayerPickerTokensVersion = ${Math.trunc(tokens.version)}`,
+    `let seatLayerPickerTokensVersion = ${Math.trunc(tokens.version)}`,
     "",
     "/// The generated token files, in the order the generator writes them.",
-    "public let seatLayerPickerGeneratedTokenFiles: [String] = [",
+    "let seatLayerPickerGeneratedTokenFiles: [String] = [",
     ...files.map((name) => `    ${swiftString(name)},`),
     "]",
     "",

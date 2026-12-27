@@ -14,12 +14,12 @@ import Foundation
 ///
 /// Deliberately not `UIColor`: the rules below are decided in the unit suite,
 /// which never links UIKit.
-public struct SeatLayerPickerRGB: Sendable, Equatable {
-    public let red: Double
-    public let green: Double
-    public let blue: Double
+struct SeatLayerPickerRGB: Sendable, Equatable {
+    let red: Double
+    let green: Double
+    let blue: Double
 
-    public init(red: Double, green: Double, blue: Double) {
+    init(red: Double, green: Double, blue: Double) {
         self.red = min(1, max(0, red))
         self.green = min(1, max(0, green))
         self.blue = min(1, max(0, blue))
@@ -30,7 +30,7 @@ public struct SeatLayerPickerRGB: Sendable, Equatable {
     /// Alpha is kept separately rather than being folded in: a token carrying
     /// one is a colour to be laid over something, and what it is laid over is
     /// the caller's business.
-    public init?(hex value: String) {
+    init?(hex value: String) {
         let raw = value.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "#", with: "")
         guard raw.count == 6 || raw.count == 8, let number = UInt64(raw, radix: 16) else {
@@ -45,7 +45,7 @@ public struct SeatLayerPickerRGB: Sendable, Equatable {
     }
 
     /// `#RRGGBB`, so a view can hand it straight to `UIColor(slHex:)`.
-    public var hex: String {
+    var hex: String {
         String(
             format: "#%02X%02X%02X",
             Int((red * 255).rounded()),
@@ -55,7 +55,7 @@ public struct SeatLayerPickerRGB: Sendable, Equatable {
     }
 
     /// `self` at `alpha` laid over `base`.
-    public func blended(over base: SeatLayerPickerRGB, alpha: Double) -> SeatLayerPickerRGB {
+    func blended(over base: SeatLayerPickerRGB, alpha: Double) -> SeatLayerPickerRGB {
         let weight = min(1, max(0, alpha))
         return SeatLayerPickerRGB(
             red: red * weight + base.red * (1 - weight),
@@ -65,12 +65,12 @@ public struct SeatLayerPickerRGB: Sendable, Equatable {
     }
 
     /// `self` walked `weight` of the way toward `other`.
-    public func mixed(toward other: SeatLayerPickerRGB, weight: Double) -> SeatLayerPickerRGB {
+    func mixed(toward other: SeatLayerPickerRGB, weight: Double) -> SeatLayerPickerRGB {
         other.blended(over: self, alpha: weight)
     }
 
     /// WCAG relative luminance.
-    public var luminance: Double {
+    var luminance: Double {
         func channel(_ value: Double) -> Double {
             value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
         }
@@ -78,7 +78,7 @@ public struct SeatLayerPickerRGB: Sendable, Equatable {
     }
 
     /// WCAG relative contrast against another opaque colour.
-    public func contrast(against other: SeatLayerPickerRGB) -> Double {
+    func contrast(against other: SeatLayerPickerRGB) -> Double {
         let first = luminance + 0.05
         let second = other.luminance + 0.05
         return first > second ? first / second : second / first
@@ -127,7 +127,7 @@ enum SeatLayerPickerNeutralInk {
 }
 
 /// The better of the two picker inks on `background`, by contrast.
-public func seatLayerPickerHighestContrastInk(
+func seatLayerPickerHighestContrastInk(
     on background: SeatLayerPickerRGB
 ) -> SeatLayerPickerRGB {
     SeatLayerPickerNeutralInk.dark.contrast(against: background)
@@ -137,7 +137,7 @@ public func seatLayerPickerHighestContrastInk(
 }
 
 /// The contrast floor every readable label on the map clears.
-public let seatLayerPickerTextContrastFloor = 4.5
+let seatLayerPickerTextContrastFloor = 4.5
 
 /// Readable ink for the test chip, measured against its REAL ground.
 ///
@@ -152,7 +152,7 @@ public let seatLayerPickerTextContrastFloor = 4.5
 /// no mix of a mid-tone gold and a mid-tone ink clears 4.5:1, and a walk with
 /// no fallback returns the ground's own ink — which is how a live buyer got a
 /// 2.3:1 chip on a light host theme over a chart saved dark.
-public func seatLayerPickerWarnPillInk(
+func seatLayerPickerWarnPillInk(
     warning: SeatLayerPickerRGB,
     text: SeatLayerPickerRGB,
     surface: SeatLayerPickerRGB
@@ -171,7 +171,7 @@ public func seatLayerPickerWarnPillInk(
 }
 
 /// The wash the test chip actually stands on.
-public func seatLayerPickerWarnPillGround(
+func seatLayerPickerWarnPillGround(
     warning: SeatLayerPickerRGB,
     surface: SeatLayerPickerRGB
 ) -> SeatLayerPickerRGB {
@@ -288,7 +288,7 @@ public enum SeatLayerPickerLegendModel {
 // MARK: - The map's control column
 
 /// One disc of the map's control column, in the order it is drawn.
-public enum SeatLayerPickerMapControl: String, Sendable, Equatable {
+enum SeatLayerPickerMapControl: String, Sendable, Equatable {
     /// The accessibility filter sheet; heads the column on both layouts.
     case accessibility
     /// Steps the camera in one rung.
@@ -305,20 +305,20 @@ public enum SeatLayerPickerMapControl: String, Sendable, Equatable {
 }
 
 /// What the control column mounts and which of its discs are live.
-public struct SeatLayerPickerControlColumnPlan: Sendable, Equatable {
+struct SeatLayerPickerControlColumnPlan: Sendable, Equatable {
     /// The discs, top to bottom.
-    public let controls: [SeatLayerPickerMapControl]
+    let controls: [SeatLayerPickerMapControl]
     /// Discs that keep their slot but cannot be pressed.
-    public let retired: Set<SeatLayerPickerMapControl>
+    let retired: Set<SeatLayerPickerMapControl>
     /// Whether the back-to-venue disc stands in the top-leading corner.
-    public let showsBackToVenue: Bool
+    let showsBackToVenue: Bool
 
-    public func isRetired(_ control: SeatLayerPickerMapControl) -> Bool {
+    func isRetired(_ control: SeatLayerPickerMapControl) -> Bool {
         retired.contains(control)
     }
 }
 
-public enum SeatLayerPickerMapControlModel {
+enum SeatLayerPickerMapControlModel {
     /// Whether a back-out control still has somewhere to take the buyer.
     ///
     /// Inside a framed section there is always a rung left. Otherwise the fit
@@ -329,7 +329,7 @@ public enum SeatLayerPickerMapControlModel {
     /// An unreported pose is not a reported "no": a runtime that says nothing
     /// about where its camera is falls back to `canZoomOut`, and only a
     /// runtime that says it is already fitted rests the control.
-    public static func canStepBack(_ map: SeatLayerPickerMapState?) -> Bool {
+    static func canStepBack(_ map: SeatLayerPickerMapState?) -> Bool {
         guard let map else { return false }
         if map.focusedSectionId != nil { return true }
         if map.atVenueFit == true { return false }
@@ -341,7 +341,7 @@ public enum SeatLayerPickerMapControlModel {
     /// Retired, not removed: the column is anchored at its foot, so a disc
     /// that left the tree would move the accessibility disc under the thumb
     /// already reaching for it.
-    public static func zoomInRetires(_ map: SeatLayerPickerMapState?) -> Bool {
+    static func zoomInRetires(_ map: SeatLayerPickerMapState?) -> Bool {
         guard let map else { return true }
         return map.rung == "seats" || map.canZoomIn == false
     }
@@ -375,7 +375,7 @@ public enum SeatLayerPickerMapControlModel {
     /// unmounted there and only the way back stays. `inScene` says that the
     /// scene names its places and has no seat as its target: the column then
     /// stands there too.
-    public static func plan(
+    static func plan(
         map: SeatLayerPickerMapState?,
         chrome: SeatLayerPickerChromeOptions,
         wide: Bool,
@@ -435,19 +435,19 @@ public enum SeatLayerPickerMapControlModel {
 // MARK: - Section dock
 
 /// How much of the seats-left sentence the dock has room for.
-public enum SeatLayerPickerDockCountStep: Sendable, Equatable {
+enum SeatLayerPickerDockCountStep: Sendable, Equatable {
     case full
     case short
     case hidden
 }
 
-public enum SeatLayerPickerDockModel {
+enum SeatLayerPickerDockModel {
     /// The matching-spaces suffix, or nil.
     ///
     /// A section with no entry was not counted and says nothing: absent is not
     /// zero, and a bar that drew `♿ 0` would tell a buyer the section is full
     /// when the truth is that nobody counted it.
-    public static func accessibleSuffix(
+    static func accessibleSuffix(
         section: SeatLayerPickerSectionSummary?,
         filter: [String],
         supportsCounts: Bool
@@ -459,7 +459,7 @@ public enum SeatLayerPickerDockModel {
     }
 
     /// The count sentence at each rung of the fit ladder.
-    public static func countText(
+    static func countText(
         step: SeatLayerPickerDockCountStep,
         seatsLeft: Int?,
         sectionLabel: String,
@@ -479,7 +479,7 @@ public enum SeatLayerPickerDockModel {
     /// Candidates arrive widest first with the width their text actually
     /// measured; the count may never be clipped, so a budget that fits none of
     /// them hides the count rather than truncating it.
-    public static func fit(
+    static func fit(
         _ candidates: [(step: SeatLayerPickerDockCountStep, width: Double)],
         budget: Double
     ) -> SeatLayerPickerDockCountStep {
@@ -487,7 +487,7 @@ public enum SeatLayerPickerDockModel {
     }
 
     /// The next rung down when the measured text does not fit.
-    public static func degrade(_ step: SeatLayerPickerDockCountStep) -> SeatLayerPickerDockCountStep {
+    static func degrade(_ step: SeatLayerPickerDockCountStep) -> SeatLayerPickerDockCountStep {
         switch step {
         case .full: return .short
         case .short, .hidden: return .hidden

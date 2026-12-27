@@ -1,9 +1,9 @@
 import Foundation
 
 /// Oldest protocol revision this SDK can speak.
-public let seatLayerProtocolMin = 1
+let seatLayerProtocolMin = 1
 /// Newest protocol revision this SDK can speak.
-public let seatLayerProtocolMax = 1
+let seatLayerProtocolMax = 1
 
 /// Protocol range as advertised by either side of the handshake.
 public struct ProtocolRange: Sendable, Equatable, Codable {
@@ -50,7 +50,7 @@ public struct ProtocolRange: Sendable, Equatable, Codable {
 }
 
 /// Result of intersecting the two sides' protocol ranges.
-public enum Negotiation: Sendable, Equatable {
+enum Negotiation: Sendable, Equatable {
     case agreed(Int)
     case incompatible(reason: String)
 }
@@ -65,7 +65,7 @@ public enum Negotiation: Sendable, Equatable {
 /// Both upgrade directions are therefore safe:
 ///   - old app (max 1) + new bundle (1...3) → agreed 1, the bundle speaks down.
 ///   - new app (2...4) + old bundle (max 1) → agreed 1 < appMin 2 → incompatible.
-public func negotiate(
+func negotiate(
     native: ProtocolRange = .native,
     web: ProtocolRange
 ) -> Negotiation {

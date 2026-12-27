@@ -869,9 +869,9 @@ public enum SeatLayerPickerPluralKeys {
 }
 
 /// The English default for every buyer-facing chrome string.
-public enum SeatLayerPickerStringTokens {
+enum SeatLayerPickerStringTokens {
     /// The English default for every key.
-    public static let english: [SeatLayerPickerStringKey: String] = [
+    static let english: [SeatLayerPickerStringKey: String] = [
         .close: "Close seat selection",
         .chooseSeats: "Choose your seats",
         .overview: "Venue",

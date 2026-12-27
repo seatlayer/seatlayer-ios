@@ -8,21 +8,21 @@ import Foundation
 /// step-down the sheet takes while a seat card is asking a question; its body
 /// is zero too, and the surface itself slides down by `surfaceDrop` so the
 /// card is never argued with by a sheet standing at its full height.
-public struct SeatLayerPickerSheetDetents: Sendable, Equatable {
+struct SeatLayerPickerSheetDetents: Sendable, Equatable {
     /// Two heights are the same rest when they differ by less than this.
-    public static let epsilon: Double = 0.5
+    static let epsilon: Double = 0.5
 
     /// The sheet at its own content height, under the picker's ceiling.
-    public let content: Double
+    let content: Double
     /// The tallest a finger can drag it. Equal to `content` unless the content
     /// overflows the ceiling.
-    public let full: Double
+    let full: Double
     /// How far the whole surface slides off the bottom at `mini`.
-    public let surfaceDrop: Double
+    let surfaceDrop: Double
 
     /// Creates a rest table. `full` is clamped up to `content`: a sheet whose
     /// content fits under the ceiling has nothing to open further onto.
-    public init(content: Double, full: Double, surfaceDrop: Double = 0) {
+    init(content: Double, full: Double, surfaceDrop: Double = 0) {
         let floor = max(0, content)
         self.content = floor
         self.full = max(floor, full)
@@ -30,13 +30,13 @@ public struct SeatLayerPickerSheetDetents: Sendable, Equatable {
     }
 
     /// Whether the finger-only ceiling is a place of its own.
-    public var offersFull: Bool { full > content + Self.epsilon }
+    var offersFull: Bool { full > content + Self.epsilon }
 
     /// The highest body height on offer.
-    public var top: Double { offersFull ? full : content }
+    var top: Double { offersFull ? full : content }
 
     /// The body height `detent` rests at.
-    public func height(of detent: SeatLayerPickerSheetDetent) -> Double {
+    func height(of detent: SeatLayerPickerSheetDetent) -> Double {
         switch detent {
         case .mini, .peek: return 0
         case .open: return content
@@ -44,16 +44,16 @@ public struct SeatLayerPickerSheetDetents: Sendable, Equatable {
     }
 
     /// How far the surface itself is pushed down at `detent`.
-    public func surfaceOffset(of detent: SeatLayerPickerSheetDetent) -> Double {
+    func surfaceOffset(of detent: SeatLayerPickerSheetDetent) -> Double {
         detent == .mini ? surfaceDrop : 0
     }
 
     /// Every rest on offer, from the shortest up. `mini` is never settled onto
     /// by a finger — the picker steps down to it when a card opens.
-    public var offered: [SeatLayerPickerSheetDetent] { [.peek, .open] }
+    var offered: [SeatLayerPickerSheetDetent] { [.peek, .open] }
 
     /// Where a body `height` settles when the finger simply lets go.
-    public func nearest(_ height: Double) -> SeatLayerPickerSheetDetent {
+    func nearest(_ height: Double) -> SeatLayerPickerSheetDetent {
         var best = SeatLayerPickerSheetDetent.peek
         var bestGap = Double.infinity
         for detent in offered {
@@ -72,7 +72,7 @@ public struct SeatLayerPickerSheetDetents: Sendable, Equatable {
     /// A fling is an instruction, not a measurement: past
     /// `sheetFlingVelocity` the sheet goes to the next rest in the direction
     /// thrown even when it is nowhere near it.
-    public func settle(height: Double, velocity: Double) -> SeatLayerPickerSheetDetent {
+    func settle(height: Double, velocity: Double) -> SeatLayerPickerSheetDetent {
         guard abs(velocity) >= SeatLayerPickerPhysicsTokens.sheetFlingVelocity else {
             return nearest(height)
         }
@@ -92,10 +92,10 @@ public struct SeatLayerPickerSheetDetents: Sendable, Equatable {
 /// A short deliberate drag still answers: when the settled rest is the one the
 /// drag started from and the finger travelled at least this far, the sheet
 /// steps one rest in the direction of travel.
-public let seatLayerPickerSheetDragThreshold: Double = 18
+let seatLayerPickerSheetDragThreshold: Double = 18
 
 /// The rest one rung along from `detent` in the direction of `travel`.
-public func seatLayerPickerSheetStep(
+func seatLayerPickerSheetStep(
     from detent: SeatLayerPickerSheetDetent,
     travel: Double,
     in detents: SeatLayerPickerSheetDetents
@@ -118,7 +118,7 @@ func seatLayerPickerSheetSpeed(_ velocity: Double, from height: Double, to rest:
 ///
 /// A hard clamp tells the buyer their finger has stopped working. A rubber
 /// band tells them they have reached the end and are still holding the sheet.
-public func seatLayerPickerRubberBand(_ raw: Double, _ low: Double, _ high: Double) -> Double {
+func seatLayerPickerRubberBand(_ raw: Double, _ low: Double, _ high: Double) -> Double {
     let give = SeatLayerPickerPhysicsTokens.rubberBand
     if raw > high { return high + (raw - high) * give }
     if raw < low { return low - (low - raw) * give }
@@ -130,7 +130,7 @@ public func seatLayerPickerRubberBand(_ raw: Double, _ low: Double, _ high: Doub
 ///
 /// A cart with tickets in it may take more of the screen than an empty tray,
 /// which has only a form on it and no reason to loom.
-public func seatLayerPickerSheetCeiling(
+func seatLayerPickerSheetCeiling(
     screenHeight: Double,
     hasTickets: Bool
 ) -> Double {
@@ -142,7 +142,7 @@ public func seatLayerPickerSheetCeiling(
 
 /// The finger-only ceiling: how tall the buyer may drag the sheet to read the
 /// rest of a long order.
-public func seatLayerPickerSheetFingerCeiling(screenHeight: Double) -> Double {
+func seatLayerPickerSheetFingerCeiling(screenHeight: Double) -> Double {
     screenHeight * SeatLayerPickerSizeTokens.sheetFullHeightFraction
 }
 
@@ -154,7 +154,7 @@ public func seatLayerPickerSheetFingerCeiling(screenHeight: Double) -> Double {
 ///     everything the sheet draws in every state.
 ///   - contentHeight: how tall the cart region wants to be.
 ///   - hasTickets: whether the cart has anything in it.
-public func seatLayerPickerSheetDetents(
+func seatLayerPickerSheetDetents(
     screenHeight: Double,
     chrome: Double,
     contentHeight: Double,
@@ -177,7 +177,7 @@ public func seatLayerPickerSheetDetents(
 /// reports to native chrome, which is how a tap on the map reaches an expanded
 /// sheet at all — or the camera steps back out of the seats. Both are the
 /// buyer saying they are looking at the map again.
-public func seatLayerPickerSheetShouldCollapse(
+func seatLayerPickerSheetShouldCollapse(
     detent: SeatLayerPickerSheetDetent,
     cardIsUp: Bool,
     previousRung: String?,
@@ -198,7 +198,7 @@ import UIKit
 /// the bottom of the picker and never sees the whole screen, and a ceiling
 /// derived from its own box would shrink every time it collapsed.
 @MainActor
-public func seatLayerPickerScreenHeight() -> Double {
+func seatLayerPickerScreenHeight() -> Double {
     let scenes = UIApplication.shared.connectedScenes
     let window = scenes
         .compactMap { $0 as? UIWindowScene }
@@ -218,11 +218,11 @@ public func seatLayerPickerScreenHeight() -> Double {
 /// of a second of velocity. Reading the throw back out of the projection gives
 /// the same answer on every iOS the package supports, which the newer
 /// `value.velocity` alone would not.
-public let seatLayerPickerDragProjectionSeconds: Double = 0.25
+let seatLayerPickerDragProjectionSeconds: Double = 0.25
 
 /// The velocity behind a drag that travelled `translation` and is projected to
 /// end at `predictedEnd`, in points per second.
-public func seatLayerPickerSwipeVelocity(
+func seatLayerPickerSwipeVelocity(
     translation: Double,
     predictedEnd: Double
 ) -> Double {
@@ -233,7 +233,7 @@ public func seatLayerPickerSwipeVelocity(
 ///
 /// Two ways to say it, which is the point: carried far enough across the card,
 /// or thrown — the same instruction given faster.
-public func seatLayerPickerSwipeCommits(
+func seatLayerPickerSwipeCommits(
     travelled: Double,
     width: Double,
     velocity: Double

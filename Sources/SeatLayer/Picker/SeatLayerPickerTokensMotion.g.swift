@@ -7,60 +7,60 @@
 import Foundation
 
 /// Motion durations, in milliseconds.
-public enum SeatLayerPickerMotionDurationTokens {
+enum SeatLayerPickerMotionDurationTokens {
     /// Nothing in this namespace's in-budget durations may exceed this.
-    public static let budgetMs = 420
+    static let budgetMs = 420
     /// `260 ms`
-    public static let enter = 260
+    static let enter = 260
     /// `180 ms`
-    public static let exit = 180
+    static let exit = 180
     /// `240 ms`
-    public static let dock = 240
+    static let dock = 240
     /// `300 ms`
-    public static let sheet = 300
+    static let sheet = 300
     /// `420 ms`
-    public static let fly = 420
+    static let fly = 420
     /// `180 ms`
-    public static let pop = 180
+    static let pop = 180
     /// `60 ms`
-    public static let stagger = 60
+    static let stagger = 60
     /// `120 ms`
-    public static let crossfade = 120
+    static let crossfade = 120
     /// `240 ms`
-    public static let bump = 240
+    static let bump = 240
     /// `240 ms`
-    public static let chevron = 240
+    static let chevron = 240
     /// `200 ms`
-    public static let toast = 200
+    static let toast = 200
     /// `300 ms`
-    public static let immersive = 300
+    static let immersive = 300
     /// `360 ms`
-    public static let pressSweep = 360
+    static let pressSweep = 360
     /// `240 ms`
-    public static let cardEnter = 240
+    static let cardEnter = 240
     /// `160 ms`
-    public static let thumbOut = 160
+    static let thumbOut = 160
     /// `200 ms`
-    public static let connectionIn = 200
+    static let connectionIn = 200
     /// `160 ms`
-    public static let connectionWords = 160
+    static let connectionWords = 160
     /// `4000` ms — deliberately outside the budget.
-    public static let undoWindow = 4000
+    static let undoWindow = 4000
     /// `500` ms — deliberately outside the budget.
-    public static let confirmFlight = 500
+    static let confirmFlight = 500
     /// `4200` ms — deliberately outside the budget.
-    public static let toastDwell = 4200
+    static let toastDwell = 4200
     /// `900` ms — deliberately outside the budget.
-    public static let revealDelay = 900
+    static let revealDelay = 900
     /// `650` ms — deliberately outside the budget.
-    public static let shellSweep = 650
+    static let shellSweep = 650
     /// `1600` ms — deliberately outside the budget.
-    public static let loadingBreath = 1600
+    static let loadingBreath = 1600
     /// `900` ms — deliberately outside the budget.
-    public static let connectionRing = 900
+    static let connectionRing = 900
 
     /// The durations inside the budget, keyed by token name.
-    public static let inBudget: [String: Int] = [
+    static let inBudget: [String: Int] = [
         "enter": enter,
         "exit": exit,
         "dock": dock,
@@ -81,7 +81,7 @@ public enum SeatLayerPickerMotionDurationTokens {
     ]
 
     /// The durations deliberately outside the budget, keyed by token name.
-    public static let outsideBudget: [String: Int] = [
+    static let outsideBudget: [String: Int] = [
         "undoWindow": undoWindow,
         "confirmFlight": confirmFlight,
         "toastDwell": toastDwell,
@@ -92,30 +92,30 @@ public enum SeatLayerPickerMotionDurationTokens {
     ]
 
     /// What the picker does when the viewer asks for less movement.
-    public static let reducedMotionPolicy = "Every duration collapses to 0 ms when the viewer asks for less movement; motion with no reduced form (fly-to-tray, staggered arrival) is skipped rather than played instantly."
+    static let reducedMotionPolicy = "Every duration collapses to 0 ms when the viewer asks for less movement; motion with no reduced form (fly-to-tray, staggered arrival) is skipped rather than played instantly."
 }
 
 /// What a finger on glass is answered with.
 /// 
 /// Native-only: the web picker has no simulation to feed.
-public enum SeatLayerPickerPhysicsTokens {
+enum SeatLayerPickerPhysicsTokens {
     /// `1`
-    public static let sheetSpringMass: Double = 1
+    static let sheetSpringMass: Double = 1
     /// `420`
-    public static let sheetSpringStiffness: Double = 420
+    static let sheetSpringStiffness: Double = 420
     /// `34`
-    public static let sheetSpringDamping: Double = 34
+    static let sheetSpringDamping: Double = 34
     /// `320`
-    public static let sheetFlingVelocity: Double = 320
+    static let sheetFlingVelocity: Double = 320
     /// `0.35`
-    public static let rubberBand: Double = 0.35
+    static let rubberBand: Double = 0.35
     /// `0.4`
-    public static let swipeCommitFraction: Double = 0.4
+    static let swipeCommitFraction: Double = 0.4
     /// `700`
-    public static let swipeFlingVelocity: Double = 700
+    static let swipeFlingVelocity: Double = 700
 
     /// Every constant in the simulation, keyed by its token name.
-    public static let all: [String: Double] = [
+    static let all: [String: Double] = [
         "sheetSpringMass": sheetSpringMass,
         "sheetSpringStiffness": sheetSpringStiffness,
         "sheetSpringDamping": sheetSpringDamping,
@@ -127,25 +127,25 @@ public enum SeatLayerPickerPhysicsTokens {
 }
 
 /// The cubic-Bézier curves the picker animates along.
-public enum SeatLayerPickerCurveTokens {
+enum SeatLayerPickerCurveTokens {
     /// `cubic 0.34, 1.56, 0.64, 1`
-    public static let spring = SeatLayerPickerCubicBezier(
+    static let spring = SeatLayerPickerCubicBezier(
         x1: 0.34, y1: 1.56,
         x2: 0.64, y2: 1
     )
     /// `cubic 0.2, 0.8, 0.2, 1`
-    public static let easeEnter = SeatLayerPickerCubicBezier(
+    static let easeEnter = SeatLayerPickerCubicBezier(
         x1: 0.2, y1: 0.8,
         x2: 0.2, y2: 1
     )
     /// `cubic 0.4, 0, 1, 1`
-    public static let easeExit = SeatLayerPickerCubicBezier(
+    static let easeExit = SeatLayerPickerCubicBezier(
         x1: 0.4, y1: 0,
         x2: 1, y2: 1
     )
 
     /// Every curve, keyed by its token name.
-    public static let all: [String: SeatLayerPickerCubicBezier] = [
+    static let all: [String: SeatLayerPickerCubicBezier] = [
         "spring": spring,
         "easeEnter": easeEnter,
         "easeExit": easeExit,

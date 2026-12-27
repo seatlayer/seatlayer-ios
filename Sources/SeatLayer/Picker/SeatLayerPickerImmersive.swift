@@ -1,7 +1,7 @@
 import Foundation
 
 /// Semantic actions owned by native venue-3D chrome.
-public enum SeatLayerPickerVenue3DAction: String, Sendable, Equatable, CaseIterable {
+enum SeatLayerPickerVenue3DAction: String, Sendable, Equatable, CaseIterable {
     case back
     case previous
     case next
@@ -10,12 +10,12 @@ public enum SeatLayerPickerVenue3DAction: String, Sendable, Equatable, CaseItera
 }
 
 /// Exact `picker.setBuyerView` request planned from immutable snapshot state.
-public struct SeatLayerPickerBuyerViewRequest: Sendable, Equatable {
-    public let view: String
-    public let flyToSeatId: String?
-    public let resetView: Bool
+struct SeatLayerPickerBuyerViewRequest: Sendable, Equatable {
+    let view: String
+    let flyToSeatId: String?
+    let resetView: Bool
 
-    public init(
+    init(
         view: String,
         flyToSeatId: String? = nil,
         resetView: Bool = false
@@ -27,13 +27,13 @@ public struct SeatLayerPickerBuyerViewRequest: Sendable, Equatable {
 }
 
 /// Target and authored row neighbours projected for native 3D controls.
-public struct SeatLayerPickerVenue3DPosition: Sendable, Equatable {
-    public let targetSeatId: String?
-    public let targetSeat: SelectedSeat?
-    public let previousSeatId: String?
-    public let nextSeatId: String?
+struct SeatLayerPickerVenue3DPosition: Sendable, Equatable {
+    let targetSeatId: String?
+    let targetSeat: SelectedSeat?
+    let previousSeatId: String?
+    let nextSeatId: String?
 
-    public init(
+    init(
         targetSeatId: String?,
         targetSeat: SelectedSeat?,
         previousSeatId: String?,
@@ -47,16 +47,16 @@ public struct SeatLayerPickerVenue3DPosition: Sendable, Equatable {
 }
 
 /// Exact native ownership gates for the optional immersive surfaces.
-public struct SeatLayerPickerImmersiveAvailability: Sendable, Equatable {
-    public let venue3D: Bool
-    public let navigationMode: Bool
-    public let seatViewAction: Bool
-    public let panoramaChrome: Bool
-    public let zoomIn: Bool
-    public let zoomOut: Bool
-    public let zoomToFit: Bool
+struct SeatLayerPickerImmersiveAvailability: Sendable, Equatable {
+    let venue3D: Bool
+    let navigationMode: Bool
+    let seatViewAction: Bool
+    let panoramaChrome: Bool
+    let zoomIn: Bool
+    let zoomOut: Bool
+    let zoomToFit: Bool
 
-    public init(
+    init(
         venue3D: Bool,
         navigationMode: Bool,
         seatViewAction: Bool,
@@ -74,7 +74,7 @@ public struct SeatLayerPickerImmersiveAvailability: Sendable, Equatable {
         self.zoomToFit = zoomToFit
     }
 
-    public static let unavailable = SeatLayerPickerImmersiveAvailability(
+    static let unavailable = SeatLayerPickerImmersiveAvailability(
         venue3D: false,
         navigationMode: false,
         seatViewAction: false,
@@ -88,17 +88,17 @@ public struct SeatLayerPickerImmersiveAvailability: Sendable, Equatable {
 /// Native chrome ownership for one rendered frame. The cart and required
 /// commercial truth stay available while map-only controls yield to the
 /// renderer-owned immersive gesture surface.
-public struct SeatLayerPickerChromeVisibility: Sendable, Equatable {
-    public let priceLegend: Bool
-    public let floors: Bool
-    public let dock: Bool
-    public let mapControls: Bool
-    public let accessibility: Bool
-    public let cart: Bool
-    public let venue3D: Bool
-    public let panorama: Bool
+struct SeatLayerPickerChromeVisibility: Sendable, Equatable {
+    let priceLegend: Bool
+    let floors: Bool
+    let dock: Bool
+    let mapControls: Bool
+    let accessibility: Bool
+    let cart: Bool
+    let venue3D: Bool
+    let panorama: Bool
 
-    public init(
+    init(
         priceLegend: Bool,
         floors: Bool,
         dock: Bool,
@@ -118,24 +118,24 @@ public struct SeatLayerPickerChromeVisibility: Sendable, Equatable {
         self.panorama = panorama
     }
 
-    public var immersive: Bool { venue3D || panorama }
+    var immersive: Bool { venue3D || panorama }
 }
 
 /// Trimmed runtime-authored wording for the native panorama disclosure rail.
-public struct SeatLayerPickerPanoramaWording: Sendable, Equatable {
-    public let title: String?
-    public let caption: String?
-    public let badge: String?
-    public let dragHint: String?
+struct SeatLayerPickerPanoramaWording: Sendable, Equatable {
+    let title: String?
+    let caption: String?
+    let badge: String?
+    let dragHint: String?
 
-    public var summary: String? { title ?? caption ?? badge }
+    var summary: String? { title ?? caption ?? badge }
 }
 
 /// Pure shared semantics used by the ready-made and headless picker surfaces.
-public enum SeatLayerPickerImmersive {
+enum SeatLayerPickerImmersive {
     /// Panorama wins when the runtime is transitioning out of a targeted 3D
     /// seat. Its web close control and gesture surface must remain unobscured.
-    public static func chromeVisibility(
+    static func chromeVisibility(
         _ availability: SeatLayerPickerImmersiveAvailability
     ) -> SeatLayerPickerChromeVisibility {
         let panorama = availability.panoramaChrome
@@ -155,7 +155,7 @@ public enum SeatLayerPickerImmersive {
 
     /// New runtimes own row order. Selection order is a bounded fallback only
     /// while a pinned older runtime omits the additive position fields.
-    public static func position(
+    static func position(
         map: SeatLayerPickerMapState,
         selection: [SelectedSeat]
     ) -> SeatLayerPickerVenue3DPosition {
@@ -188,14 +188,14 @@ public enum SeatLayerPickerImmersive {
         )
     }
 
-    public static func position(
+    static func position(
         in snapshot: SeatLayerPickerSnapshot
     ) -> SeatLayerPickerVenue3DPosition {
         position(map: snapshot.map, selection: snapshot.selection)
     }
 
     /// Whether the 3D camera is below its whole-venue overview.
-    public static func hasFocusedView(_ map: SeatLayerPickerMapState) -> Bool {
+    static func hasFocusedView(_ map: SeatLayerPickerMapState) -> Bool {
         if map.reportsView3DPosition {
             return map.view3DTargetSeatId != nil || map.view3DFocusedSectionId != nil
         }
@@ -207,7 +207,7 @@ public enum SeatLayerPickerImmersive {
 
     /// Produces no request at a disabled boundary or outside venue 3D, but for
     /// the way back from the list of seats to the map.
-    public static func request(
+    static func request(
         for action: SeatLayerPickerVenue3DAction,
         snapshot: SeatLayerPickerSnapshot
     ) -> SeatLayerPickerBuyerViewRequest? {
@@ -245,7 +245,7 @@ public enum SeatLayerPickerImmersive {
 
     /// Resolves all renderer/native ownership legs instead of probing support
     /// by sending a command after a buyer taps a control.
-    public static func availability(
+    static func availability(
         snapshot: SeatLayerPickerSnapshot?,
         bundle: BundleInfo?,
         seatView: SeatLayerSeatView?,
@@ -285,7 +285,7 @@ public enum SeatLayerPickerImmersive {
         )
     }
 
-    public static func panoramaWording(
+    static func panoramaWording(
         _ view: SeatLayerSeatView?
     ) -> SeatLayerPickerPanoramaWording {
         SeatLayerPickerPanoramaWording(
