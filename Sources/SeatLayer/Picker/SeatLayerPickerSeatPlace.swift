@@ -124,20 +124,30 @@ func seatLayerPickerCardBesideSeat(
     table: CGSize? = nil
 ) -> CGPoint {
     let edge = CGFloat(SeatLayerPickerSizeTokens.confirmCardTopInset)
-    var gaps = [seatLayerPickerSeatGap(table)]
+    var tries = [(gap: seatLayerPickerSeatGap(table), edge: edge)]
     if table != nil {
-        // A table that fills the map: the card comes nearer to its chairs, and
-        // then only its middle is kept free.
-        gaps += [seatLayerPickerSeatGap(table, clear: edge / 3), seatLayerPickerSeatGap(nil)]
+        // A table that fills the map: the card comes nearer to its chairs and to
+        // the map's edge, and then only its middle is kept free.
+        tries += [
+            (gap: seatLayerPickerSeatGap(table, clear: edge / 3), edge: edge / 3),
+            (gap: seatLayerPickerSeatGap(nil), edge: edge),
+        ]
     }
-    return gaps.lazy.compactMap { seatLayerPickerCardPlace(card: card, map: map, seat: seat, gap: $0) }.first
+    return tries.lazy.compactMap {
+        seatLayerPickerCardPlace(card: card, map: map, seat: seat, gap: $0.gap, edge: $0.edge)
+    }.first
         ?? seatLayerPickerCardInTheMiddle(card: card, map: map)
 }
 
-/// The place of a card that leaves `gap` round `seat` free, or nil where the map
-/// has none.
-private func seatLayerPickerCardPlace(card: CGSize, map: CGSize, seat: CGPoint, gap: CGSize) -> CGPoint? {
-    let edge = CGFloat(SeatLayerPickerSizeTokens.confirmCardTopInset)
+/// The place of a card that leaves `gap` round `seat` and `edge` at the map's own
+/// edges free, or nil where the map has none.
+private func seatLayerPickerCardPlace(
+    card: CGSize,
+    map: CGSize,
+    seat: CGPoint,
+    gap: CGSize,
+    edge: CGFloat
+) -> CGPoint? {
     let left = max(edge, min(seat.x - card.width / 2, map.width - edge - card.width))
     let above = seat.y - gap.height - card.height
     if above >= edge { return CGPoint(x: left, y: above) }

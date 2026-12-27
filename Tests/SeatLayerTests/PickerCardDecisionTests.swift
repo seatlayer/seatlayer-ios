@@ -266,11 +266,11 @@ final class PickerCardDecisionTests: XCTestCase {
         XCTAssertEqual(
             seatLayerPickerCardRoomBesideSeat(map: map, seat: seat, table: table), 700 - edge * 2
         )
-        // A little nearer where the map has no more room.
+        // A little nearer where the map has no more room, to the map's edge too.
         let near = seatLayerPickerCardBesideSeat(
-            card: card, map: map, seat: seat, table: CGSize(width: 640, height: 384)
+            card: card, map: map, seat: seat, table: CGSize(width: 640, height: 404)
         )
-        XCTAssertEqual(Double(near.y), 350 - 192 - edge / 3 - 140)
+        XCTAssertEqual(Double(near.y), edge / 3)
         // Of a table that fills the map its middle stays free.
         let all = CGSize(width: 840, height: 680)
         XCTAssertEqual(
