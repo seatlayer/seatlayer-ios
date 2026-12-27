@@ -483,6 +483,85 @@ final class PickerPresentationTests: XCTestCase {
         XCTAssertFalse(presentation.actionInFlight)
     }
 
+    /// The one button the buyer came for stays through a removal, which takes
+    /// a while on a real event. Its press goes after the ticket on its way out.
+    func testACheckoutPressedDuringARemovalGoesAfterIt() async throws {
+        let transport = PresentationTransportSpy(
+            responses: ["picker.continue": checkoutResponse()],
+            responseSequences: [
+                "picker.removeCartLine": [
+                    ["snapshot": snapshot(revision: 2, labels: ["A-2", "A-3"])],
+                    ["snapshot": snapshot(revision: 3, labels: ["A-3"])],
+                ],
+            ],
+            delayNanoseconds: 50_000_000
+        )
+        let controller = readyController(
+            transport: transport, commands: ["picker.continue", "picker.removeCartLine"]
+        )
+        let presentation = SeatLayerPickerPresentationModel(
+            controller: controller, options: .init(confirmSelection: false)
+        )
+        controller.accept(snapshot: snapshot(revision: 1, labels: ["A-1", "A-2", "A-3"]))
+        let removals = [
+            Task { try await presentation.removeCartLine("A-1") },
+            Task { try await presentation.removeCartLine("A-2") },
+        ]
+        while !presentation.actionInFlight { await Task.yield() }
+        await Task.yield()
+        XCTAssertTrue(presentation.canCheckout)
+
+        let checkout = Task { try await presentation.checkout { _ in } }
+        while !presentation.makingHold { await Task.yield() }
+        XCTAssertFalse(presentation.canCheckout, "one press is enough")
+        do {
+            try await presentation.removeCartLine("A-3")
+            XCTFail("nothing leaves the cart behind a checkout")
+        } catch let error as SeatLayerError {
+            XCTAssertEqual(error.code, "busy")
+        }
+        for removal in removals { try await removal.value }
+        XCTAssertTrue(presentation.actionInFlight)
+        _ = try await checkout.value
+
+        let calls = await transport.recordedCalls()
+        XCTAssertEqual(calls.map(\.name), [
+            "picker.removeCartLine", "picker.removeCartLine", "picker.continue",
+        ])
+        XCTAssertFalse(presentation.actionInFlight)
+    }
+
+    func testACheckoutPressedAsTheLastTicketLeavesAsksForNothing() async throws {
+        let transport = PresentationTransportSpy(
+            responses: [
+                "picker.continue": checkoutResponse(),
+                "picker.removeCartLine": ["snapshot": snapshot(revision: 2, labels: [])],
+            ],
+            delayNanoseconds: 50_000_000
+        )
+        let controller = readyController(
+            transport: transport, commands: ["picker.continue", "picker.removeCartLine"]
+        )
+        let presentation = SeatLayerPickerPresentationModel(
+            controller: controller, options: .init(confirmSelection: false)
+        )
+        controller.accept(snapshot: snapshot(revision: 1, labels: ["A-1"]))
+        let removal = Task { try await presentation.removeCartLine("A-1") }
+        while !presentation.actionInFlight { await Task.yield() }
+        do {
+            _ = try await presentation.checkout { _ in XCTFail("nothing to hand over") }
+            XCTFail("the cart is empty")
+        } catch let error as SeatLayerError {
+            XCTAssertEqual(error.code, "cart_line_unavailable")
+        }
+        try await removal.value
+
+        let calls = await transport.recordedCalls()
+        XCTAssertEqual(calls.map(\.name), ["picker.removeCartLine"])
+        XCTAssertNil(presentation.lastActionError, "the empty cart says it")
+        XCTAssertFalse(presentation.actionInFlight)
+    }
+
     /// One that waits is asked for after a refusal too, and never in another event.
     func testARemovalThatWaitsOutlivesARefusalAndEndsWithItsEvent() async throws {
         let refusal = SeatLayerError.bridge(.init(code: "conflict", message: "taken"))

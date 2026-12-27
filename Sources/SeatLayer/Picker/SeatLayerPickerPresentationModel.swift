@@ -251,7 +251,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     public var canCheckout: Bool {
         guard controller.isReady,
               !options.readOnly,
-              !actionInFlight,
+              // A press while tickets are on their way out goes after them.
+              !actionInFlight || (removalRuns && checkoutTask == nil),
               activePrompt == nil,
               pendingSeat == nil,
               !confirmedCartLines.isEmpty,
@@ -677,7 +678,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             labels.compactMap { label in confirmedCartLines.first { $0.label == label } }
         }
         let asked = lines()
-        try requireCartMutation(of: asked, afterRemovals: true)
+        try requireCartMutation(of: asked, afterRemovals: checkoutTask == nil)
         guard asked.count == labels.count else { throw cartLineUnavailable() }
         guard removalRuns else {
             removalRuns = true
@@ -704,6 +705,22 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         removalRuns = false
         actionInFlight = false
     }
+
+    /// Lets the tickets on their way out go before the checkout, which takes
+    /// what is left.
+    private func finishRemovals() async throws {
+        let sessionId = runtimeSessionId
+        if removalRuns {
+            await withCheckedContinuation { waitingRemovals.append($0) }
+            // No removal starts behind a checkout: this was the last.
+            removalRuns = false
+        }
+        if !actionInFlight { actionInFlight = true }
+        guard sessionId == runtimeSessionId, !confirmedCartLines.isEmpty else { throw NothingLeft() }
+    }
+
+    /// The last ticket went out under the press on the checkout.
+    private struct NothingLeft: Error {}
 
     /// `label`, and those of the seats that are sold only with that one.
     private func labelsLeaving(with label: String) -> [String] {
@@ -881,7 +898,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     ) async throws -> SeatLayerPickerCheckoutHandoff {
         if let checkoutTask { return try await checkoutTask.value }
 
+        let goesAfterRemovals = removalRuns
         let task = Task { @MainActor [weak self, controller, options] in
+            if goesAfterRemovals { try await self?.finishRemovals() }
             let handoff = try await controller.checkout(ttlMs: options.normalizedHoldTtlMs)
             // Before the app's own checkout runs, which can empty the cart.
             self?.checkoutCountText = self?.confirmedCountText
@@ -907,6 +926,8 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             checkoutHandoff = handoff
             resumedAfterCheckout = false
             return handoff
+        } catch is NothingLeft {
+            throw cartLineUnavailable()
         } catch let error as SeatLayerError {
             lastActionError = error
             controller.record(error)
