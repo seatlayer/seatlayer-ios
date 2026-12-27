@@ -67,6 +67,72 @@ final class ChromeGoldenTests: XCTestCase {
         }
     }
 
+    func testFilmOfTheSheet() throws {
+        try filmSheet("opens", from: .peek, to: .open)
+        try filmSheet("closes", from: .open, to: .peek)
+    }
+
+    private func filmSheet(
+        _ name: String,
+        from before: SeatLayerPickerSheetDetent,
+        to after: SeatLayerPickerSheetDetent
+    ) throws {
+        SeatLayerPickerMotion.capturing = false
+        defer { SeatLayerPickerMotion.capturing = true }
+        let fixture = makeFixture(seatCount: 3)
+        let view = VStack {
+            Spacer()
+            SeatLayerPickerCartSheet(onCheckout: { _ in })
+        }
+        .background(Color.pink)
+        .environmentObject(fixture.controller)
+        .environmentObject(fixture.presentation)
+        .environment(\.seatLayerPickerStyle, fixture.style)
+        let host = UIHostingController(rootView: view)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(origin: .zero, size: GoldenCanvas.size)
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        fixture.presentation.sheetDetent = before
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        let crop = CGRect(x: 0, y: 480, width: 390, height: 364)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.preferredRange = .standard
+        func shot() -> UIImage {
+            UIGraphicsImageRenderer(size: crop.size, format: format).image { _ in
+                window.drawHierarchy(
+                    in: CGRect(x: 0, y: -crop.minY, width: 390, height: 844),
+                    afterScreenUpdates: false
+                )
+            }
+        }
+        var shots = [shot()]
+        var times = [0]
+        fixture.presentation.sheetDetent = after
+        let start = Date()
+        for _ in 0..<31 {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.012))
+            shots.append(shot())
+            times.append(Int(Date().timeIntervalSince(start) * 1_000))
+        }
+        print("FILM \(name) \(times)")
+        let columns = 8
+        let size = CGSize(width: 398 * columns, height: 372 * 4)
+        let sheet = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor.gray.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            for (index, shot) in shots.enumerated() {
+                shot.draw(at: CGPoint(x: 398 * (index % columns), y: 372 * (index / columns)))
+            }
+        }
+        try sheet.pngData()?.write(to: GoldenStore.url(for: "film-\(name)"))
+        window.isHidden = true
+        window.rootViewController = nil
+    }
+
     func testBestSeatsFormGolden() throws {
         let fixture = makeFixture(seatCount: 0)
         try renderBothSchemes(named: "best-seats-form", fixture: fixture) {
