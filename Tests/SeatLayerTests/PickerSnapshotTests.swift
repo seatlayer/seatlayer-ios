@@ -332,6 +332,7 @@ final class PickerSnapshotTests: XCTestCase {
                     "label": "A-1",
                     "status": "free",
                     "screenPoint": ["x": .double(120.5), "y": .double(340.25)],
+                    "screenSize": ["w": .double(214), "h": .double(190.5)],
                     "seatViewThumb": ["reference": "/pub/a.jpg"],
                     "sightlineMetres": .double(18.5),
                     "seatViewKind": "photo",
@@ -360,6 +361,8 @@ final class PickerSnapshotTests: XCTestCase {
         XCTAssertEqual(first.status, .free)
         XCTAssertEqual(first.mapPoint?.x, 120.5)
         XCTAssertEqual(first.mapPoint?.y, 340.25)
+        XCTAssertEqual(first.screenSize, SeatLayerScreenSize(width: 214, height: 190.5))
+        XCTAssertEqual(first.screenSize?.isComplete, true)
         XCTAssertEqual(first.sightlineMetres, 18.5)
         XCTAssertEqual(first.seatViewKind, "photo")
         XCTAssertEqual(first.usableSeatViewThumb?.reference, "/pub/a.jpg")

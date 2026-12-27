@@ -4,537 +4,325 @@ import UIKit
 
 /// Compact confirmation-card spelling used by the canonical builder matrix.
 public struct SeatLayerConfirmCard: View {
+    private let asksForGuests: Bool
     private let onAction: ((SeatLayerPickerConfirmationAction, SelectedSeat) -> Void)?
 
+    /// - Parameters:
+    ///   - asksForGuests: whether the card asks how many come to a table that takes
+    ///     a number of guests. Set it to false where your layout asks that itself:
+    ///     the table stays in `pendingTable` until `confirmTable(_:)`.
+    ///   - onAction: hears what the buyer did, once for each seat.
     public init(
+        asksForGuests: Bool = true,
         onAction: ((SeatLayerPickerConfirmationAction, SelectedSeat) -> Void)? = nil
     ) {
+        self.asksForGuests = asksForGuests
         self.onAction = onAction
     }
 
     public var body: some View {
-        SeatLayerPickerSeatConfirmation(onAction: onAction)
+        SeatLayerPickerSeatConfirmation(asksForGuests: asksForGuests, onAction: onAction)
     }
 }
 
-/// Quantity and optional tier decision for a tapped general-admission area.
+/// The card of a standing area the buyer has pressed: the seat card with "How
+/// many tickets?" on it.
+///
+/// It says what the area is, what one ticket costs, how many are left, and lets
+/// the buyer choose a ticket type and a number. An area that is sold to one
+/// party asks for its guests instead.
 public struct SeatLayerPickerGeneralAdmissionPrompt: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
-    @Environment(\.seatLayerPickerStyle) private var style
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let suppliedArea: GAArea?
-    @State private var quantity = 1
-    @State private var tierId: String?
-    @State private var busy = false
-    @State private var refused: String?
 
     public init(area: GAArea? = nil) {
         suppliedArea = area
     }
 
     public var body: some View {
-        if presentation.canMutateInventory,
-           let candidate = suppliedArea ?? controller.generalAdmissionCandidate {
-            let area = seatLayerLiveStandingArea(candidate, snapshot: controller.snapshot)
-            let amounts = seatLayerStandingAmounts(area, snapshot: controller.snapshot)
-            promptFrame(
-                eyebrow: style.strings.text(.generalAdmission),
-                title: area.label ?? style.strings.text(.generalAdmission),
-                subtitle: style.strings.text(
-                    .placesAvailable,
-                    replacing: [
-                        "count": String(seatLayerStandingPlacesFree(area, snapshot: controller.snapshot) ?? 0),
-                    ]
-                ),
-                dismiss: { controller.dismissGeneralAdmissionCandidate() }
-            ) {
-                if let tiers = area.tiers, !tiers.isEmpty {
-                    Text(style.strings.text(.ticketType))
-                        .seatLayerPickerFont(size: 12, weight: .bold)
-                        .foregroundColor(paletteForPrompt.mutedText)
-                    ScrollView {
-                        SeatLayerPickerTicketTierChoices(
-                            tiers: tiers,
-                            fallbackCurrency: area.currency
-                                ?? controller.snapshot?.currency
-                                ?? "USD",
-                            selection: $tierId,
-                            enabled: !busy
-                        )
-                    }
-                    .frame(maxHeight: Double(SeatLayerPickerSizeTokens.confirmActionHeight * 5))
-                }
-                // Only amounts the page accepts: it answers any other with no
-                // hold and no reason.
-                quantityPicker(
-                    minimum: amounts?.minimum ?? 1,
-                    maximum: amounts?.maximum ?? 0,
-                    fewer: style.strings.text(.fewerTickets),
-                    more: style.strings.text(.moreTickets)
-                )
-                totalRow(for: area)
-                refusalLine
-                actionRow(
-                    cancelTitle: style.strings.text(.cancel),
-                    confirmTitle: confirmTitle(for: area),
-                    confirmEnabled: amounts != nil && tierIsReady(for: area)
-                ) {
-                    controller.dismissGeneralAdmissionCandidate()
-                } confirm: {
-                    busy = true
-                    refused = nil
-                    Task { @MainActor in
-                        defer { busy = false }
-                        do {
-                            if let selected = selectedTierId(for: area) {
-                                _ = try await controller.holdGeneralAdmission(
-                                    areaId: area.id,
-                                    quantity: quantity,
-                                    tierId: .some(selected),
-                                    ttlMs: style.options.normalizedHoldTtlMs
-                                )
-                            } else {
-                                _ = try await controller.holdGeneralAdmission(
-                                    areaId: area.id,
-                                    quantity: quantity,
-                                    ttlMs: style.options.normalizedHoldTtlMs
-                                )
-                            }
-                            controller.dismissGeneralAdmissionCandidate()
-                        } catch {
-                            let failure = (error as? SeatLayerError)
-                                ?? .transport(error.localizedDescription)
-                            controller.record(failure)
-                            // The prompt stays, and says why where the buyer
-                            // is looking: the page's own line is behind it.
-                            refuse(failure)
-                        }
-                    }
-                }
-            }
-            .id(area.id)
-            .onAppear { quantity = clamped(quantity, to: amounts) }
-            .onChange(of: amounts) { quantity = clamped(quantity, to: $0) }
+        if presentation.mayAskPrompt,
+           let area = suppliedArea ?? controller.generalAdmissionCandidate {
+            SeatLayerPickerAreaCard(asked: area)
+                // A card about a second area is a second card.
+                .id(area.id)
         }
-    }
-
-    private func clamped(_ value: Int, to amounts: SeatLayerStandingAmounts?) -> Int {
-        guard let amounts else { return value }
-        return min(max(value, amounts.minimum), amounts.maximum)
-    }
-
-    /// Why the last press was refused, in the error's colour, until the next.
-    @ViewBuilder
-    private var refusalLine: some View {
-        if let refused {
-            Text(refused)
-                .seatLayerPickerFont(size: 13, weight: .semibold)
-                .foregroundColor(paletteForPrompt.error)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("seatlayer-prompt-refusal")
-        }
-    }
-
-    private func refuse(_ error: SeatLayerError) {
-        let words = seatLayerPickerErrorWords(
-            error,
-            failure: controller.failure(for: error),
-            strings: style.strings
-        )
-        let text = [words.message, words.detail].compactMap { $0 }.joined(separator: " ")
-        refused = text
-        UIAccessibility.post(notification: .announcement, argument: text)
-    }
-
-    private var paletteForPrompt: SeatLayerPickerPalette {
-        resolveSeatLayerPickerPalette(
-            style: style,
-            colorScheme: colorScheme,
-            snapshot: controller.snapshot
-        )
-    }
-
-    private func selectedTierId(for area: GAArea) -> String? {
-        let tiers = area.tiers ?? []
-        if let tierId, tiers.contains(where: { $0.id == tierId }) { return tierId }
-        return tiers.first?.id
-    }
-
-    private func tierIsReady(for area: GAArea) -> Bool {
-        guard area.tiers?.isEmpty == false else { return true }
-        return selectedTierId(for: area) != nil
-    }
-
-    /// The area's own price, where the runtime reports one.
-    @ViewBuilder
-    private func totalRow(for area: GAArea) -> some View {
-        if let money = totalMoney(for: area) {
-            HStack {
-                Text(style.strings.ticketCount(quantity))
-                    .foregroundColor(paletteForPrompt.mutedText)
-                Spacer(minLength: 0)
-                Text(money).foregroundColor(paletteForPrompt.text)
-            }
-            .seatLayerPickerFont(size: 13, weight: .heavy)
-        }
-    }
-
-    private func unitPrice(for area: GAArea) -> (Double, String)? {
-        if let tierId = selectedTierId(for: area),
-           let tier = area.tiers?.first(where: { $0.id == tierId }) {
-            return (
-                tier.price,
-                tier.currency ?? area.currency ?? controller.snapshot?.currency ?? "USD"
-            )
-        }
-        guard let price = area.price else { return nil }
-        return (price, area.currency ?? controller.snapshot?.currency ?? "USD")
-    }
-
-    private func totalMoney(for area: GAArea) -> String? {
-        guard let (price, currency) = unitPrice(for: area) else { return nil }
-        return seatLayerPickerMoney(price * Double(quantity), currency: currency, style: style)
-    }
-
-    /// The action names the total where one is known, and says what it adds
-    /// where it is not.
-    private func confirmTitle(for area: GAArea) -> String {
-        guard let money = totalMoney(for: area) else {
-            return style.strings.text(.addTickets)
-        }
-        return style.strings.continueWithTotal(money)
-    }
-
-    /// A bottom sheet on a phone: rounded top corners, hard against the bottom
-    /// edge, with the safe inset absorbed by the action pair.
-    @ViewBuilder
-    private func promptFrame<Content: View>(
-        eyebrow: String,
-        title: String,
-        subtitle: String,
-        dismiss: @escaping () -> Void,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        let palette = resolveSeatLayerPickerPalette(style: style, colorScheme: colorScheme, snapshot: controller.snapshot)
-        SeatLayerPickerPromptSheet(surface: palette.surface) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(eyebrow.uppercased(with: style.strings.resolvedLocale))
-                            .seatLayerPickerFont(size: 11, weight: .bold)
-                            .modifier(SeatLayerPickerLetterSpacing(amount: 0.6))
-                            .foregroundColor(palette.mutedText)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(title)
-                            .seatLayerPickerFont(size: 19, weight: .heavy)
-                            .foregroundColor(palette.text)
-                        Text(subtitle)
-                            .seatLayerPickerFont(size: 13, weight: .semibold)
-                            .foregroundColor(palette.mutedText)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 0)
-                    Button(action: dismiss) {
-                        Image(systemName: "xmark")
-                            .seatLayerPickerFont(size: 14, weight: .bold)
-                            .foregroundColor(palette.mutedText)
-                            .frame(
-                                width: SeatLayerPickerSizeTokens.minimumHitTarget,
-                                height: SeatLayerPickerSizeTokens.minimumHitTarget
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(style.strings.text(.close))
-                }
-                content()
-            }
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(maxWidth: SeatLayerPickerSizeTokens.confirmCardMaxWidth)
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isModal)
-        .accessibilityIdentifier("seatlayer-ga-prompt")
-    }
-
-    private func quantityPicker(
-        minimum: Int,
-        maximum: Int,
-        fewer: String,
-        more: String
-    ) -> some View {
-        let palette = resolveSeatLayerPickerPalette(style: style, colorScheme: colorScheme, snapshot: controller.snapshot)
-        return HStack(spacing: 16) {
-            quantityButton("minus", label: fewer, enabled: quantity > minimum) { quantity -= 1 }
-            Text("\(quantity)")
-                .seatLayerPickerFont(size: 24, weight: .heavy, design: .rounded)
-                .foregroundColor(palette.text)
-                .monospacedDigit()
-                .frame(minWidth: 64)
-            quantityButton("plus", label: more, enabled: quantity < maximum) { quantity += 1 }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func quantityButton(
-        _ symbol: String,
-        label: String,
-        enabled: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        let palette = resolveSeatLayerPickerPalette(style: style, colorScheme: colorScheme, snapshot: controller.snapshot)
-        return Button(action: action) {
-            Image(systemName: symbol)
-                .seatLayerPickerFont(size: 15, weight: .bold)
-                .foregroundColor(palette.text)
-                .frame(width: 44, height: 44)
-                .background(palette.background)
-                .clipShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!enabled || busy)
-        .accessibilityLabel(label)
-    }
-
-    private func actionRow(
-        cancelTitle: String,
-        confirmTitle: String,
-        confirmEnabled: Bool,
-        cancel: @escaping () -> Void,
-        confirm: @escaping () -> Void
-    ) -> some View {
-        SeatLayerPickerPromptAnswers(
-            dismissTitle: cancelTitle,
-            confirmTitle: confirmTitle,
-            confirmEnabled: confirmEnabled && !busy,
-            waiting: busy,
-            palette: paletteForPrompt,
-            dismiss: cancel,
-            confirm: confirm
-        )
     }
 }
 
-/// Guest-count decision for a variable-capacity table.
-///
-/// The same bottom-sheet shape as the general-admission prompt, gated on
-/// `table-quantity-v1`: a runtime that cannot carry a guest count is not asked
-/// for one, and the prompt is withheld rather than degraded.
-public struct SeatLayerPickerTablePrompt: View {
+private struct SeatLayerPickerAreaCard: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
     @Environment(\.seatLayerPickerStyle) private var style
-    @Environment(\.colorScheme) private var colorScheme
+
+    /// The area as it was pressed.
+    let asked: GAArea
+
+    @State private var chosen = SeatLayerPickerChosenPlaces()
+    /// What the card said when its button was pressed. It says that until it is
+    /// gone: the places it asks for are no longer free by then.
+    @State private var sent: SeatLayerPickerPlacesQuestion?
+    @State private var refused: String?
+
+    var body: some View {
+        let area = seatLayerLiveStandingArea(asked, snapshot: controller.snapshot)
+        let question = sent ?? seatLayerPickerAreaQuestion(
+            area,
+            wanted: chosen.count,
+            tierId: chosen.tierId,
+            snapshot: controller.snapshot,
+            strings: style.strings,
+            money: { seatLayerPickerMoney($0, currency: $1, style: style) }
+        )
+        SeatLayerPickerPlacesCard(
+            question: question,
+            categoryKey: area.categoryKey,
+            answerLabels: [question.answer],
+            identifier: "seatlayer-ga-prompt",
+            answering: sent != nil,
+            refused: refused,
+            onStep: { step in
+                let amounts = seatLayerStandingAmounts(area, snapshot: controller.snapshot)
+                chosen.count = (amounts?.nearest(to: chosen.count) ?? chosen.count) + step
+            },
+            onAnswer: { hold(question, area: area) },
+            onClose: { close() }
+        ) { palette in
+            ticketTypes(of: area, palette: palette)
+        }
+        .onAppear {
+            if asks, let kept = controller.chosenPlaces { chosen = kept }
+        }
+        .onChange(of: chosen) { if asks { controller.chosenPlaces = $0 } }
+    }
+
+    /// Whether the open question is about this area.
+    private var asks: Bool { controller.generalAdmissionCandidate?.id == asked.id }
+
+    /// The types to choose from. One alone is no choice: only what it has to say
+    /// for itself is said.
+    @ViewBuilder
+    private func ticketTypes(of area: GAArea, palette: SeatLayerPickerPalette) -> some View {
+        let tiers = area.tiers ?? []
+        if tiers.count > 1 {
+            SeatLayerPickerTicketTierChoices(
+                tiers: tiers,
+                fallbackCurrency: area.currency ?? controller.snapshot?.currency ?? "USD",
+                selection: Binding(
+                    get: { seatLayerPickerAreaTier(area, chosen: chosen.tierId)?.id },
+                    set: { chosen.tierId = $0 }
+                ),
+                enabled: sent == nil,
+                offers: offers(of: area)
+            )
+            .painted(palette)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(style.strings.text(.ticketType))
+        } else if let tier = tiers.first, let guidance = SeatLayerPickerTiering.guidance(
+            for: tier,
+            companionFallback: style.strings.text(.tierCompanionGuidance)
+        ) {
+            Text(guidance)
+                .seatLayerPickerCardText(.noteDetail)
+                .foregroundColor(palette.mutedText)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// The offer that sets a type's price, by the type's id.
+    private func offers(of area: GAArea) -> [String: SeatLayerPriceOffer] {
+        guard let snapshot = controller.snapshot, let category = area.categoryKey else { return [:] }
+        var offers: [String: SeatLayerPriceOffer] = [:]
+        for tier in area.tiers ?? [] {
+            offers[tier.id] = snapshot.priceOffer(of: category, tierId: tier.id)
+        }
+        return offers
+    }
+
+    private func hold(_ question: SeatLayerPickerPlacesQuestion, area: GAArea) {
+        guard sent == nil, question.possible else { return }
+        sent = question
+        refused = nil
+        controller.emitHaptic(.seatConfirmed)
+        Task { @MainActor in
+            do {
+                try await presentation.takePlaces(
+                    in: area,
+                    quantity: question.row.count,
+                    tierId: seatLayerPickerAreaTier(area, chosen: chosen.tierId)?.id
+                )
+                // The card that goes says what it said. One that a layout of the
+                // app's own keeps asks again.
+                try? await Task.sleep(
+                    nanoseconds: UInt64(SeatLayerPickerMotionDurationTokens.exit) * 2_000_000
+                )
+            } catch {
+                // The card stays, and says why where the buyer is looking.
+                refused = seatLayerPickerSayRefusal(
+                    error, controller: controller, strings: style.strings
+                )
+            }
+            sent = nil
+        }
+    }
+
+    private func close() -> Bool {
+        let open = controller.generalAdmissionCandidate != nil
+        controller.dismissGeneralAdmissionCandidate()
+        return open
+    }
+}
+
+/// The card of a table that takes a number of guests: the seat card with
+/// "Guests" on it, and without a view.
+///
+/// The ready-made seat card asks this itself. This card is for a layout with a
+/// seat card of its own, and for a picker that does not confirm seats. While it
+/// stands in a layout, `SeatLayerConfirmCard` leaves the table to it.
+///
+/// The page has to be able to carry a guest count: one that cannot is not asked
+/// for it, and the card stays away.
+public struct SeatLayerPickerTablePrompt: View {
+    @EnvironmentObject private var controller: SeatLayerPickerController
+    @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
     private let suppliedTable: SelectedSeat?
-    @State private var quantity = 1
-    @State private var busy = false
+    /// Lives as long as this view stands in the layout, with a table or without.
+    @StateObject private var mark = SeatLayerPickerTablePromptMark()
 
     public init(table: SelectedSeat? = nil) {
         suppliedTable = table
     }
 
     public var body: some View {
-        if presentation.canMutateInventory,
-           supportsTableQuantity,
+        let _ = presentation.tablePromptStands(mark)
+        if presentation.mayAskPrompt,
+           controller.takesTableQuantity,
            let table = suppliedTable ?? presentation.pendingTable {
-            let palette = resolveSeatLayerPickerPalette(
-                style: style,
-                colorScheme: colorScheme,
-                snapshot: controller.snapshot
-            )
-            let range = bounds(for: table)
-            SeatLayerPickerPromptSheet(surface: palette.surface) {
-                VStack(alignment: .leading, spacing: 14) {
-                    head(table, palette: palette)
-                    summary(table, palette: palette)
-                    Text(style.strings.text(.numberOfGuests))
-                        .seatLayerPickerFont(size: 12, weight: .bold)
-                        .foregroundColor(palette.mutedText)
-                    stepper(range: range, palette: palette)
-                    Text(style.strings.text(
-                        .chooseMinMaxGuests,
-                        replacing: [
-                            "min": String(range.lowerBound),
-                            "max": String(range.upperBound),
-                        ]
-                    ))
-                    .seatLayerPickerFont(size: 12, weight: .medium)
-                    .foregroundColor(palette.mutedText)
-                    actions(table, palette: palette)
-                }
-                .padding(18)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(maxWidth: SeatLayerPickerSizeTokens.confirmCardMaxWidth)
-            .id(table.id)
-            .onAppear { quantity = min(max(quantity, range.lowerBound), range.upperBound) }
-            .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(.isModal)
-            .accessibilityLabel(style.strings.text(.chooseTableGuests))
-            .accessibilityIdentifier("seatlayer-table-prompt")
+            SeatLayerPickerTableCard(table: table, inCart: presentation.isAnswered(table))
+                // A card about a second table is a second card.
+                .id(table.label)
+        }
+    }
+}
+
+private final class SeatLayerPickerTablePromptMark: ObservableObject {}
+
+private struct SeatLayerPickerTableCard: View {
+    @EnvironmentObject private var controller: SeatLayerPickerController
+    @EnvironmentObject private var presentation: SeatLayerPickerPresentationModel
+    @Environment(\.seatLayerPickerStyle) private var style
+
+    let table: SelectedSeat
+
+    /// Whether the cart had the table when the card came up. A card that has been
+    /// answered goes with the words it had, and by then the cart has the table.
+    @State private var inCart: Bool
+    @State private var chosen: Int?
+    /// What the card said when it was answered, until it is gone.
+    @State private var sent: SeatLayerPickerPlacesQuestion?
+    @State private var refused: String?
+
+    init(table: SelectedSeat, inCart: Bool) {
+        self.table = table
+        _inCart = State(initialValue: inCart)
+    }
+
+    var body: some View {
+        let party = self.party
+        let question = sent ?? seatLayerPickerTableQuestion(
+            table,
+            party: party,
+            category: controller.snapshot?.categories.first { $0.key == table.categoryKey }?.label,
+            snapshot: controller.snapshot,
+            strings: style.strings,
+            money: { seatLayerPickerMoney($0, currency: $1, style: style) }
+        )
+        SeatLayerPickerPlacesCard(
+            question: question,
+            categoryKey: table.categoryKey,
+            answerLabels: [question.answer] + seatLayerPickerPartyAnswers(
+                party, strings: style.strings
+            ),
+            identifier: "seatlayer-table-prompt",
+            answering: sent != nil,
+            refused: refused,
+            other: inCart ? removal(of: question) : nil,
+            onStep: { chosen = self.party.stepped(by: $0) },
+            onAnswer: { answer(question) },
+            onClose: { await close() }
+        ) { _ in
+            EmptyView()
         }
     }
 
-    @ViewBuilder
-    private func head(
-        _ table: SelectedSeat,
-        palette: SeatLayerPickerPalette
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(style.strings.text(.chooseTableGuests)
-                .uppercased(with: style.strings.resolvedLocale))
-                .seatLayerPickerFont(size: 11, weight: .bold)
-                .modifier(SeatLayerPickerLetterSpacing(amount: 0.6))
-                .foregroundColor(palette.mutedText)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(table.buyerFacingLabel)
-                .seatLayerPickerFont(size: 19, weight: .heavy)
-                .foregroundColor(palette.text)
-            Text(style.strings.text(.chooseGuestsCopy))
-                .seatLayerPickerFont(size: 13, weight: .semibold)
-                .foregroundColor(palette.mutedText)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-    }
-
-    /// What the buyer is choosing for, at a glance.
-    @ViewBuilder
-    private func summary(
-        _ table: SelectedSeat,
-        palette: SeatLayerPickerPalette
-    ) -> some View {
-        let cells = seatLayerPickerTablePromptCells(table, guests: quantity, strings: style.strings)
-        HStack(spacing: 0) {
-            ForEach(Array(cells.enumerated()), id: \.offset) { item in
-                cell(key: item.element.word, value: item.element.value, palette: palette)
-            }
-        }
-        .padding(.vertical, 8)
-        .background(palette.background)
-        .clipShape(RoundedRectangle(cornerRadius: SeatLayerPickerRadiusTokens.button))
-    }
-
-    private func cell(
-        key: String,
-        value: String,
-        palette: SeatLayerPickerPalette
-    ) -> some View {
-        VStack(spacing: 2) {
-            Text(key)
-                .seatLayerPickerFont(size: 10, weight: .semibold)
-                .foregroundColor(palette.mutedText)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(value)
-                .seatLayerPickerFont(size: 14, weight: .heavy)
-                .foregroundColor(palette.text)
-                .monospacedDigit()
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, 4)
-        .frame(maxWidth: .infinity)
-    }
-
-    /// A wide stepper, not the platform's: the figure is the point of the
-    /// prompt and has to be readable from arm's length.
-    private func stepper(
-        range: ClosedRange<Int>,
-        palette: SeatLayerPickerPalette
-    ) -> some View {
-        HStack(spacing: 16) {
-            stepButton(
-                "minus",
-                label: style.strings.text(.fewerGuests),
-                enabled: quantity > range.lowerBound,
-                palette: palette
-            ) { quantity -= 1 }
-            Text("\(quantity)")
-                .seatLayerPickerFont(size: 24, weight: .heavy, design: .rounded)
-                .foregroundColor(palette.text)
-                .monospacedDigit()
-                .frame(maxWidth: .infinity)
-            stepButton(
-                "plus",
-                label: style.strings.text(.moreGuests),
-                enabled: quantity < range.upperBound,
-                palette: palette
-            ) { quantity += 1 }
-        }
-        .frame(minHeight: SeatLayerPickerSizeTokens.bestSeatsStepperWidth)
-    }
-
-    private func stepButton(
-        _ symbol: String,
-        label: String,
-        enabled: Bool,
-        palette: SeatLayerPickerPalette,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .seatLayerPickerFont(size: 15, weight: .bold)
-                .foregroundColor(palette.text)
-                .frame(
-                    width: SeatLayerPickerSizeTokens.minimumHitTarget,
-                    height: SeatLayerPickerSizeTokens.minimumHitTarget
-                )
-                .background(palette.background)
-                .clipShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!enabled || busy)
-        .accessibilityLabel(label)
-    }
-
-    private func actions(
-        _ table: SelectedSeat,
-        palette: SeatLayerPickerPalette
-    ) -> some View {
-        SeatLayerPickerPromptAnswers(
-            dismissTitle: style.strings.text(.removeWord),
-            confirmTitle: style.strings.text(alreadySeated(table) ? .updateTable : .selectTable),
-            confirmEnabled: !busy,
-            waiting: false,
-            palette: palette,
-            dismiss: { Task { @MainActor in _ = await presentation.cancelTable() } },
-            confirm: { commit(table) }
+    private var party: SeatLayerPickerTableParty {
+        seatLayerPickerTableParty(
+            table,
+            snapshot: controller.snapshot,
+            chosen: chosen,
+            had: inCart ? presentation.guestsInCart(of: table) : nil
         )
     }
 
-    private func commit(_ table: SelectedSeat) {
-        busy = true
-        Task { @MainActor in
-            defer { busy = false }
-            do {
-                _ = try await presentation.setTableQuantity(
-                    label: table.label,
-                    quantity: quantity
-                )
-                presentation.confirmTable(table)
-            } catch let error as SeatLayerError { controller.record(error) }
-            catch { controller.record(.transport(error.localizedDescription)) }
+    private func removal(of question: SeatLayerPickerPlacesQuestion) -> SeatLayerPickerCardLook {
+        let words = style.strings.text(.removeTable)
+        return SeatLayerPickerCardLook(
+            symbol: nil,
+            label: words,
+            name: words,
+            identifier: "seatlayer-table-prompt-remove",
+            action: sent == nil ? { remove(question) } : nil
+        )
+    }
+
+    private func answer(_ question: SeatLayerPickerPlacesQuestion) {
+        controller.emitHaptic(.seatConfirmed)
+        send(question) {
+            try await presentation.takeTable(table, guests: question.row.count)
         }
     }
 
-    /// A table already carrying guests is being changed, not chosen.
-    private func alreadySeated(_ table: SelectedSeat) -> Bool {
-        (table.quantity ?? 0) > 0
+    private func remove(_ question: SeatLayerPickerPlacesQuestion) {
+        controller.emitHaptic(.ticketRemoved)
+        send(question) {
+            try await presentation.removeCartLine(table.label)
+            presentation.dismissCandidate()
+        }
     }
 
-    private var supportsTableQuantity: Bool {
-        controller.supports(capability: "table-quantity-v1")
-            && controller.supports(command: "picker.setTableQuantity")
+    private func send(
+        _ question: SeatLayerPickerPlacesQuestion,
+        _ command: @escaping @MainActor () async throws -> Void
+    ) {
+        guard sent == nil else { return }
+        sent = question
+        refused = nil
+        Task { @MainActor in
+            do {
+                try await command()
+                // The card that goes says what it said. One that a layout of the
+                // app's own keeps asks again.
+                try? await Task.sleep(
+                    nanoseconds: UInt64(SeatLayerPickerMotionDurationTokens.exit) * 2_000_000
+                )
+                inCart = presentation.isAnswered(table)
+            } catch {
+                // The card stays, and says why where the buyer is looking.
+                refused = seatLayerPickerSayRefusal(
+                    error, controller: controller, strings: style.strings
+                )
+            }
+            sent = nil
+        }
     }
 
-    private func bounds(for table: SelectedSeat) -> ClosedRange<Int> {
-        let minimum = max(1, table.minOccupancy ?? table.quantity ?? 1)
-        let maximum = max(minimum, table.maxOccupancy ?? table.capacity ?? minimum)
-        return minimum...maximum
+    /// Gives back a table that waits for its guests. One that the cart has stays
+    /// as it is.
+    private func close() async -> Bool {
+        guard inCart else { return await presentation.giveBackTable() }
+        presentation.dismissCandidate()
+        return false
     }
 }
 #endif

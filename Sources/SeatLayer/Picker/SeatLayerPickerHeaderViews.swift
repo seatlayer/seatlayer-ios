@@ -18,6 +18,7 @@ public struct SeatLayerPickerHeader: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
+    @State private var width = 0.0
     private let onClose: (() -> Void)?
     private let compact: Bool
 
@@ -44,7 +45,9 @@ public struct SeatLayerPickerHeader: View {
             case .nothing:
                 EmptyView()
             case .salesClosed:
-                SeatLayerPickerSalesClosedPill()
+                // Long words leave the event's name the other half of the
+                // header. The cart says the same in full.
+                SeatLayerPickerSalesClosedPill(room: width > 0 ? width / 2 : nil)
                     .fixedSize(horizontal: true, vertical: false)
             case .hold(let expiry):
                 // Never hidden while the hold lives: a lapse ends the hold, and
@@ -56,6 +59,13 @@ public struct SeatLayerPickerHeader: View {
             case .turn:
                 SeatLayerPickerLineTurnPill(waitingLine: controller.waitingLine)
                     .fixedSize(horizontal: true, vertical: false)
+            }
+        }
+        .background {
+            GeometryReader { geometry in
+                Color.clear
+                    .onAppear { width = geometry.size.width }
+                    .onChange(of: geometry.size.width) { width = $0 }
             }
         }
     }
@@ -158,7 +168,7 @@ struct SeatLayerHeaderBar<Pill: View>: View {
     private let headerReadingOrder = 800.0
 }
 
-/// The neutral pill that says an event has stopped selling.
+/// The neutral pill that says why tickets can not be bought now.
 ///
 /// Neutral, never the accent: this is a fact about the event, not a warning
 /// about the buyer's own time.
@@ -166,8 +176,14 @@ public struct SeatLayerPickerSalesClosedPill: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    private let room: Double?
 
-    public init() {}
+    public init() { self.room = nil }
+
+    /// - Parameter room: the most the pill may take; its words end in an
+    ///   ellipsis past that.
+    init(room: Double?) { self.room = room }
 
     public var body: some View {
         let palette = resolveSeatLayerPickerPalette(
@@ -175,13 +191,17 @@ public struct SeatLayerPickerSalesClosedPill: View {
             colorScheme: colorScheme,
             snapshot: controller.snapshot
         )
-        HStack(spacing: 5) {
+        let words = SeatLayerPickerSalesClosedWords(controller.snapshot, strings: style.strings).pill
+        HStack(spacing: gap) {
             Image(systemName: "lock.fill").accessibilityHidden(true)
-            Text(style.strings.text(.salesClosedPill)).lineLimit(1)
+            Text(words)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(width: cutWidth(words), alignment: .leading)
         }
         .seatLayerPickerFont(size: 12, weight: .bold)
         .foregroundColor(palette.mutedText)
-        .padding(.horizontal, 10)
+        .padding(.horizontal, padding)
         .frame(minHeight: pillHeight)
         .background(palette.text.opacity(neutralWash))
         .clipShape(Capsule())
@@ -189,8 +209,23 @@ public struct SeatLayerPickerSalesClosedPill: View {
         .accessibilityIdentifier("seatlayer-sales-closed-pill")
     }
 
-    // tokens.json gap: the header pill's own height and neutral ground.
+    /// The width the words are cut to, or nil where they fit.
+    private func cutWidth(_ words: String) -> CGFloat? {
+        guard let room else { return nil }
+        let category = UIContentSizeCategory(dynamicTypeSize)
+        let lock = SeatLayerPickerCartBarRuler.scaled(fontSize, category: category)
+        let left = max(0, room - 2 * padding - gap - lock)
+        let whole = SeatLayerPickerCartBarRuler.width(
+            words, size: fontSize, weight: .bold, category: category
+        )
+        return whole > left ? left : nil
+    }
+
+    // tokens.json gap: the header pill's own height, insets and neutral ground.
     private let pillHeight = 28.0
+    private let padding = 10.0
+    private let gap = 5.0
+    private let fontSize = 12.0
     private let neutralWash = 0.08
 }
 

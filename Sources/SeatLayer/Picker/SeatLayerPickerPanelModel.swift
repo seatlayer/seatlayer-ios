@@ -85,6 +85,12 @@ enum SeatLayerPickerPanelModel {
         !salesClosed && tickets == 0
     }
 
+    /// Whether "Your seats" stands over them. While sales are closed an empty
+    /// cart has nothing to stand under it: the foot says why.
+    static func headsSeats(salesClosed: Bool, tickets: Int) -> Bool {
+        !salesClosed || tickets > 0
+    }
+
     /// Whether the prices, the best-seats card and the tickets scroll as one
     /// list. Large text can give the parts over the tickets the panel's whole
     /// height, and a ticket that cannot be seen cannot be given back.

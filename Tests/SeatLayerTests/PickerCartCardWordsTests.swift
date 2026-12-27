@@ -98,7 +98,7 @@ final class PickerCartCardWordsTests: XCTestCase {
             typeLabel: "Dinner"
         )
         XCTAssertEqual(words.name, "Table T2")
-        XCTAssertEqual(words.position, "Guests 4 · Dinner")
+        XCTAssertEqual(words.position, "4 guests · Dinner")
     }
 
     private func line(

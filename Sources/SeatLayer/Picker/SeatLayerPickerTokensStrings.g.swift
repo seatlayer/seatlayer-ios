@@ -75,6 +75,40 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     case fewerSeats
     /// {price} each
     case priceEach
+    /// How many tickets?
+    case howManyTickets
+    /// Add {count} ticket · {price}
+    case addTicketsForOne
+    /// Add {count} tickets · {price}
+    case addTicketsForOther
+    /// Book the whole area
+    case bookWholeArea
+    /// Book
+    case bookWord
+    /// {price} per guest
+    case perGuestPrice
+    /// Add table
+    case addTable
+    /// Add table for {count}
+    case addTableFor
+    /// {min} to {max} at this table
+    case atThisTable
+    /// The whole table
+    case wholeTable
+    /// {guests}. Nobody else sits here.
+    case wholeTableNote
+    /// Keep {guests}
+    case keepGuests
+    /// Change to {guests}
+    case changeGuests
+    /// Remove table
+    case removeTable
+    /// Change
+    case changeWord
+    /// {count} guest
+    case guestCountOne
+    /// {count} guests
+    case guestCountOther
     /// Add {count} seat
     case addSeatsOne
     /// Add {count} seats
@@ -241,7 +275,7 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     case accessibilityFiltersActiveOther
     /// Display options
     case displayOptions
-    /// {count} free
+    /// {count} available
     case accessFreeCount
     /// {index} of {total}
     case accessibleStep
@@ -457,6 +491,26 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     case salesClosedCopy
     /// Sales are closed for this event.
     case salesClosedToast
+    /// Sales haven’t opened yet
+    case salesNotOpenPill
+    /// Tickets for this event aren’t on sale yet.
+    case salesNotOpenCopy
+    /// Online sales have closed
+    case salesCloseTitle
+    /// You can still buy tickets at the venue box office.
+    case salesCloseVenue
+    /// Your {count} seat is still held for you. Finish paying to keep it.
+    case salesCloseHeldOne
+    /// Your {count} seats are still held for you. Finish paying to keep them.
+    case salesCloseHeldOther
+    /// Online sales just closed. The seat map is now view-only.
+    case salesCloseSwitch
+    /// Seats can’t be picked: online sales have closed
+    case salesCloseTap
+    /// This event has ended
+    case eventEndedTitle
+    /// This event has ended.
+    case eventEndedToast
     /// This event
     case soldOutEyebrow
     /// Sold out
@@ -465,13 +519,13 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     case soldOutCopy
     /// Your hold expired and the seats were released. Pick again.
     case holdExpired
-    /// Your hold ended while you were away. That seat is still free.
+    /// Your hold ended while you were away. That seat is still available.
     case holdLapsedStillFreeOne
-    /// Your hold ended while you were away. Those seats are still free.
+    /// Your hold ended while you were away. Those seats are still available.
     case holdLapsedStillFreeOther
-    /// Your hold ended while you were away, and {count} of those seats has been taken. The rest are still free.
+    /// Your hold ended while you were away, and {count} of those seats has been taken. The rest are still available.
     case holdLapsedSomeTakenOne
-    /// Your hold ended while you were away, and {count} of those seats have been taken. The rest are still free.
+    /// Your hold ended while you were away, and {count} of those seats have been taken. The rest are still available.
     case holdLapsedSomeTakenOther
     /// Your hold ended while you were away, and that seat has been taken.
     case holdLapsedAllTakenOne
@@ -613,6 +667,10 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     /// The key this string carries in the translated dictionaries.
     public var localeKey: String {
         switch self {
+        case .addTicketsForOne: return "addTicketsFor.one"
+        case .addTicketsForOther: return "addTicketsFor.other"
+        case .guestCountOne: return "guestCount.one"
+        case .guestCountOther: return "guestCount.other"
         case .addSeatsOne: return "addSeats.one"
         case .addSeatsOther: return "addSeats.other"
         case .removeSeatsOne: return "removeSeats.one"
@@ -645,6 +703,8 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
         case .removeTicketsOther: return "removeTickets.other"
         case .ticketCountOne: return "ticketCount.one"
         case .ticketCountOther: return "ticketCount.other"
+        case .salesCloseHeldOne: return "salesCloseHeld.one"
+        case .salesCloseHeldOther: return "salesCloseHeld.other"
         case .holdLapsedStillFreeOne: return "holdLapsedStillFree.one"
         case .holdLapsedStillFreeOther: return "holdLapsedStillFree.other"
         case .holdLapsedSomeTakenOne: return "holdLapsedSomeTaken.one"
@@ -681,6 +741,16 @@ public struct SeatLayerPickerPluralKey: Sendable, Equatable {
 
 /// Every string that has singular and plural wordings.
 public enum SeatLayerPickerPluralKeys {
+    /// `addTicketsFor`
+    public static let addTicketsFor = SeatLayerPickerPluralKey(
+        one: .addTicketsForOne,
+        other: .addTicketsForOther
+    )
+    /// `guestCount`
+    public static let guestCount = SeatLayerPickerPluralKey(
+        one: .guestCountOne,
+        other: .guestCountOther
+    )
     /// `addSeats`
     public static let addSeats = SeatLayerPickerPluralKey(
         one: .addSeatsOne,
@@ -761,6 +831,11 @@ public enum SeatLayerPickerPluralKeys {
         one: .ticketCountOne,
         other: .ticketCountOther
     )
+    /// `salesCloseHeld`
+    public static let salesCloseHeld = SeatLayerPickerPluralKey(
+        one: .salesCloseHeldOne,
+        other: .salesCloseHeldOther
+    )
     /// `holdLapsedStillFree`
     public static let holdLapsedStillFree = SeatLayerPickerPluralKey(
         one: .holdLapsedStillFreeOne,
@@ -828,6 +903,23 @@ public enum SeatLayerPickerStringTokens {
         .moreSeats: "More seats",
         .fewerSeats: "Fewer seats",
         .priceEach: "{price} each",
+        .howManyTickets: "How many tickets?",
+        .addTicketsForOne: "Add {count} ticket · {price}",
+        .addTicketsForOther: "Add {count} tickets · {price}",
+        .bookWholeArea: "Book the whole area",
+        .bookWord: "Book",
+        .perGuestPrice: "{price} per guest",
+        .addTable: "Add table",
+        .addTableFor: "Add table for {count}",
+        .atThisTable: "{min} to {max} at this table",
+        .wholeTable: "The whole table",
+        .wholeTableNote: "{guests}. Nobody else sits here.",
+        .keepGuests: "Keep {guests}",
+        .changeGuests: "Change to {guests}",
+        .removeTable: "Remove table",
+        .changeWord: "Change",
+        .guestCountOne: "{count} guest",
+        .guestCountOther: "{count} guests",
         .addSeatsOne: "Add {count} seat",
         .addSeatsOther: "Add {count} seats",
         .removeSeatsOne: "Remove {count} seat",
@@ -911,7 +1003,7 @@ public enum SeatLayerPickerStringTokens {
         .accessibilityFiltersActiveOne: "{count} accessibility filter active",
         .accessibilityFiltersActiveOther: "{count} accessibility filters active",
         .displayOptions: "Display options",
-        .accessFreeCount: "{count} free",
+        .accessFreeCount: "{count} available",
         .accessibleStep: "{index} of {total}",
         .accessibleSections: "{count} sections",
         .accessibleSectionsOne: "{count} section",
@@ -1019,14 +1111,24 @@ public enum SeatLayerPickerStringTokens {
         .salesClosed: "Sales are closed",
         .salesClosedCopy: "Ticket sales for this event have ended.",
         .salesClosedToast: "Sales are closed for this event.",
+        .salesNotOpenPill: "Sales haven’t opened yet",
+        .salesNotOpenCopy: "Tickets for this event aren’t on sale yet.",
+        .salesCloseTitle: "Online sales have closed",
+        .salesCloseVenue: "You can still buy tickets at the venue box office.",
+        .salesCloseHeldOne: "Your {count} seat is still held for you. Finish paying to keep it.",
+        .salesCloseHeldOther: "Your {count} seats are still held for you. Finish paying to keep them.",
+        .salesCloseSwitch: "Online sales just closed. The seat map is now view-only.",
+        .salesCloseTap: "Seats can’t be picked: online sales have closed",
+        .eventEndedTitle: "This event has ended",
+        .eventEndedToast: "This event has ended.",
         .soldOutEyebrow: "This event",
         .soldOutTitle: "Sold out",
         .soldOutCopy: "No reserved seats are currently available for this event.",
         .holdExpired: "Your hold expired and the seats were released. Pick again.",
-        .holdLapsedStillFreeOne: "Your hold ended while you were away. That seat is still free.",
-        .holdLapsedStillFreeOther: "Your hold ended while you were away. Those seats are still free.",
-        .holdLapsedSomeTakenOne: "Your hold ended while you were away, and {count} of those seats has been taken. The rest are still free.",
-        .holdLapsedSomeTakenOther: "Your hold ended while you were away, and {count} of those seats have been taken. The rest are still free.",
+        .holdLapsedStillFreeOne: "Your hold ended while you were away. That seat is still available.",
+        .holdLapsedStillFreeOther: "Your hold ended while you were away. Those seats are still available.",
+        .holdLapsedSomeTakenOne: "Your hold ended while you were away, and {count} of those seats has been taken. The rest are still available.",
+        .holdLapsedSomeTakenOther: "Your hold ended while you were away, and {count} of those seats have been taken. The rest are still available.",
         .holdLapsedAllTakenOne: "Your hold ended while you were away, and that seat has been taken.",
         .holdLapsedAllTakenOther: "Your hold ended while you were away, and those seats have been taken.",
         .seatsHeldForNeedMoreTime: "Your seats are held for {time}. Need more time?",

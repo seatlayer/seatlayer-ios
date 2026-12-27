@@ -12,6 +12,14 @@ final class PickerSeatLightTests: XCTestCase {
         XCTAssertEqual(light, SeatLayerPickerSeatLight(dx: 0, dy: 0, spread: 0))
     }
 
+    /// The point of a table is its middle: the light reaches the chairs too.
+    func testATableHasMoreLightOnEverySide() {
+        let light = seatLayerPickerSeatLight(pressed: pressed, others: [], table: true)
+        XCTAssertEqual(
+            light, SeatLayerPickerSeatLight(spread: SeatLayerPickerSizeTokens.confirmTableLight)
+        )
+    }
+
     func testWithoutThePressedSeatsPointTheLightIsAsItIs() {
         let light = seatLayerPickerSeatLight(pressed: nil, others: [CGPoint(x: 220, y: 330)])
         XCTAssertEqual(light, SeatLayerPickerSeatLight())

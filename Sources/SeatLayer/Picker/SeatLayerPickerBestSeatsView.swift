@@ -51,7 +51,9 @@ public struct SeatLayerBestSeatsForm: View {
     public var body: some View {
         if style.options.enableBestAvailable,
            controller.supports(command: "picker.bestAvailable"),
-           controller.snapshot != nil {
+           controller.snapshot != nil,
+           // There are no seats to find while sales are closed.
+           !controller.saysSalesClosed {
             let palette = resolveSeatLayerPickerPalette(
                 style: style,
                 colorScheme: colorScheme,

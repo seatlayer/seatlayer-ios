@@ -137,7 +137,8 @@ enum SeatLayerPickerStatusPart: Equatable, Sendable {
     case error
     case empty
 
-    /// Nil while the venue itself is to be seen.
+    /// Nil while the venue itself is to be seen, also while sales are closed:
+    /// the buyer can look around, and the cart says why nothing can be bought.
     ///
     /// - Parameters:
     ///   - chartFailed: Ready over a venue that never drew. The blank map it
@@ -163,7 +164,7 @@ enum SeatLayerPickerStatusPart: Equatable, Sendable {
                 self = .error
             } else if awaitingFraming {
                 self = .loading
-            } else if inventory != .availableOrUnknown {
+            } else if inventory == .soldOut {
                 self = .empty
             } else {
                 return nil

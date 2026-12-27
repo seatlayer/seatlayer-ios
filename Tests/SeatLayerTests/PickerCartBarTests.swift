@@ -19,17 +19,48 @@ final class PickerCartBarTests: XCTestCase {
 
     func testOneSectionIsNamedOnceThenEachSeat() {
         XCTAssertEqual(
-            seatLayerPickerCartSeatsLine([
+            seatsLine([
                 line("DC-C-6", section: "Dress Circle", row: "C", seat: "6"),
                 line("DC-C-7", section: "Dress Circle", row: "C", seat: "7"),
             ]),
-            "Dress Circle · C-6, C-7"
+            "Dress Circle · Row C · 6, 7"
         )
+    }
+
+    func testSeatsOfOneRowAreSaidInTheOrderOfTheirNumbers() {
+        let seats = ["11", "6", "10"].map { (number: String) in
+            line("215-\(number)", section: "215", row: "215-28", seat: number)
+        }
+        XCTAssertEqual(seatsLine(seats), "215 · Row 28 · 6, 10, 11")
+        XCTAssertEqual(
+            seatsLine(seats + [line("215-30-1", section: "215", row: "30", seat: "1")]),
+            "215 · 28-11, 28-6, 28-10, 30-1"
+        )
+        // One seat, and a place without a number, are named as before.
+        XCTAssertEqual(seatsLine([seats[0]]), "215 · 28-11")
+        XCTAssertEqual(seatsLine([line("a", row: "C", seat: "1"), line("b", row: "C", seat: "2")]), "Row C · 1, 2")
+    }
+
+    private func seatsLine(_ lines: [SeatLayerPickerCartLine]) -> String {
+        seatLayerPickerCartSeatsLine(lines) { _ in "Row" }
+    }
+
+    /// Chairs of table 5 beside seats of row 5 share no word for where they are.
+    func testATableAndARowOfOneNumberAreNotOneRow() {
+        func said(_ words: [String], row: String = "5") -> String {
+            seatLayerPickerCartSeatsLine([
+                line("1", section: "Hall", row: row, seat: "1"),
+                line("2", section: "Hall", row: row, seat: "2"),
+            ]) { words[$0.label == "1" ? 0 : 1] }
+        }
+        XCTAssertEqual(said(["Table", "Table"]), "Hall · Table 5 · 1, 2")
+        XCTAssertEqual(said(["Table", "Table"], row: "Table 5"), "Hall · Table 5 · 1, 2")
+        XCTAssertEqual(said(["Table", "Row"]), "Hall · 5-1, 5-2")
     }
 
     func testSeveralSectionsNameEachSeatsSection() {
         XCTAssertEqual(
-            seatLayerPickerCartSeatsLine([
+            seatsLine([
                 line("a", section: "Stalls", row: "A", seat: "1"),
                 line("b", section: "Circle", row: "B", seat: "2"),
             ]),
@@ -39,7 +70,7 @@ final class PickerCartBarTests: XCTestCase {
 
     func testAPlaceWithoutRowAndSeatIsItsOwnNameOnce() {
         XCTAssertEqual(
-            seatLayerPickerCartSeatsLine([
+            seatsLine([
                 line("__sl_ga__floor", display: "Standing"),
                 line("__sl_ga__floor", display: "Standing"),
                 line("T2", display: "Table T2"),
@@ -50,7 +81,7 @@ final class PickerCartBarTests: XCTestCase {
 
     func testTheRowDropsTheSectionsCode() {
         XCTAssertEqual(
-            seatLayerPickerCartSeatsLine([line("x", section: "Gallery", row: "Gallery-H", seat: "3")]),
+            seatsLine([line("x", section: "Gallery", row: "Gallery-H", seat: "3")]),
             "Gallery · H-3"
         )
     }

@@ -94,6 +94,8 @@ struct SeatLayerPickerCardShell<Picture: View, Head: View, Parts: View, Answer: 
     let onClose: (() async -> Bool)?
     /// The way to look first: on the view, or beside the answer without one.
     let look: SeatLayerPickerCardLook?
+    /// Another way to answer. It stands beside the answer, with a view and without.
+    var other: SeatLayerPickerCardLook?
     /// Whether the card opens with a view.
     let hasView: Bool
     @ViewBuilder let view: () -> Picture
@@ -153,7 +155,7 @@ struct SeatLayerPickerCardShell<Picture: View, Head: View, Parts: View, Answer: 
             VStack(spacing: 0) {
                 picture(shown: viewUp, height: viewUp ? plan?.view ?? viewHeight : 0)
                 words(besideClose: !viewUp, plan: plan)
-                foot(look: viewUp ? nil : look)
+                foot(look: other ?? (viewUp ? nil : look))
             }
             .overlay(alignment: .topTrailing) {
                 SeatLayerPickerCardClose(

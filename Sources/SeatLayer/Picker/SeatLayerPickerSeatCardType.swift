@@ -65,6 +65,10 @@ struct SeatLayerPickerCardType: Equatable {
     static let noteDetail = Self(
         size: SeatLayerPickerSizeTokens.confirmNoteFontSize, weight: .regular, line: 1.4
     )
+    /// The small line under a question that counts.
+    static let countDetail = Self(
+        size: SeatLayerPickerSizeTokens.confirmMetaFontSize, weight: .regular, line: 1.3
+    )
     static let tierName = Self(
         size: SeatLayerPickerSizeTokens.confirmTierFontSize, weight: .semibold, line: 1.3
     )

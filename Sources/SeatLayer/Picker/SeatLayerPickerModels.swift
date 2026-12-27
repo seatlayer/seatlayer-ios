@@ -17,10 +17,17 @@ public struct SeatLayerPickerEventDetails: Sendable, Equatable {
     public let timezone: String?
     public let locale: String?
     public let posterURL: String?
+    /// Whether tickets can not be bought online now.
     public let salesClosed: Bool
     /// The event's date as the page writes it, in its own language and time
     /// zone. Shown when sales are closed.
     public var startsAtLabel: String? = nil
+    /// Why `salesClosed`, in the map's own word: `setup` or `testable` before
+    /// sales have opened, `paused` or `live` once online sales have closed,
+    /// `ended` after the event. Nil when the map does not say.
+    public var salesState: String? = nil
+    /// Whether the box office sells on while `salesClosed` is true.
+    public var venueSelling: Bool = false
 }
 
 public struct SeatLayerPickerBranding: Sendable, Equatable {
@@ -174,7 +181,7 @@ public struct SeatLayerPickerCartLine: Sendable, Equatable {
     public let tierName: String?
     public let unitPrice: Double
     public let currency: String
-    public let quantity: Int
+    public internal(set) var quantity: Int
     public let seatId: String?
     public let sectionLabel: String?
     public let rowLabel: String?
@@ -182,6 +189,12 @@ public struct SeatLayerPickerCartLine: Sendable, Equatable {
     /// The suite this line is a part of, or nil for a ticket of its own. A
     /// suite has one line per seat, and each carries a part of its price.
     public internal(set) var suite: SeatLayerPickerSeatSuite?
+    /// While a hold runs, whether this line is on it. A seat the buyer chose
+    /// since is not, and nobody keeps it for them until the next hold.
+    ///
+    /// Nil without a hold, and with a map page that does not name
+    /// `cart-line-held-v1`: every line counts as held there.
+    public internal(set) var held: Bool?
 
     public var total: Double { unitPrice * Double(quantity) }
 }

@@ -26,6 +26,7 @@ public struct SeatLayerPickerSeatCardLayer: View {
     private let topInset: Double
     /// The band it stands on below the map.
     private let bottomInset: Double
+    private let asksForGuests: Bool
     private let onAction: ((SeatLayerPickerConfirmationAction, SelectedSeat) -> Void)?
     /// How far the foot of the screen is under the foot of the map, for a card
     /// that stands on it. Nil for one that floats over the map.
@@ -34,13 +35,22 @@ public struct SeatLayerPickerSeatCardLayer: View {
     @State private var cardHeight: Double = 0
     @StateObject private var lift = SeatLayerPickerSeatLiftBox()
 
+    /// - Parameters:
+    ///   - topInset: how much of the map your own chrome covers at its top.
+    ///   - bottomInset: the same at its foot.
+    ///   - asksForGuests: whether the card asks how many come to a table that takes
+    ///     a number of guests. Set it to false where your layout asks that itself:
+    ///     the table stays in `pendingTable` until `confirmTable(_:)`.
+    ///   - onAction: hears what the buyer did, once for each seat.
     public init(
         topInset: Double = 0,
         bottomInset: Double = 0,
+        asksForGuests: Bool = true,
         onAction: ((SeatLayerPickerConfirmationAction, SelectedSeat) -> Void)? = nil
     ) {
         self.topInset = topInset
         self.bottomInset = bottomInset
+        self.asksForGuests = asksForGuests
         self.onAction = onAction
     }
 
@@ -53,6 +63,7 @@ public struct SeatLayerPickerSeatCardLayer: View {
     }
 
     public var body: some View {
+        let _ = asksForGuests ? () : presentation.startTables(askedBy: .app)
         let subject = seatLayerPickerCardQuestion(
             presentation: presentation,
             controller: controller,
@@ -138,7 +149,8 @@ public struct SeatLayerPickerSeatCardLayer: View {
                     pressed: seatPoint,
                     others: subject.others.compactMap {
                         seatLayerPickerSeatPoint(of: $0, controller: controller)
-                    }
+                    },
+                    table: seatLayerPickerIsWholeTable(subject.seat)
                 ),
                 tint: slots.scrim,
                 sheetTop: ownSheetHeight > 0 ? Double(area.height) - ownSheetHeight : nil,
@@ -342,15 +354,21 @@ private struct SeatLayerPickerSeatNaming: ViewModifier {
     @Environment(\.seatLayerPickerStyle) private var style
     let subject: SeatLayerPickerCardSubject?
 
+    /// The question the page was told of last.
+    @State private var told: Question?
+
     /// What the page is told: the seat, and how many are asked for.
     private struct Question: Equatable {
         let id: String
         let seatId: String
+        let guests: Int?
         let count: Int?
 
-        /// Another number is the same question: the row that counts tells the
-        /// page of it.
-        static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+        /// Another number of seats is the same question: the row that counts
+        /// tells the page of it. Another number of guests is told here.
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.id == rhs.id && lhs.guests == rhs.guests
+        }
     }
 
     func body(content: Content) -> some View {
@@ -367,16 +385,21 @@ private struct SeatLayerPickerSeatNaming: ViewModifier {
         return Question(
             id: subject.id,
             seatId: subject.seat.id,
+            guests: subject.party?.guests,
             // One seat for a card that opens. A card that is back after the
             // view from its seat asks for those it had.
-            count: subject.question == .add && style.options.seatCard.showSeatsTogether
-                ? subject.seats.count
-                : nil
+            count: seatLayerPickerNumberNamed(
+                party: subject.party,
+                seats: subject.seats.count,
+                offersMore: subject.question == .add && style.options.seatCard.showSeatsTogether
+            )
         )
     }
 
     private func ask(_ question: Question?) {
-        if let question { controller.focusPoint.focus(question.seatId) }
+        // The points heard for the seat stay good while its card is up.
+        if let question, question.id != told?.id { controller.focusPoint.focus(question.seatId) }
+        told = question
         Task { await controller.setSelectionFocus(question?.seatId, count: question?.count) }
     }
 }

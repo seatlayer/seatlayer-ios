@@ -423,7 +423,7 @@ The canonical 29 parts are:
 | `seatConfirmation` | `SeatLayerPickerSeatConfirmation` | Wide only | The buyer is asked about a seat |
 | `confirmCard` | `SeatLayerConfirmCard` | Phone only | The buyer is asked about a seat |
 | `generalAdmissionPrompt` | `SeatLayerPickerGeneralAdmissionPrompt` | Both | The buyer pressed a standing area |
-| `tablePrompt` | `SeatLayerPickerTablePrompt` | Both | The buyer pressed a table that takes a number of guests |
+| `tablePrompt` | `SeatLayerPickerTablePrompt` | Both | The buyer pressed a table that takes a number of guests, and the seat card is one of your own, switched off, or not asked for (`confirmSelection: false`). The ready-made seat card asks for the guests itself, unless you give this builder. Your builder then asks alone, and a second press on the table offers to remove it. End it with `presentation.confirmTable(_:)` or `cancelTable()` |
 | `suiteRequest` | `SeatLayerSuiteRequestCard` | Both | The buyer pressed a suite sold on request |
 | `cartList` | `SeatLayerPickerCartList` | Both | There are tickets in the cart |
 | `cartSheet` | `SeatLayerPickerCartSheet` | Phone only | On the map. The wide layout has the side panel, whose parts have builders of their own |
@@ -435,7 +435,7 @@ The canonical 29 parts are:
 | `checkoutBar` | `SeatLayerPickerCheckoutBar` | Both | Always, with an empty cart too |
 | `loading` | `SeatLayerPickerLoadingView` | Both | From the start until the map has its place. It stands over the map; the wide layout's side panel has grey bars of its own |
 | `error` | `SeatLayerPickerErrorView` | Both | The page or the venue did not load |
-| `empty` | `SeatLayerPickerEmptyView` | Both | There is nothing to choose, or the event is closed or sold out |
+| `empty` | `SeatLayerPickerEmptyView` | Both | The event is sold out. Closed sales leave the map in sight, and the cart says why |
 | `accessPanel` | `SeatLayerPickerAccessPanel` | Both | The buyer's access ended or is not to be had |
 | `bookedOverlay` | `SeatLayerPickerBookedOverlay` | Both | The order is booked, unless `showBookedOverlay` is false |
 | `toast` | `SeatLayerPickerToastBand` | Both | Always. Wrap it or take it away: its words are not handed over |

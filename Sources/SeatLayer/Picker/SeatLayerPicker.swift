@@ -213,6 +213,8 @@ private struct SeatLayerPickerReadyLayout: View {
             colorScheme: colorScheme,
             snapshot: controller.snapshot
         )
+        let _ = presentation.startTables(askedBy: tableAsker)
+        let _ = presentation.giveBackFullAreas(builders[.generalAdmissionPrompt] == nil)
         VStack(spacing: 0) {
             if style.options.chrome.header {
                 SeatLayerPickerPartHost(.header) {
@@ -245,6 +247,7 @@ private struct SeatLayerPickerReadyLayout: View {
                 // foot of the map, so nothing cuts it off there.
                 if !usesWideLayout {
                     phoneSeatCardLayer
+                    placesLayer
                     suiteRequestLayer
                 }
 
@@ -256,6 +259,7 @@ private struct SeatLayerPickerReadyLayout: View {
             // taller than the room it is given.
             .environment(\.seatLayerPickerMapHeight, mapHeight)
             .environment(\.seatLayerPickerWideLayout, usesWideLayout)
+            .environment(\.seatLayerPickerChangesGuests, seatCardIsReadyMade)
             .background {
                 GeometryReader { geometry in
                     Color.clear
@@ -368,6 +372,9 @@ private struct SeatLayerPickerReadyLayout: View {
         .onChange(of: presentation.candidateSeat?.id) { _ in
             collapseSheetIfMapTakesOver(previousRung: previousRung, rung: previousRung)
         }
+        .onChange(of: presentation.activePrompt?.id) { _ in
+            collapseSheetIfMapTakesOver(previousRung: previousRung, rung: previousRung)
+        }
         .onChange(of: controller.lastError) { error in
             if let error { callbacks.onError?(error) }
         }
@@ -462,6 +469,7 @@ private struct SeatLayerPickerReadyLayout: View {
                     .padding(.trailing, wideRailWidth)
                     .accessibilitySortPriority(100)
                 }
+                placesLayer
                 suiteRequestLayer
             }
         }
@@ -489,7 +497,7 @@ private struct SeatLayerPickerReadyLayout: View {
     /// What stands over the map, its chrome and its cards.
     private func overlays(palette: SeatLayerPickerPalette) -> some View {
         ZStack {
-            if let prompt = presentation.activePrompt {
+            if let prompt = presentation.activePrompt, asksItself(prompt) {
                 promptLayer(prompt, palette: palette)
             }
 
@@ -705,8 +713,56 @@ private struct SeatLayerPickerReadyLayout: View {
         }
     }
 
-    /// A question about a standing area or a table, over a wash. The 3D scene
-    /// keeps its colours, and beside the map the wide panel stays as it is.
+    /// The card of a standing area, or of a table that the seat card does not ask
+    /// about. A page that has failed has nothing to ask about.
+    private var placesLayer: some View {
+        let prompt = presentation.activePrompt.flatMap {
+            asksItself($0) || seatCardAsks($0) ? nil : $0
+        }
+        return SeatLayerPickerPlacesLayer(
+            prompt: statusOverlayVisible ? nil : prompt,
+            topInset: topChromeHeight,
+            bottomInset: bottomChromeHeight,
+            screenFoot: usesWideLayout ? nil : screenFoot
+        )
+        .environment(\.seatLayerPickerOwnSheetHeight, ownSheetHeight)
+        .padding(.trailing, usesWideLayout ? wideRailWidth : 0)
+        .accessibilitySortPriority(100)
+        .onAppear { presentation.letTablesBeAsked(by: tableAsker) }
+        .onChange(of: tableAsker) { presentation.letTablesBeAsked(by: $0) }
+    }
+
+    /// Whether the seat card here is the ready-made one, on every width.
+    private var seatCardIsReadyMade: Bool {
+        style.options.chrome.confirmCard
+            && builders[.confirmCard] == nil && builders[.seatConfirmation] == nil
+    }
+
+    private var tableAsker: SeatLayerPickerTableAsker {
+        seatLayerPickerTableAsker(
+            readyMadeSeatCard: seatCardIsReadyMade,
+            confirmSelection: style.options.confirmSelection,
+            ownTablePrompt: builders[.tablePrompt] != nil
+        )
+    }
+
+    /// Whether `prompt` is about to be the seat card's question.
+    private func seatCardAsks(_ prompt: SeatLayerPickerPrompt) -> Bool {
+        guard case .table = prompt else { return false }
+        return tableAsker == .card
+    }
+
+    /// Whether `prompt` is a part of the app's, with a shape of its own, and stands
+    /// on the map as it is.
+    private func asksItself(_ prompt: SeatLayerPickerPrompt) -> Bool {
+        switch prompt {
+        case .generalAdmission: return builders[.generalAdmissionPrompt] != nil
+        case .table: return builders[.tablePrompt] != nil
+        }
+    }
+
+    /// A question with a shape of its own, over a wash. The 3D scene keeps its
+    /// colours, and beside the map the wide panel stays as it is.
     @ViewBuilder
     private func promptLayer(
         _ prompt: SeatLayerPickerPrompt,
@@ -1016,7 +1072,8 @@ private struct SeatLayerPickerReadyLayout: View {
         guard seatLayerPickerSheetShouldCollapse(
             detent: presentation.sheetDetent,
             cardIsUp: presentation.pendingSeat != nil || presentation.candidateSeat != nil
-                || presentation.receipt != nil || suiteIsAsked,
+                || presentation.receipt != nil || presentation.activePrompt != nil
+                || suiteIsAsked,
             previousRung: previousRung,
             rung: rung
         ) else { return }

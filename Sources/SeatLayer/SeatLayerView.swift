@@ -188,10 +188,7 @@ public final class SeatLayerView: UIView {
                 let consume = canConsumePrewarmedPage
                     && webHost.requestedPageURL == pageURL
                     && prewarmedState
-                    && seatLayerPickerPrewarmCanAnswer(
-                        loadedAt: webHost.loadedAt,
-                        now: ProcessInfo.processInfo.systemUptime
-                    )
+                    && webHost.canAnswer
                 canConsumePrewarmedPage = false
                 webHost.armMessageDelivery(replay: consume)
                 if !consume { webHost.load(pageURL) }
@@ -355,6 +352,11 @@ public final class SeatLayerView: UIView {
 
     private func handleEvent(name: String, payload: JSONValue?, owner: UUID?) {
         switch name {
+        case "page.opening":
+            // Its scripts are still coming. The chart can come beside them.
+            guard let payload = configuration?.preparePayload else { return }
+            Task { [client] in await client?.sendPrepare(payload: payload) }
+
         case "sys.ready":
             let info = ReadyInfo(payload)
             if bridgeProfile.hostsSession, info.protocolRevision != 2 {
@@ -853,7 +855,7 @@ public final class SeatLayerView: UIView {
 }
 
 /// native→web over `callAsyncJavaScript`.
-private final class WebViewChannel: BridgeChannel, @unchecked Sendable {
+final class WebViewChannel: BridgeChannel, @unchecked Sendable {
     private weak var webView: WKWebView?
 
     init(webView: WKWebView) {

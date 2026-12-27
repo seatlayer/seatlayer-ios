@@ -164,39 +164,54 @@ struct SeatLayerPickerSeatCardHead: View {
     }
 }
 
-/// "Seats together": how many seats beside each other the card asks about.
-struct SeatLayerPickerSeatsTogetherRow: View {
-    let count: SeatLayerPickerTogetherCount
+/// How many the card asks about: seats beside each other, standing tickets, or
+/// guests at a table.
+struct SeatLayerPickerCardCountRow: View {
+    let row: SeatLayerPickerCountRow
+    /// What the names of its parts begin with, for a test.
+    let identifier: String
     let palette: SeatLayerPickerPalette
-    let strings: SeatLayerPickerStrings
-    /// Asks for one seat more or one fewer, 1 or -1; nil while the picker is
-    /// busy.
+    /// Asks for one more or one fewer, 1 or -1; nil while the picker is busy.
     let onStep: ((Int) -> Void)?
 
     var body: some View {
         HStack(spacing: SeatLayerPickerSizeTokens.confirmStepGap) {
-            // The row carries these words for a screen reader.
-            Text(strings.text(.seatsTogether))
-                .seatLayerPickerCardText(.together)
-                .foregroundColor(palette.text)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityHidden(true)
-            step("minus", name: strings.text(.fewerSeats), by: -1, allowed: count.canTakeFewer)
-                .accessibilityIdentifier("seatlayer-confirmation-fewer")
-            Text(String(count.count))
+            VStack(alignment: .leading, spacing: 2) {
+                // The row carries these words for a screen reader.
+                Text(row.title)
+                    .seatLayerPickerCardText(.together)
+                    .foregroundColor(palette.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
+                if let detail = row.detail {
+                    Text(detail)
+                        .seatLayerPickerCardText(.countDetail)
+                        .foregroundColor(palette.mutedText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("\(identifier)-detail")
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if row.chooses {
+                step("minus", name: row.fewer, by: -1, allowed: row.canTakeFewer)
+                    .accessibilityIdentifier("\(identifier)-fewer")
+            }
+            Text(String(row.count))
                 .seatLayerPickerCardText(.count)
                 .foregroundColor(palette.text)
                 .fixedSize()
                 .frame(minWidth: SeatLayerPickerSizeTokens.confirmTogetherCountWidth)
                 .accessibilityAddTraits(.updatesFrequently)
-                .accessibilityIdentifier("seatlayer-confirmation-count")
-            step("plus", name: strings.text(.moreSeats), by: 1, allowed: count.canTakeMore)
-                .accessibilityIdentifier("seatlayer-confirmation-more")
+                .accessibilityIdentifier("\(identifier)-count")
+            if row.chooses {
+                step("plus", name: row.more, by: 1, allowed: row.canTakeMore)
+                    .accessibilityIdentifier("\(identifier)-more")
+            }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(strings.text(.seatsTogether))
-        .onChange(of: count.count) { count in
+        .accessibilityLabel(row.title)
+        .onChange(of: row.count) { count in
             UIAccessibility.post(notification: .announcement, argument: String(count))
         }
     }

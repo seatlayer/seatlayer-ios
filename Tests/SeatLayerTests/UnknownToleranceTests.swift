@@ -6,7 +6,7 @@ import XCTest
 final class UnknownToleranceTests: XCTestCase {
 
     func testHostedAndFixtureVersionsRemainDistinctAndPinned() {
-        XCTAssertEqual(SeatLayer.hostedWebVersion, "1.7.18")
+        XCTAssertEqual(SeatLayer.hostedWebVersion, "1.7.19")
         XCTAssertEqual(SeatLayer.legacyFixtureWebVersion, "0.59.0")
         XCTAssertEqual(
             SeatLayer.mobilePageURL.absoluteString,
@@ -143,7 +143,7 @@ final class UnknownToleranceTests: XCTestCase {
 
     func testBundleInfoAcceptsWebKitDoubleBackedProtocolRange() {
         let payload = JSONValue(foundation: [
-            "bundle": "1.7.18",
+            "bundle": "1.7.19",
             "protocol": ["min": 1.0, "max": 2.0],
             "capabilities": ["picker-session-v2"],
             "events": ["picker.snapshot"],
@@ -205,6 +205,20 @@ final class UnknownToleranceTests: XCTestCase {
         XCTAssertNil(payload["config"]?["publicKey"])
     }
 
+    func testOnlyAPublicEventIsAskedForWhileThePageLoads() {
+        var configuration = SeatLayerConfiguration(event: "ev_9", publicKey: "pk_live_9")
+        XCTAssertEqual(
+            configuration.preparePayload,
+            ["event": "ev_9", "publicKey": "pk_live_9"]
+        )
+        configuration.apiBase = "https://api.test"
+        XCTAssertEqual(configuration.preparePayload?["apiBase"]?.stringValue, "https://api.test")
+
+        configuration.buyerAccessToken = BuyerAccessToken(token: "bse_seed", expiresAt: 123)
+        XCTAssertNil(configuration.preparePayload)
+        XCTAssertNil(SeatLayerConfiguration(event: "ev_9").preparePayload)
+    }
+
     func testPrivateSelectionConfigurationMatchesTheMobileBridgeContract() {
         let configuration = SeatLayerConfiguration(
             event: "ev_private",
@@ -215,7 +229,8 @@ final class UnknownToleranceTests: XCTestCase {
             selectedObjects: ["A-1"],
             selectableObjects: ["A-1", "A-2"],
             numberOfPlacesToSelect: 2,
-            selectionValidators: [.minimumSelectedPlaces(2), .consecutiveSeats]
+            selectionValidators: [.minimumSelectedPlaces(2), .consecutiveSeats],
+            unselectableAsUnavailable: true
         )
 
         let config = configuration.initPayload()["config"]
@@ -224,6 +239,8 @@ final class UnknownToleranceTests: XCTestCase {
         XCTAssertEqual(config?["nativeAccessProvider"]?.boolValue, true)
         XCTAssertEqual(config?["selectedObjects"], .array(["A-1"]))
         XCTAssertEqual(config?["selectableObjects"], .array(["A-1", "A-2"]))
+        XCTAssertEqual(config?["unselectableAsUnavailable"], .bool(true))
+        XCTAssertNil(SeatLayerConfiguration(event: "ev").initPayload()["config"]?["unselectableAsUnavailable"])
         XCTAssertEqual(config?["numberOfPlacesToSelect"]?.intValue, 2)
         XCTAssertEqual(
             config?["selectionValidators"],

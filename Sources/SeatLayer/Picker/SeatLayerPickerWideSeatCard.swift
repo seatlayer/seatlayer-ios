@@ -135,10 +135,20 @@ private struct SeatLayerPickerWideSeatCard: View {
             ?? seatLayerPickerSeatPoint(of: subject.seat, controller: controller)
     }
 
+    /// What a table takes of the map. A second press names the table without it:
+    /// the snapshot still knows that.
+    private var table: CGSize? {
+        let id = subject.seat.id
+        let drawn = controller.snapshot?.selection.first { $0.id == id } ?? subject.seat
+        guard let size = drawn.screenSize, size.isComplete,
+              let width = size.width, let height = size.height else { return nil }
+        return CGSize(width: width, height: height)
+    }
+
     /// How tall the card may be. Beside its seat it covers nothing it asks
     /// about, with a view or without one.
     private func room(in map: CGSize, seat: CGPoint?) -> SeatLayerPickerCardRoom {
-        let room = seat.map { seatLayerPickerCardRoomBesideSeat(map: map, seat: $0) }
+        let room = seat.map { seatLayerPickerCardRoomBesideSeat(map: map, seat: $0, table: table) }
             ?? max(0, Double(map.height) - topInset - bottomInset
                 - SeatLayerPickerSizeTokens.confirmCardTopInset * 2)
         return SeatLayerPickerCardRoom(words: room, withView: room)
@@ -147,7 +157,7 @@ private struct SeatLayerPickerWideSeatCard: View {
     private func place(in map: CGSize, seat: CGPoint?) -> CGSize {
         let at: CGPoint
         if let seat {
-            at = seatLayerPickerCardBesideSeat(card: card, map: map, seat: seat)
+            at = seatLayerPickerCardBesideSeat(card: card, map: map, seat: seat, table: table)
         } else if inVenue {
             at = CGPoint(
                 x: max(0, (map.width - card.width) / 2),

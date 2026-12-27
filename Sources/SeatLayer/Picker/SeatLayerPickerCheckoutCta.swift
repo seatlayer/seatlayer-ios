@@ -57,6 +57,9 @@ public struct SeatLayerPickerCheckoutCtaInput: Sendable, Equatable {
     public var canCheckout: Bool
     /// Whether the event has stopped selling.
     public var salesClosed: Bool
+    /// Why, as `SeatLayerPickerEventDetails.salesState` has it. The button says
+    /// it, and after the event seats already held can not be paid for either.
+    public var salesState: String?
     /// Whether a general-admission or table prompt is unanswered.
     public var promptOpen: Bool
     /// Whether a seat's confirm card is still unanswered.
@@ -86,6 +89,7 @@ public struct SeatLayerPickerCheckoutCtaInput: Sendable, Equatable {
         label: String,
         canCheckout: Bool,
         salesClosed: Bool = false,
+        salesState: String? = nil,
         promptOpen: Bool = false,
         seatCardOpen: Bool = false,
         creatingHold: Bool = false,
@@ -101,6 +105,7 @@ public struct SeatLayerPickerCheckoutCtaInput: Sendable, Equatable {
         self.label = label
         self.canCheckout = canCheckout
         self.salesClosed = salesClosed
+        self.salesState = salesState
         self.promptOpen = promptOpen
         self.seatCardOpen = seatCardOpen
         self.creatingHold = creatingHold
@@ -148,9 +153,12 @@ public func seatLayerCheckoutCtaState(
         )
     }
 
-    // 1. Nothing else is worth saying about an event that has stopped selling,
-    //    unless the buyer already holds seats: those can still go to checkout.
-    if input.salesClosed, !input.holdActive { return reason(strings.text(.salesClosedCta)) }
+    // 1. Nothing else is worth saying about an event that does not sell, unless
+    //    the buyer already holds seats: until the event is over those can still
+    //    go to checkout.
+    if input.salesClosed, !input.holdActive || input.salesState == seatLayerPickerEventEnded {
+        return reason(SeatLayerPickerSalesClosedWords(state: input.salesState, strings: strings).button)
+    }
 
     // 2. A prompt the buyer has not answered. The places under it are already
     //    in the runtime's selection, so without this the button reads as live.

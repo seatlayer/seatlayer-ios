@@ -129,11 +129,13 @@ in the row, look around the view from a seat, and go back to the overview or the
 map without confirming the seat. They appear when the event's map supports them.
 
 **Prepare the picker in advance (optional).** Call `SeatLayerPicker.prewarm()`
-before you navigate to the picker. It holds no event data or credentials and is
-used by the next picker that opens.
+when the event screen appears. With the `configuration` you will open, the event's map
+comes in advance too, for an event with a public key and with a page that names
+`page-prepare-v1`. The next picker that opens uses it. It is let go after five minutes
+or on a memory warning, and `SeatLayerPicker.cancelPrewarm()` lets it go early.
 
 ```swift
-Task { try await SeatLayerPicker.prewarm() }
+Task { try await SeatLayerPicker.prewarm(configuration: configuration) }
 ```
 
 **Stay current when the buyer returns.** The ready SwiftUI picker observes
@@ -294,7 +296,11 @@ zones, each zone with what it starts at.
 
 **Opens in 3D.** A chart whose author chose "Opens in 3D" in the Designer opens in
 3D. Set `initialBuyerView: .map` or `.venue3D` in `SeatLayerPickerOptions` to
-decide it in the app. Where 3D cannot be shown the map stays.
+decide it in the app. `open3DFromSeats: 500` opens a chart left on Automatic in 3D
+from 500 seats on; it needs a page that names `first-view-by-size-v1`. Where 3D cannot
+be shown the map stays. `leaveSlow3D: true`
+takes a picker that opened in 3D back to the map, with a message, on a device that
+draws 3D too slowly; it needs a page that names `leave-slow-3d-v1`.
 
 **Choose from a list.** With a map page that names `seat-list-v1` the Map | 3D
 control has a third part, List: the sections, the rows of the one that is open,
@@ -339,6 +345,11 @@ let options = SeatLayerPickerOptions(
 A seat's own price wins over its category's. New options reach the open map, as
 does `controller.setPricing(pricing)`. These prices are for display: charge from
 your server.
+
+**Only some seats.** `SeatLayerConfiguration(selectableObjects: ["A-1", "A-2"])` lets
+this buyer choose those seats and no others, a guest's own for example.
+`unselectableAsUnavailable: true` shows the others as unavailable, with a map page
+that names `unselectable-unavailable-v1`.
 
 **Levels.** `SelectedSeat.floorId` and `levelName` name a seat's level on a chart
 with two or more.
@@ -440,7 +451,10 @@ turn. In your own screen observe `controller.waitingLine`, whose `line` has a
 It changes once a second during a countdown, so observe it only where you draw
 it. When `button.joins` is true, a press calls `controller.joinLine()`. While
 the line speaks for a sale that has not opened, `snapshot.event.salesClosed`
-can be true: print the line's words and not "sales closed".
+can be true: print the line's words and not "sales closed". Without a line
+`snapshot.event.salesState` says why sales are closed: `setup` or `testable`
+before they open, `paused` or `live` once online sales have closed (with
+`venueSelling` where the box office sells on), and `ended` after the event.
 `controller.notices` has the page's short messages ("It's your turn"), and
 `controller.selectionLimits` the ticket limit when a tap runs into it.
 
@@ -504,10 +518,10 @@ is composed from the same public surface.
 | `bestAvailable` | `SeatLayerBestSeatsForm` | Quantity/category/zone request |
 | `seatConfirmation` | `SeatLayerPickerSeatConfirmation` | Seat/tier decision on a tablet |
 | `confirmCard` | `SeatLayerConfirmCard` | Seat/tier decision on a phone |
-| `generalAdmissionPrompt` | `SeatLayerPickerGeneralAdmissionPrompt` | GA quantity decision |
-| `tablePrompt` | `SeatLayerPickerTablePrompt` | Variable-table quantity decision |
+| `generalAdmissionPrompt` | `SeatLayerPickerGeneralAdmissionPrompt` | The card of a standing area: ticket type and number |
+| `tablePrompt` | `SeatLayerPickerTablePrompt` | How many guests at a table. The ready-made seat card asks it itself; this is for a seat card of your own. In a layout of your own that asks for the guests itself: `SeatLayerConfirmCard(asksForGuests: false)` |
 | `suiteRequest` | `SeatLayerSuiteRequestCard` | A suite sold on request, and the form that asks for it |
-| `cartList` | `SeatLayerPickerCartList` | Confirmed lines, a whole suite as one, and removal |
+| `cartList` | `SeatLayerPickerCartList` | Confirmed lines, a whole suite as one, and removal. `changesGuests: true` puts "Change" on a table where `SeatLayerConfirmCard` stands too |
 | `cartSheet` | `SeatLayerPickerCartSheet` | A phone's expandable cart, under the waiting line's note |
 | `venue3D` | `SeatLayerVenue3D` | Runtime-authored 3D navigation chrome |
 | `seatViewChrome` | `SeatLayerSeatViewChrome` | Panorama caption and inspection chrome |
@@ -517,7 +531,7 @@ is composed from the same public surface.
 | `checkoutBar` | `SeatLayerPickerCheckoutBar` | Quantity, total, Continue, or the waiting line's words |
 | `loading` | `SeatLayerPickerLoadingView` | From the start until the map has its place |
 | `error` | `SeatLayerPickerErrorView` | A page or a venue that did not load, with "Try again" |
-| `empty` | `SeatLayerPickerEmptyView` | Empty, sold-out, sales-closed truth |
+| `empty` | `SeatLayerPickerEmptyView` | Sold-out truth over the map |
 | `accessPanel` | `SeatLayerPickerAccessPanel` | Expired or unavailable access, with its one action |
 | `bookedOverlay` | `SeatLayerPickerBookedOverlay` | "You're all set" once a hand-off is booked |
 | `toast` | `SeatLayerPickerToastBand` | Short notices on the map, with their action, and the page's own messages |

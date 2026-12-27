@@ -62,6 +62,12 @@ final class PickerPanelTests: XCTestCase {
         XCTAssertFalse(offers(closed: true, tickets: 0))
     }
 
+    func testAnEmptyCartHasNoHeadingWhileSalesAreClosed() {
+        XCTAssertTrue(SeatLayerPickerPanelModel.headsSeats(salesClosed: false, tickets: 0))
+        XCTAssertFalse(SeatLayerPickerPanelModel.headsSeats(salesClosed: true, tickets: 0))
+        XCTAssertTrue(SeatLayerPickerPanelModel.headsSeats(salesClosed: true, tickets: 2))
+    }
+
     func testInLargeTextThePanelScrollsAsOneList() {
         XCTAssertFalse(SeatLayerPickerPanelModel.scrollsAsOneList(textScale: 1))
         XCTAssertFalse(SeatLayerPickerPanelModel.scrollsAsOneList(textScale: 1.24))

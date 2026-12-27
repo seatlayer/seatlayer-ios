@@ -212,12 +212,15 @@ struct SeatLayerPickerCardClose: View {
     }
 }
 
-/// A way to look at the seat before answering.
+/// What else there is to press on a card: a way to look at the seat before
+/// answering, or another answer.
 struct SeatLayerPickerCardLook {
-    let symbol: String
+    /// The drawing before the words; nil for words alone.
+    let symbol: String?
     let label: String
     /// What a screen reader hears, where that is more than `label`.
     let name: String
+    var identifier = "seatlayer-confirmation-look"
     /// Nil while the picker is busy.
     let action: (() -> Void)?
 }
@@ -236,10 +239,12 @@ struct SeatLayerPickerCardLookButton: View {
         let resting = onPicture ? seatLayerPickerPlateInk : palette.text
         Button { look.action?() } label: {
             HStack(spacing: SeatLayerPickerSizeTokens.confirmLookGap) {
-                SeatLayerPickerCardGlyph(
-                    symbol: look.symbol,
-                    box: SeatLayerPickerSizeTokens.confirmLookIconSize
-                )
+                if let symbol = look.symbol {
+                    SeatLayerPickerCardGlyph(
+                        symbol: symbol,
+                        box: SeatLayerPickerSizeTokens.confirmLookIconSize
+                    )
+                }
                 // In very large text a long word for it takes a second line.
                 Text(look.label)
                     .seatLayerPickerCardText(onPicture ? .look : .quiet)
@@ -263,7 +268,7 @@ struct SeatLayerPickerCardLookButton: View {
         .buttonStyle(SeatLayerPickerCardPressStyle())
         .disabled(look.action == nil)
         .accessibilityLabel(look.name)
-        .accessibilityIdentifier("seatlayer-confirmation-look")
+        .accessibilityIdentifier(look.identifier)
     }
 
     private var ground: Color {
@@ -289,8 +294,10 @@ struct SeatLayerPickerCardLookButton: View {
         boldText: Bool
     ) -> Double {
         2 * SeatLayerPickerSizeTokens.confirmBodyPadX
-            + SeatLayerPickerSizeTokens.confirmLookIconSize
-            + SeatLayerPickerSizeTokens.confirmLookGap
+            + (look.symbol == nil
+                ? 0
+                : SeatLayerPickerSizeTokens.confirmLookIconSize
+                    + SeatLayerPickerSizeTokens.confirmLookGap)
             + SeatLayerPickerCardType.quiet.width(
                 of: look.label,
                 dynamicTypeSize: dynamicTypeSize,

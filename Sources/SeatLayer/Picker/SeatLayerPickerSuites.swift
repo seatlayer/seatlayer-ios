@@ -213,8 +213,8 @@ func seatLayerPickerLinesNamingSuites(
 /// The seat the next seat card asks about: the one tapped last, or for a suite
 /// the first of its seats, because the page selects all of them on one tap.
 ///
-/// A variable table has a prompt of its own. A suite with an answered seat is
-/// answered.
+/// A table that takes a number of guests is one of them only where the seat card
+/// asks for that number (`tables`). A suite with an answered seat is answered.
 ///
 /// Several seats on one card (`together`) are one question, asked of the
 /// pressed one. The others are never asked about on their own: once that seat
@@ -222,10 +222,11 @@ func seatLayerPickerLinesNamingSuites(
 func seatLayerPickerNextQuestion(
     in selection: [SelectedSeat],
     answered: Set<String>,
-    together: SeatLayerSeatsTogether? = nil
+    together: SeatLayerSeatsTogether? = nil,
+    tables: Bool = false
 ) -> SelectedSeat? {
     var waiting = selection.filter { seat in
-        guard seat.objectType?.rawValue != "table" || seat.bookingMode != "variable",
+        guard tables || !seatLayerPickerAsksForParty(seat),
               SeatLayerPickerProjections.seatIdentity(seat) != nil else { return false }
         return !seatLayerPickerIsAnswered(seat, in: selection, answered: answered)
     }
@@ -325,25 +326,39 @@ func seatLayerPickerTicketsTowardLimit(_ snapshot: SeatLayerPickerSnapshot) -> I
 /// One card of the cart list, under the identity the list draws it with.
 struct SeatLayerPickerCartRow: Equatable {
     let id: String
-    /// The ticket, or the first line of the suite.
+    /// The ticket, the first line of the suite, or the first of the same
+    /// standing tickets with the number of all of them.
     let line: SeatLayerPickerCartLine
     /// The suite the card stands for, or nil for one ticket.
     let suite: SeatLayerPickerSuite?
+    /// The lines that leave the cart with the card's ×. One line of a suite
+    /// gives back all of it.
+    let labels: [String]
 }
 
-/// The cards of the cart: one per ticket, and one per suite where its first
-/// line stood.
+/// The cards of the cart: one per ticket, one per suite where its first line
+/// stood, and one for the standing tickets of an area that are the same.
+///
+/// The card of standing tickets keeps its identity while their number changes.
 func seatLayerPickerCartRows(
     _ lines: [SeatLayerPickerCartLine],
     suites: [SeatLayerPickerSuite]
 ) -> [SeatLayerPickerCartRow] {
     var seen = Set<String>()
-    return zip(seatLayerPickerCartRowIdentities(lines), lines).compactMap { identity, line in
-        guard let suite = seatLayerPickerSuite(line.suite, in: suites) else {
-            return SeatLayerPickerCartRow(id: identity, line: line, suite: nil)
+    let together = seatLayerPickerStandingTogether(lines)
+    return zip(seatLayerPickerCartRowIdentities(together), together).compactMap { identity, line in
+        if let suite = seatLayerPickerSuite(line.suite, in: suites) {
+            guard seen.insert(suite.id).inserted else { return nil }
+            return SeatLayerPickerCartRow(
+                id: "suite:\(suite.id)", line: line, suite: suite, labels: [line.label]
+            )
         }
-        guard seen.insert(suite.id).inserted else { return nil }
-        return SeatLayerPickerCartRow(id: "suite:\(suite.id)", line: line, suite: suite)
+        return SeatLayerPickerCartRow(
+            id: seatLayerPickerStandingKey(line).map { "standing:\($0)" } ?? identity,
+            line: line,
+            suite: nil,
+            labels: seatLayerPickerStandingLike(line, in: lines).map(\.label)
+        )
     }
 }
 
@@ -366,9 +381,15 @@ func seatLayerPickerNamesWithSuites(_ labels: [String], suites: [String: String]
     }
 }
 
-/// What was booked, by name: each ticket's label, and a suite's name once.
+/// What was booked, by name: each ticket's label, a suite's name once, and the
+/// standing tickets of an area that are the same once with their number,
+/// "Dance Floor × 3".
 func seatLayerPickerBookedNames(_ lines: [SeatLayerPickerCartLine]) -> [String] {
-    seatLayerPickerOneLinePerSuite(lines).map { $0.suite?.name ?? $0.label }
+    seatLayerPickerStandingTogether(seatLayerPickerOneLinePerSuite(lines)).map { line in
+        if let suite = line.suite { return suite.name }
+        let name = seatLayerPickerFirstWord(line.displayLabel, line.label) ?? line.label
+        return line.objectType == "ga" && line.quantity > 1 ? "\(name) × \(line.quantity)" : name
+    }
 }
 
 // MARK: - The seat card

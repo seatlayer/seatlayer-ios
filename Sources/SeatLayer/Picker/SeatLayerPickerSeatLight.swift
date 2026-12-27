@@ -21,12 +21,18 @@ struct SeatLayerPickerSeatLight: Equatable {
 ///
 /// Its middle is the middle of the box around them, and it reaches as much
 /// further as the farthest of them is from there. A single seat, and a pressed
-/// seat without a point, have the light as it is around one.
+/// seat without a point, have the light as it is around one. A `table` that is
+/// sold as one has its point in the middle, and the light reaches its chairs.
 func seatLayerPickerSeatLight(
     pressed: CGPoint?,
-    others: [CGPoint]
+    others: [CGPoint],
+    table: Bool = false
 ) -> SeatLayerPickerSeatLight {
-    guard let pressed, !others.isEmpty else { return SeatLayerPickerSeatLight() }
+    guard let pressed, !others.isEmpty else {
+        return SeatLayerPickerSeatLight(
+            spread: table ? SeatLayerPickerSizeTokens.confirmTableLight : 0
+        )
+    }
     let seats = [pressed] + others
     var (low, high) = (pressed, pressed)
     for seat in others {

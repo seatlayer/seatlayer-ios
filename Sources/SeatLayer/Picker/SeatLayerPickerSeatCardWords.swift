@@ -76,11 +76,11 @@ func seatLayerPickerSeatCardNames(
         sameName(kind, section) ? "" : kind,
         bought?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     ]
-    if let table = seatLayerPickerTableIdentity(seat, strings: strings, inCart: inCart),
-       let name = table.last {
+    // How many come to a table is a question of the card's own, further down.
+    if seatLayerPickerIsWholeTable(seat) {
         return SeatLayerPickerSeatCardNames(
-            place: joined(facts + table.dropLast().map { "\($0.word) \($0.value)" }),
-            title: "\(name.word) \(name.value)"
+            place: joined(facts),
+            title: seatLayerPickerTableTitle(seatLayerPickerTableName(seat), strings: strings)
         )
     }
     return SeatLayerPickerSeatCardNames(
@@ -128,18 +128,20 @@ private func seatTitle(
             ? strings.text(.seatsAlone, replacing: ["seats": numbers])
             : strings.text(.seatAlone, replacing: ["seat": numbers])
     }
-    // The sentence has the word for a row in it. A box, a bench or a chart's
-    // own word stands in its place.
+    // The sentence has the word for a row in it. A box, a bench, a table or a
+    // chart's own word stands in its place.
     let word = seatLayerPickerRowWord(seat, strings: strings)
+    let place = seatLayerPickerNameWithWord(word, row)
     let sentence = several
         ? strings.text(.rowSeats, replacing: ["row": row, "seats": numbers])
         : strings.text(.rowSeat, replacing: ["row": row, "seat": numbers])
-    if sameName(word, strings.text(.rowWord)) || sentence.lowercased().contains(word.lowercased()) {
+    if sameName(word, strings.text(.rowWord))
+        || (place != row && sentence.lowercased().contains(word.lowercased())) {
         return sentence
     }
     return several
-        ? strings.text(.placeSeats, replacing: ["place": "\(word) \(row)", "seats": numbers])
-        : strings.text(.placeSeat, replacing: ["place": "\(word) \(row)", "seat": numbers])
+        ? strings.text(.placeSeats, replacing: ["place": place, "seats": numbers])
+        : strings.text(.placeSeat, replacing: ["place": place, "seat": numbers])
 }
 
 /// Everything a card is about, as the one sentence that names it to a screen
@@ -166,10 +168,14 @@ struct SeatLayerPickerSeatCardPrice: Equatable {
 /// page has not said what one of them costs: a part of a sum is no price.
 ///
 /// A whole suite has one price of its own; what its seats carry are parts.
+///
+/// - Parameter guests: how many the buyer has said come to a table; nil for the
+///   table's own number.
 func seatLayerPickerSeatCardPrice(
     _ seats: [SelectedSeat],
     suite: SeatLayerPickerSuite?,
     tierId: String?,
+    guests: Int? = nil,
     fallbackCurrency: String?
 ) -> SeatLayerPickerSeatCardPrice? {
     let fallback = fallbackCurrency ?? "USD"
@@ -178,12 +184,14 @@ func seatLayerPickerSeatCardPrice(
             SeatLayerPickerSeatCardPrice(total: $0, each: nil, currency: suite.currency ?? fallback)
         }
     }
-    // A table that is sold whole costs its price for each guest, as in the cart.
-    let guests = seats.flatMap { Array(repeating: $0, count: seatLayerPickerGuests(of: $0)) }
-    let quotes = guests.compactMap {
+    // A table that is sold as one costs its price for each guest, as in the cart.
+    let places = seats.flatMap {
+        Array(repeating: $0, count: max(1, guests ?? seatLayerPickerGuests(of: $0)))
+    }
+    let quotes = places.compactMap {
         SeatLayerPickerTiering.quote(for: $0, preferred: tierId, fallbackCurrency: fallbackCurrency)
     }
-    guard let first = quotes.first, quotes.count == guests.count else { return nil }
+    guard let first = quotes.first, quotes.count == places.count else { return nil }
     return SeatLayerPickerSeatCardPrice(
         total: quotes.reduce(0) { $0 + $1.amount },
         each: quotes.count > 1 && quotes.allSatisfy { $0.amount == first.amount } ? first.amount : nil,

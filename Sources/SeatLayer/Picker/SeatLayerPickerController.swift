@@ -32,7 +32,12 @@ public final class SeatLayerPickerController: ObservableObject {
     var lastFailure: (error: SeatLayerError, failure: SeatLayerPickerActionFailure)?
     @Published public internal(set) var availabilityOutcome: SeatLayerPickerAvailabilityOutcome?
     @Published public internal(set) var holdLapse: SeatLayerPickerHoldLapse?
-    @Published public internal(set) var generalAdmissionCandidate: GAArea?
+    @Published public internal(set) var generalAdmissionCandidate: GAArea? {
+        didSet { if generalAdmissionCandidate?.id != oldValue?.id { chosenPlaces = nil } }
+    }
+    /// What the buyer has set on the card of that area. The card is drawn anew
+    /// where the layout changes, and goes on from here.
+    var chosenPlaces: SeatLayerPickerChosenPlaces?
     /// The suite without a price that the buyer has pressed, whose card is up,
     /// or nil.
     ///
@@ -239,6 +244,12 @@ public final class SeatLayerPickerController: ObservableObject {
     let accessUnavailableSubject = PassthroughSubject<BuyerAccessUnavailableEvent, Never>()
     let selectedObjectUnavailableSubject = PassthroughSubject<SelectedObjectUnavailableEvent, Never>()
     let seatRetapSubject = PassthroughSubject<SelectedSeat, Never>()
+    /// A standing area that has just been pressed, once it is the candidate.
+    let areaPressSubject = PassthroughSubject<GAArea, Never>()
+    /// How many commands are choosing seats. What comes into the selection
+    /// meanwhile is their choice, and no press.
+    private var commandsChoosing = 0
+    var appIsChoosing: Bool { commandsChoosing > 0 }
     let noticeSubject = PassthroughSubject<SeatLayerPickerNotice, Never>()
     let selectionLimitSubject = PassthroughSubject<Int, Never>()
     /// Where the focused seat is on screen, every camera frame (`seat-focus-point-v1`).
@@ -303,6 +314,8 @@ public final class SeatLayerPickerController: ObservableObject {
     @discardableResult
     public func selectObjects(_ objects: [String]) async throws -> SeatLayerPickerSnapshot? {
         try validateNonEmpty(objects, named: "objects")
+        commandsChoosing += 1
+        defer { commandsChoosing -= 1 }
         return try await mutation("picker.selectObjects", [
             "objects": .array(objects.map(JSONValue.string)),
         ])
@@ -324,6 +337,8 @@ public final class SeatLayerPickerController: ObservableObject {
     @discardableResult
     public func selectCategories(_ categoryKeys: [String]) async throws -> SeatLayerPickerSnapshot? {
         try validateNonEmpty(categoryKeys, named: "categoryKeys")
+        commandsChoosing += 1
+        defer { commandsChoosing -= 1 }
         return try await mutation("picker.selectCategories", [
             "categoryKeys": .array(categoryKeys.map(JSONValue.string)),
         ])
@@ -351,6 +366,28 @@ public final class SeatLayerPickerController: ObservableObject {
     public func removeCartLine(label: String) async throws -> SeatLayerPickerSnapshot? {
         try validateNonEmpty(label, named: "label")
         return try await mutation("picker.removeCartLine", ["label": .string(label)])
+    }
+
+    /// Takes several lines off the cart: with one command where the page has
+    /// `cart-lines-remove-v1`, and with one after the other where it has not.
+    ///
+    /// The first refusal ends it. The lines taken off before it stay off.
+    @discardableResult
+    public func removeCartLines(_ labels: [String]) async throws -> SeatLayerPickerSnapshot? {
+        try validateNonEmpty(labels, named: "labels")
+        if labels.count > 1, removesCartLinesAtOnce {
+            return try await mutation("picker.removeCartLine", [
+                "labels": .array(labels.map(JSONValue.string)),
+            ])
+        }
+        var latest = snapshot
+        for label in labels { latest = try await removeCartLine(label: label) }
+        return latest
+    }
+
+    /// Whether one command takes several lines off the cart.
+    var removesCartLinesAtOnce: Bool {
+        supports(capability: "cart-lines-remove-v1", command: "picker.removeCartLine")
     }
 
     @discardableResult
@@ -575,6 +612,7 @@ public final class SeatLayerPickerController: ObservableObject {
         guard isReady else { return }
         leaveSuiteRequest()
         generalAdmissionCandidate = area
+        areaPressSubject.send(area)
     }
 
     public func dismissGeneralAdmissionCandidate() {

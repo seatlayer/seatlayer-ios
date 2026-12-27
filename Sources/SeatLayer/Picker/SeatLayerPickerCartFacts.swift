@@ -1,6 +1,6 @@
 import Foundation
 
-/// What a cart card says under its name.
+/// What a cart card says: a place, and where in it a ticket is.
 
 /// One fact about a ticket: the word that says what it is, and its value.
 /// Either may be empty: "2 tickets" is all word, a bare label all value.
@@ -19,11 +19,17 @@ struct SeatLayerPickerCartFact: Equatable {
     }
 }
 
-/// A cart card's words: its name, and the facts under it.
+/// A cart card's words: its name, and the facts behind it.
 struct SeatLayerPickerCartCardText: Equatable {
     /// The section, the suite, the table or the standing area.
     let name: String
     let facts: [SeatLayerPickerCartFact]
+    /// A numbered seat's row, "Row D"; nil for everything else.
+    var row: SeatLayerPickerCartFact?
+    /// A numbered seat's number, "6"; nil for everything else.
+    var seatNumber: String?
+    /// The ticket type, where the buyer had one to choose.
+    var type = ""
 
     /// "Row D · Seat 6 · Adult".
     var line: String { facts.map(\.text).joined(separator: seatLayerPickerFactSeparator) }
@@ -31,8 +37,8 @@ struct SeatLayerPickerCartCardText: Equatable {
 
 /// Works out what the card of `line` says.
 ///
-/// A seat says its row and its number, a table its guests, a whole suite the
-/// page's own words, a standing area how many tickets it holds. The ticket type
+/// A seat says its row, or its table, and its number, a table that is sold as one
+/// its guests, a whole suite the page's own words, a standing area how many tickets it holds. The ticket type
 /// follows only where the buyer had one to choose (`tierChoices` of two or
 /// more). The category is left out: its colour leads the card. On a chart with
 /// no sections it names the card instead.
@@ -62,28 +68,36 @@ func seatLayerPickerCartCardText(
 
     let name: String
     var facts: [SeatLayerPickerCartFact]
+    var rowFact: SeatLayerPickerCartFact?
     switch line.objectType {
     case "ga":
         name = seatLayerPickerFirstWord(line.displayLabel, line.sectionLabel) ?? label
         facts = [SeatLayerPickerCartFact(word: strings.ticketCount(line.quantity))]
-    case "table":
+    case "table" where number == nil:
         let table = row ?? seatLayerPickerFirstWord(line.displayLabel, seat?.displayLabel) ?? label
-        name = "\(strings.text(.tableWord)) \(table)"
-        facts = [SeatLayerPickerCartFact(word: strings.text(.guestsWord), value: "\(line.quantity)")]
+        name = seatLayerPickerTableTitle(table, strings: strings)
+        facts = [SeatLayerPickerCartFact(
+            word: seatLayerPickerGuestCount(line.quantity, strings: strings)
+        )]
     default:
         name = section ?? (category.isEmpty ? label : category)
         facts = []
         let shortRow = seatLayerPickerRowLabel(row, section: section, sectionCode: sectionCode)
         if !shortRow.isEmpty {
-            facts.append(SeatLayerPickerCartFact(
-                word: seat.map { seatLayerPickerRowWord($0, strings: strings) }
-                    ?? strings.text(.rowWord),
-                value: shortRow
-            ))
+            let word = seat.map { seatLayerPickerRowWord($0, strings: strings) }
+                ?? seatLayerPickerRowWord(objectType: line.objectType, strings: strings)
+            // A table's name may have the word already, and says it once.
+            let named = seatLayerPickerNameWithWord(word, shortRow)
+            let fact = SeatLayerPickerCartFact(
+                word: String(named.prefix(word.count)),
+                value: String(named.dropFirst(word.count + 1))
+            )
+            facts.append(fact)
+            if number != nil { rowFact = fact }
         }
         // A label that is not a seat number stands without the word for a seat.
         let place = number ?? label
-        if !place.isEmpty, place.lowercased() != name.lowercased() {
+        if !place.isEmpty, number != nil || place.lowercased() != name.lowercased() {
             let word = seat.map { seatLayerPickerSeatWord($0, strings: strings) }
                 ?? strings.text(line.objectType == "booth" ? .placeWord : .seatWord)
             facts.append(SeatLayerPickerCartFact(
@@ -93,7 +107,13 @@ func seatLayerPickerCartCardText(
         }
     }
     if !tier.isEmpty { facts.append(SeatLayerPickerCartFact(word: tier)) }
-    return SeatLayerPickerCartCardText(name: name, facts: facts)
+    return SeatLayerPickerCartCardText(
+        name: name,
+        facts: facts,
+        row: rowFact,
+        seatNumber: rowFact == nil ? nil : number,
+        type: tier
+    )
 }
 
 /// `text` with its spaces kept, so that a line wraps between two facts and

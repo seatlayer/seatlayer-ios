@@ -2,7 +2,7 @@
 
 ## 0.10.0
 
-**The map: 1.7.16 to 1.7.18**
+**The map: 1.7.16 to 1.7.19**
 
 **Added**
 
@@ -20,12 +20,107 @@
   price for the dates chosen, the ticket types and seats together. The dates open in the
   card, and a press on one leaves it out.
 - **A very large hall opens sooner in a Season or a run.**
+- **`open3DFromSeats: 500` opens a large hall in 3D,** where the chart's author left
+  "Opens in" on Automatic, with a map page that names `first-view-by-size-v1`. A smaller
+  hall opens in the map, as every such chart did.
+- **`leaveSlow3D: true` leaves 3D where the device draws it too slowly,** with a map page
+  that names `leave-slow-3d-v1`. A picker that opened in 3D goes back to the map and a
+  message says why. A buyer who pressed 3D, or chose a seat in it, stays.
+- **`SeatLayerConfiguration(unselectableAsUnavailable: true)` shows the seats left out of
+  `selectableObjects` as unavailable,** on the map, in 3D and in the list, with a map page
+  that names `unselectable-unavailable-v1`. They looked free, and a press on one did
+  nothing.
+
+**Improved**
+
+- **The cart takes much less room.** The seats of one row share a card: "215 · Row 28"
+  and "4 × €80" once, and each seat as its number with a × of its own. Seats with
+  different prices stand beside theirs, and seats with a note or a view to open are
+  listed one under the other. A ticket alone in its row is one line instead of two. The
+  line under the total says a shared row once as well: "215 · Row 28 · 5, 6, 10".
+- **A ticket added after the seats were held looks like one.** Its outline is dashed, and
+  the button says "Secure 2 more & checkout" for as many as the page says are not held.
+  Where your app has the hold, only the seats on it have the lock, and the new ones can
+  be swiped out of the cart again. It needs a map page that names `cart-line-held-v1`. In
+  your own cart: `held` on a cart line.
+- **Standing tickets have the seat card.** It says what the place is and costs, and how
+  many tickets are left, and the button carries the number and the total: "Add 2 tickets ·
+  €50". An area that is sold to one party asks for its guests. The words come from the
+  page: `displayLabel`, `displayType` and `entrance` of `GAArea`.
+- **A table that is sold as one has the whole seat card,** with the view from it. "Guests"
+  asks how many come, "2 to 6 at this table", the price is the one of them all, and the
+  button says "Add table for 4". A table sold whole says that nobody else sits there.
+- **The guests of a table can be changed in the cart.** "Table V6 · 4 guests · Change"
+  opens the card again, with "Keep 4 guests", "Change to 5 guests" and "Remove table"; a
+  second press on the table does the same. In a cart of your own,
+  `SeatLayerPickerCartList(changesGuests: true)` puts "Change" there where
+  `SeatLayerConfirmCard` stands too.
+- **The map goes with the card of a table,** with a map page that names `table-card-v1`.
+  As many chairs are marked as guests come, a table at the edge of the screen comes into
+  sight as a whole, and on a wide screen the card leaves its chairs free. For a card of
+  your own: `setSelectionFocus(table.id, count: guests)`, and `screenSize` of the table.
+- **`SeatLayerConfirmCard` asks about a table of any size.** A layout of your own needs no
+  `SeatLayerPickerTablePrompt` beside it, and where that is up, the card leaves the table
+  to it. Where your layout asks for the guests in a way of its own, write
+  `SeatLayerConfirmCard(asksForGuests: false)`. The ready-made picker uses the prompt
+  where you replace the seat card or give a `tablePrompt`.
+- **Standing tickets that are the same are one line in the cart:** "Dance Floor · 2
+  tickets · Standard €50", with one × that takes them off together. With a map page that
+  names `cart-lines-remove-v1` they leave with one command. The list after the booking
+  says "Dance Floor × 3". In your own cart: `controller.removeCartLines(…)`.
+- **`SeatLayerPicker.prewarm(configuration:)` prepares the picker of one event.** With a
+  map page that names `page-prepare-v1` the event's map is there before the buyer opens
+  it. Without a configuration it prepares the page alone, as before.
+- **The map comes sooner,** with a map page that names `page-prepare-v1`. It asks for the
+  event while it loads, not after it.
+- **Seven measures of the old cart card are deprecated,** and keep their values:
+  `cartCardLineGap`, `cartNameLineHeight` and `cartFactLineHeight` of
+  `SeatLayerPickerSizeTokens`, and `cartCardName`, `cartCardPosition`, `cartCardValue` and
+  `cartCardAmount` of `SeatLayerPickerTypeTokens`.
+
+**Changed**
+
+- **The map stays in sight while sales are closed.** A card about closed sales stood in
+  the middle of it, and a press on the map did nothing. The buyer can look around now,
+  and the cart says why nothing can be bought, the side panel of an iPad too. The part
+  `empty` is asked for a sold-out event only.
 
 **Fixed**
 
+- **A seat nobody has is "available" in English, never "free".** "Free" is the word for
+  a price of 0. It stood beside the kinds of seat in the accessibility list, and in the
+  words after a hold has ended.
+- **The number of seats in the accessibility list is never cut.** Longer words, Greek
+  ones for example, take their room from the name beside them, and in large type the
+  number stands under the name.
+- **The picker says why tickets can not be bought.** An event that has not opened yet
+  reads "Sales haven't opened yet", one whose online sales are over "Online sales have
+  closed" with the box office where it sells on, and a past one "This event has ended"
+  with its date. All three read as an event whose sales had closed. It needs a map page
+  that sends `event.salesState`; an older page keeps the words it had. New:
+  `SeatLayerPickerEventDetails.salesState` and `venueSelling`, and `salesState` of
+  `SeatLayerPickerCheckoutCtaInput`.
+- "Find seats together" is not drawn while sales are closed.
+- Long words about closed sales leave the event's name its half of the header.
+- **While sales are closed a press on the map is given back,** and a message says why. The
+  seat went into a cart that could not be paid. In a layout of your own the press is given
+  back without a message.
+- **A standing area with nothing for this order opens no card.** A message says that it is
+  sold out, or that the order is full.
+- **Two tickets taken out quickly both go.** The second one stayed, with an error.
+- **A second press on a ticket that no card asked about offers to take it out,** with
+  `confirmSelection: false` and after your app's checkout. The card asked to add it.
+- **A seat card that can't take its ticket out says why.** It stayed open without a word.
+- **A chair of table 5 says "Table 5, seat 3".** The seat card said "Row 5", and the cart
+  left the number of the chair out.
+- **A cart card says the seat's number in a section of the same name.** Seat 6 in section
+  6 stood there with its row only.
+- **A ticket that leaves the cart closes its place.** The cards under it jumped up. A
+  swiped card goes on out at the finger's speed, is asked for at once, and comes back
+  if its ticket stays.
 - **The card of a table that is sold whole says what all of its guests cost.** It gave
   the price of one guest, and the cart then the whole amount. The price of one stands
-  under it.
+  over it.
 - **The close button closes the picker, at once and from everywhere.** It took one step
   back instead, out of the section or the open cart, and in a venue without zones or
   while the map was loading it did nothing at all. If your app counted on the step

@@ -81,7 +81,13 @@ public struct SeatLayerPickerCartSheet: View {
         }
         .onPreferenceChange(SeatLayerPickerCartContentHeightKey.self) { value in
             guard value.isFinite else { return }
-            contentHeight = value
+            // Lower with the place of a ticket that closes, and at once as high
+            // as a new one needs.
+            withAnimation(value < contentHeight && hasTickets
+                ? seatLayerPickerAnimation(.sheet, reduceMotion: reduceMotion)
+                : nil) {
+                contentHeight = value
+            }
         }
         .onPreferenceChange(SeatLayerPickerOfferHeightKey.self) { value in
             guard value.isFinite else { return }
@@ -288,7 +294,7 @@ public struct SeatLayerPickerCartSheetFoot: View {
             colorScheme: colorScheme,
             snapshot: controller.snapshot
         )
-        let closed = seatLayerPickerSalesClosedWithNoHold(
+        let closed = seatLayerPickerClosedForThisBuyer(
             controller.snapshot,
             lineSpeaks: controller.lineShape.speaks
         )
@@ -515,11 +521,11 @@ public struct SeatLayerPickerCartTotalLine: View {
         Text(summary)
             .seatLayerPickerFont(size: SeatLayerPickerCartBar.countFont, weight: .semibold)
             .foregroundColor(ink)
-            // The page's own words for the cart can be longer than a number of
-            // tickets, and are never cut.
+            // Why sales are closed, and the page's own words for the cart, can
+            // be longer than a number of tickets, and are never cut.
             .lineLimit(
-                !closed && (presentation.confirmedCartTotals.quantity == 0
-                    || presentation.confirmedCountText != nil) ? 2 : 1
+                closed || presentation.confirmedCartTotals.quantity == 0
+                    || presentation.confirmedCountText != nil ? 2 : 1
             )
     }
 
@@ -550,14 +556,16 @@ public struct SeatLayerPickerCartTotalLine: View {
     }
 
     private var closed: Bool {
-        seatLayerPickerSalesClosedWithNoHold(
+        seatLayerPickerClosedForThisBuyer(
             controller.snapshot,
             lineSpeaks: controller.lineShape.speaks
         )
     }
 
     private var summary: String {
-        if closed { return style.strings.text(.salesClosed) }
+        if closed {
+            return SeatLayerPickerSalesClosedWords(controller.snapshot, strings: style.strings).title
+        }
         let totals = presentation.confirmedCartTotals
         guard totals.quantity > 0 else { return style.strings.text(.noSeatsSelected) }
         return presentation.confirmedCountText ?? style.strings.ticketCount(totals.quantity)
@@ -579,7 +587,13 @@ public struct SeatLayerPickerCartTotalLine: View {
                 seatLayerPickerEventDateLine($0.event, locale: style.strings.resolvedLocale)
             }
         }
-        let line = seatLayerPickerCartSeatsLine(presentation.confirmedCartLines)
+        let strings = style.strings
+        let selection = controller.snapshot?.selection ?? []
+        let line = seatLayerPickerCartSeatsLine(presentation.confirmedCartLines) { line in
+            let seat = selection.first { $0.label == line.label }
+            return seat.map { seatLayerPickerRowWord($0, strings: strings) }
+                ?? seatLayerPickerRowWord(objectType: line.objectType, strings: strings)
+        }
         return line.isEmpty ? nil : line
     }
 }
@@ -607,17 +621,6 @@ var seatLayerPickerSheetTypeCeiling: DynamicTypeSize {
 }
 
 #endif
-
-/// Sales have closed and the buyer holds nothing: the cart row says so and
-/// offers no button. Seats already held can still go to checkout, and an event
-/// whose waiting line speaks has not opened yet.
-func seatLayerPickerSalesClosedWithNoHold(
-    _ snapshot: SeatLayerPickerSnapshot?,
-    lineSpeaks: Bool = false
-) -> Bool {
-    guard let snapshot else { return false }
-    return snapshot.event.salesClosed && !snapshot.hold.active && !lineSpeaks
-}
 
 /// The event's date: the page's own `startsAtLabel` where it sent one, else
 /// the start in the buyer's locale and the event's time zone.

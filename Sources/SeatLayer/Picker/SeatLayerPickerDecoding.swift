@@ -165,7 +165,9 @@ private func decodePickerEvent(_ value: JSONValue?) -> SeatLayerPickerEventDetai
         locale: item["locale"]?.stringValue,
         posterURL: item["posterUrl"]?.stringValue,
         salesClosed: item["salesClosed"]?.boolValue ?? false,
-        startsAtLabel: item["startsAtLabel"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
+        startsAtLabel: item["startsAtLabel"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 },
+        salesState: nonEmpty(item["salesState"]?.stringValue),
+        venueSelling: item["venueSelling"]?.boolValue ?? false
     )
 }
 
@@ -325,7 +327,8 @@ private func decodeCartLine(
         sectionLabel: item["sectionLabel"]?.stringValue,
         rowLabel: item["rowLabel"]?.stringValue,
         seatNumber: item["seatNumber"]?.stringValue,
-        suite: decodeSeatLayerPickerLineSuite(item, label: label)
+        suite: decodeSeatLayerPickerLineSuite(item, label: label),
+        held: item["held"]?.boolValue
     )
 }
 
