@@ -21,6 +21,10 @@ extension SeatLayerPickerController {
     /// card, and a seat in sight stays where it is. Call it once the card has its
     /// height, and again when the height changes: the view goes to a seat once for
     /// its press.
+    ///
+    /// The view from a seat looks at the part over the card. Call it again when the
+    /// buyer goes to that view or comes back with the card up, and with a `covered` of
+    /// 0 once the card is gone.
     public func seatOverCard3D(_ seatId: String, covered: Double) async {
         let trimmed = seatId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard supportsSeatOverCard3D, !trimmed.isEmpty, covered.isFinite else { return }
@@ -42,6 +46,8 @@ struct SeatLayerPickerSceneCover: Equatable {
     let seatId: String
     let covered: Double
     let mapHeight: Double
+    /// The buyer looks from a seat.
+    var looking = false
 }
 
 private struct SeatLayerPickerSceneCoverSender: ViewModifier {
@@ -49,9 +55,9 @@ private struct SeatLayerPickerSceneCoverSender: ViewModifier {
     let cover: SeatLayerPickerSceneCover?
 
     func body(content: Content) -> some View {
-        // Not while the buyer looks from a seat; back in the venue it is told anew.
-        let looking = controller.snapshot?.map.view3DTargetSeatId != nil
-        let told = looking ? nil : cover
+        // Told anew when the buyer goes to the view from a seat or comes back.
+        var told = cover
+        told?.looking = controller.snapshot?.map.view3DTargetSeatId != nil
         return content.task(id: told) {
             guard let cover = told, cover.covered > 0 else { return }
             // Map and card hold still first.
