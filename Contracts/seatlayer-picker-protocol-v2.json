@@ -179,7 +179,7 @@
         },
         "host": {
           "platform": "ios",
-          "sdk": "0.10.0"
+          "sdk": "1.0.0"
         },
         "surface": {
           "kind": "picker",

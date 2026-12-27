@@ -6,8 +6,8 @@
 [![iOS](https://img.shields.io/badge/iOS-%E2%89%A515-000000.svg)](https://developer.apple.com/ios/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-111827.svg)](LICENSE)
 
-> **Latest release: 0.10.0.** Add it with Swift Package Manager from this
-> repository's `v0.10.0` tag.
+> **Latest release: 1.0.0.** Add it with Swift Package Manager from this
+> repository's `v1.0.0` tag.
 
 The official SeatLayer iOS seat map SDK for Swift and SwiftUI adds an
 interactive seating chart and a ready-made native seat picker to ticketing apps.
@@ -63,7 +63,7 @@ Or declare it explicitly in a manifest:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/seatlayer/seatlayer-ios.git", from: "0.10.0")
+    .package(url: "https://github.com/seatlayer/seatlayer-ios.git", from: "1.0.0")
 ]
 ```
 
@@ -652,6 +652,37 @@ What can come in any update:
 - Changes to how the ready-made picker looks and moves. Your own theme, styles and parts stay as you set them.
 
 Each version of the SDK loads one fixed version of the map page. That page changes only when you update the SDK.
+
+## Moving from 0.x to 1.0
+
+1.0 is 0.10 without what did nothing, and with the command names of the other
+SeatLayer SDKs. An app that uses `SeatLayerPicker` with its options, style and
+callbacks builds as it is. Swift Package Manager does not take 1.0 by itself: change
+the version of the package to `from: "1.0.0"`, or in Xcode to "Up to Next Major
+Version" from 1.0.0.
+
+These have a new name. The old one works until 2.0, and Xcode offers to replace it:
+
+| 0.x | 1.0 |
+| --- | --- |
+| `removeCartLine(label:)` | `removeObject(_:)` |
+| `holdGeneralAdmission(areaId:quantity:…)` of the picker | `setGeneralAdmissionQuantity(areaId:quantity:…)` |
+| `setLimitedViewFilter(_:)` | `setLimitedViewHidden(_:)` |
+| `setVenue3DNavigationMode(_:)` | `set3DNavigationMode(_:)` |
+| `setInteractionEnabled(_:)` | `setMapInteractionEnabled(_:)` |
+| `rejectHandoff(_:)`, with the id | `rejectCheckoutHandoff(_:)`, with the handoff |
+| `SeatLayerPickerChromeOptions(dock:)` | `SeatLayerPickerChromeOptions(showDockBar:)` |
+
+These are gone:
+
+- `SeatLayerPickerAttribution` and `attribution` of the chrome options, which drew
+  nothing.
+- `phoneZoom` and `phoneFit` of the chrome options. `zoom` and `fit` count on a phone
+  as well.
+- `compact` of `SeatLayerPickerBuyerViewControl`, `SeatLayerPickerSeatNotes` and
+  `SeatLayerPickerTicketTiers`, which changed nothing.
+- `SeatLayerPickerSizeTokens` and the other token lists, and helpers that measure,
+  move and word the ready-made parts. Put a number of your own where you used one.
 
 ## Forward compatibility
 
