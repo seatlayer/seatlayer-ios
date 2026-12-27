@@ -229,6 +229,26 @@ final class SeatCardPressTests: XCTestCase {
         XCTAssertEqual(order, order.sorted(), "\(labels)")
     }
 
+    func testFilmOfThePicker() async throws {
+        let stage = open(SeatCardEvent(most: 4), photograph: SeatCardStage.picture())
+        await stage.warm()
+        try await stage.show(.picker(.phone), moving: true)
+        try await stage.settle(turns: 30)
+        let add = try XCTUnwrap(stage.element("seatlayer-confirmation-answer"))
+        try filmNow(stage, "add", 64) { _ = add.press() }
+        try await stage.settle(turns: 40)
+        try filmNow(stage, "opens", 40) { stage.presentation.sheetDetent = .open }
+        try await stage.settle(turns: 20)
+        try filmNow(stage, "closes", 40) { stage.presentation.sheetDetent = .peek }
+        try await stage.settle(turns: 20)
+    }
+
+    private func filmNow(
+        _ stage: SeatCardStage, _ name: String, _ pictures: Int, _ start: () -> Void
+    ) throws {
+        try stage.film(name, pictures: pictures, start)
+    }
+
     // MARK: - Standing still
 
     /// Nothing on a card that waits moves: no light crosses its button, and

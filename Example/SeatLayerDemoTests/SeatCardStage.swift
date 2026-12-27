@@ -334,9 +334,10 @@ final class SeatCardStage {
         _ place: Place = .alone(),
         size: CGSize = GoldenCanvas.size,
         text: DynamicTypeSize = .large,
-        rightToLeft: Bool = false
+        rightToLeft: Bool = false,
+        moving: Bool = false
     ) async throws -> UIWindow {
-        SeatLayerPickerMotion.capturing = true
+        SeatLayerPickerMotion.capturing = !moving
         ScreenReader.wake()
         let root = ZStack {
             Color.white
@@ -345,7 +346,7 @@ final class SeatCardStage {
         .environment(\.colorScheme, .light)
         .environment(\.dynamicTypeSize, text)
         .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
-        .transaction { $0.disablesAnimations = true }
+        .transaction { if !moving { $0.disablesAnimations = true } }
         let hosting = UIHostingController(rootView: root)
         hosting.view.frame = CGRect(origin: .zero, size: size)
         let window: UIWindow
@@ -386,6 +387,42 @@ final class SeatCardStage {
     /// asked for. Not callable from an async context under Swift 6.
     private func turnRunLoop() {
         RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+    }
+
+    /// The foot of the screen, picture by picture.
+    func film(_ name: String, pictures: Int = 40, _ start: () -> Void) throws {
+        let window = try XCTUnwrap(windows.last)
+        let crop = CGRect(x: 0, y: window.bounds.height - 420, width: window.bounds.width, height: 420)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.preferredRange = .standard
+        func shot() -> UIImage {
+            UIGraphicsImageRenderer(size: crop.size, format: format).image { _ in
+                window.drawHierarchy(
+                    in: CGRect(x: 0, y: -crop.minY, width: window.bounds.width, height: window.bounds.height),
+                    afterScreenUpdates: false
+                )
+            }
+        }
+        var shots = [shot()]
+        var times = [0]
+        start()
+        let began = Date()
+        for _ in 1..<pictures {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.012))
+            shots.append(shot())
+            times.append(Int(Date().timeIntervalSince(began) * 1_000))
+        }
+        print("FILM \(name) \(times)")
+        let size = CGSize(width: 398 * 8, height: 428 * ((pictures + 7) / 8))
+        let sheet = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor.gray.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            for (index, shot) in shots.enumerated() {
+                shot.draw(at: CGPoint(x: 398 * (index % 8), y: 428 * (index / 8)))
+            }
+        }
+        try sheet.pngData()?.write(to: GoldenStore.url(for: "film-\(name)"))
     }
 
     // MARK: - What is on it
