@@ -80,7 +80,7 @@ final class PickerRenamedCommandsTests: XCTestCase {
         let controller = SeatLayerPickerController(
             transport: page,
             bundleInfo: BundleInfo([
-                "bundle": "1.7.19",
+                "bundle": "1.8.0",
                 "protocol": ["min": 2, "max": 2],
                 "capabilities": .array(["venue-3d-controls-v1"]),
                 "commands": .array(Self.expected.map { .string($0.name) }),

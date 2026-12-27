@@ -151,7 +151,7 @@
       "k": "hello",
       "t": "sys.hello",
       "p": {
-        "bundle": "1.7.19",
+        "bundle": "1.8.0",
         "protocol": {
           "min": 2,
           "max": 2
