@@ -46,6 +46,28 @@ final class PickerListViewTests: XCTestCase {
         )
     }
 
+    func testAnAppCanTakeTheListOut() throws {
+        let noList = SeatLayerPickerOptions(enableList: false)
+        let map = try snapshot(["buyerView": "map"])
+        XCTAssertEqual(views(map, venue3D: true, list: true, options: noList), [true, false])
+        let flat = try snapshot(["buyerView": "map"], venue3D: false)
+        XCTAssertEqual(views(flat, venue3D: true, list: true, options: noList), [false, false])
+        // A list the app has opened all the same can be left.
+        let list = try snapshot(["buyerView": "list"], venue3D: false)
+        XCTAssertEqual(views(list, venue3D: true, list: true, options: noList), [false, true])
+
+        XCTAssertEqual(noList.bridgeConfig["enableList"], .bool(false))
+        XCTAssertEqual(noList.bridgeConfig["initialBuyerView"], "chart")
+        XCTAssertNil(SeatLayerPickerOptions().bridgeConfig["enableList"])
+        for enable3D in [true, false] {
+            XCTAssertEqual(
+                SeatLayerPickerOptions(enable3D: enable3D, enableList: false, initialBuyerView: .list)
+                    .bridgeConfig["initialBuyerView"],
+                "map"
+            )
+        }
+    }
+
     func testOverTheListTheMapsButtonsAreAwayAndTheFiltersStay() throws {
         for wide in [false, true] {
             let onMap = plan(try snapshot(["buyerView": "map"]).map, wide: wide)

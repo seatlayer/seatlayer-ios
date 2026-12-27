@@ -325,6 +325,13 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
     public var confirmSelection: Bool
     public var enableBestAvailable: Bool
     public var enable3D: Bool
+    /// Whether the Map | 3D | List control offers the list.
+    ///
+    /// `false` makes a picker with only the map and 3D, and an
+    /// ``initialBuyerView`` of `.list` then opens the map.
+    /// ``SeatLayerPickerController/setBuyerView(_:flyToSeatId:resetView:)`` still opens the list, and
+    /// the control names it for as long as it is up.
+    public var enableList: Bool
     /// What the picker opens on: the view the chart's author chose, the map, the
     /// venue in 3D, or the list of seats. The buyer can always go to the map. A
     /// page without `first-view-v1` opens on the map.
@@ -397,6 +404,7 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
         confirmSelection: Bool = true,
         enableBestAvailable: Bool = true,
         enable3D: Bool = true,
+        enableList: Bool = true,
         initialBuyerView: SeatLayerInitialBuyerView = .chart,
         enableSeatView: Bool = true,
         holdTtlMs: Int? = nil,
@@ -426,6 +434,7 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
         self.confirmSelection = confirmSelection
         self.enableBestAvailable = enableBestAvailable
         self.enable3D = enable3D
+        self.enableList = enableList
         self.initialBuyerView = initialBuyerView
         self.enableSeatView = enableSeatView
         self.holdTtlMs = holdTtlMs
@@ -466,7 +475,10 @@ public struct SeatLayerPickerOptions: Sendable, Equatable {
             "hideEventDetails": .bool(hideEventDetails),
             "panelCollapsed": .bool(panelInitiallyCollapsed),
         ]
-        if enable3D || initialBuyerView == .list {
+        if !enableList { config["enableList"] = .bool(false) }
+        if !enableList && initialBuyerView == .list {
+            config["initialBuyerView"] = .string(SeatLayerInitialBuyerView.map.rawValue)
+        } else if enable3D || initialBuyerView == .list {
             config["initialBuyerView"] = .string(initialBuyerView.rawValue)
         }
         if let normalizedHoldTtlMs { config["holdTtlMs"] = .int(normalizedHoldTtlMs) }

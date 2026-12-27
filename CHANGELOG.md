@@ -14,6 +14,8 @@
   `setBuyerView("list")`, `supportsSeatList` and `snapshot.map.isList`.
 - **`initialBuyerView: .list` opens the picker in the list,** with a map page that
   names `first-view-list-v1`. An older page opens on the map.
+- **`enableList: false` in `SeatLayerPickerOptions` takes the list out,** for a picker
+  with only the map and 3D.
 - **3D opens at once from the map.** The venue is drawn behind the map while the buyer
   looks at it, and again when they come back to the app.
 - **A Season or a run opens with the seat card of any event:** the view from the seat, the
@@ -87,6 +89,20 @@
 
 **Fixed**
 
+- **Under the total a table is "Table 7".** It said "7", which reads like a row or a
+  seat. The cart named it right already.
+- **A step back in 3D closes the seat card first,** before it leaves the 3D view.
+- **On a tablet a small hall can be zoomed out again.** `−` stayed off after `+` until a
+  card was opened and closed.
+- **On an iPad the ticket is seen flying to the cart.** It went behind the side panel.
+- **On an iPad the test mode sign stands beside the way back out of a section,** no
+  longer on it.
+- **The sheet with the accessibility and colour options has one colour down to its
+  foot.** A grey strip stood under the last row.
+- **The outline of a venue that stands while the map loads is drawn cleanly.** Slanting
+  lines tied its rows together, and the light that passed over them wiped them out.
+- **An event whose sales closed long ago no longer says that they have just closed.**
+  The header says why, as in the other SDKs.
 - **A seat nobody has is "available" in English, never "free".** "Free" is the word for
   a price of 0. It stood beside the kinds of seat in the accessibility list, and in the
   words after a hold has ended.
@@ -151,10 +167,15 @@
 - **An offer stands beside the name of its ticket type,** as in the other SDKs. It took
   a line of its own, also where there was room.
 - **A picker that opens in 3D shows no flat map first.** The venue is built beside the map,
-  and its picture stays until 3D stands.
+  and its picture stays until 3D stands. The page
+  opens in the app's colours, so it builds 3D once.
 - **A Season lists only the ticket types it sells.** The others stood there without a use.
 - **A hold whose answer never came is asked for again,** and the buyer keeps the seats they
   had when other seats are taken instead.
+- **"Look around" and "Add table for 2" stand beside each other wherever both fit.** On a
+  tablet they stood under one another, and the higher card covered chairs of its own table.
+- **A press right after a card has closed counts.** The map took none for half a second,
+  so a buyer who closed one seat and pressed the next had to press again.
 - **A curved block carries its name in its middle.**
 - **The thin lines over a ticket's notes and between the filters are as clear as every
   other line.** They could hardly be seen.

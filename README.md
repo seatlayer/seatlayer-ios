@@ -306,7 +306,8 @@ draws 3D too slowly; it needs a page that names `leave-slow-3d-v1`.
 control has a third part, List: the sections, the rows of the one that is open,
 and a button for every free seat, with VoiceOver too. `setBuyerView("list")` opens
 it from a button of your own, and `initialBuyerView: .list` opens the picker in it,
-with a page that names `first-view-list-v1`.
+with a page that names `first-view-list-v1`. `enableList: false` takes the list out,
+for a picker with only the map and 3D.
 
 **3D made ready ahead.** While the buyer looks at the map the page makes 3D ready,
 so that it opens at once. `prepare3D: false` waits for the press and saves a

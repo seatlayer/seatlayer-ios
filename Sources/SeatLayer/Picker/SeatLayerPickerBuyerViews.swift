@@ -4,7 +4,8 @@ import Foundation
 struct SeatLayerPickerBuyerViews: Equatable, Sendable {
     /// The venue in 3D, where the event has it and the page can draw it.
     let venue3D: Bool
-    /// The seats as a list, where the page has one.
+    /// The seats as a list, where the page has one and the app lets it be offered.
+    /// One that is up always counts, so the buyer can leave a list the app has opened.
     let list: Bool
 
     /// Whether there is a control at all.
@@ -26,5 +27,6 @@ struct SeatLayerPickerBuyerViews: Equatable, Sendable {
             && supportsVenue3D
             && snapshot.capabilities.contains("venue3d")
         list = supportsSeatList
+            && (options.enableList || snapshot.map.buyerView == "list")
     }
 }

@@ -366,6 +366,34 @@ final class PickerMapChromeModelTests: XCTestCase {
         XCTAssertTrue(plan.showsBackToVenue, "the wide layout keeps the corner disc")
     }
 
+    func testASmallHallZoomedInCanBeZoomedOutAgain() throws {
+        // Its seats show from the start, so the page reports no change of rung
+        // and `atVenueFit` stays as it was before the press.
+        for atVenueFit in [true, false, nil] as [Bool?] {
+            let plan = SeatLayerPickerMapControlModel.plan(
+                map: try makeSnapshot(rung: "seats", atVenueFit: atVenueFit, canZoomOut: true).map,
+                chrome: SeatLayerPickerChromeOptions(),
+                wide: true,
+                onMap: true,
+                offersVenue3D: false,
+                offersColorblind: false,
+                offersAccessibility: true
+            )
+            XCTAssertFalse(plan.isRetired(.zoomOut), "\(String(describing: atVenueFit))")
+        }
+
+        let venue = SeatLayerPickerMapControlModel.plan(
+            map: try makeSnapshot(rung: "sections").map,
+            chrome: SeatLayerPickerChromeOptions(),
+            wide: true,
+            onMap: true,
+            offersVenue3D: false,
+            offersColorblind: false,
+            offersAccessibility: true
+        )
+        XCTAssertTrue(venue.isRetired(.zoomOut))
+    }
+
     func testTheImmersiveSceneUnmountsTheWholeColumn() throws {
         let plan = SeatLayerPickerMapControlModel.plan(
             map: try makeSnapshot().map,

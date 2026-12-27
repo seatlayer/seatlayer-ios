@@ -589,11 +589,11 @@ public struct SeatLayerPickerCartTotalLine: View {
         }
         let strings = style.strings
         let selection = controller.snapshot?.selection ?? []
-        let line = seatLayerPickerCartSeatsLine(presentation.confirmedCartLines) { line in
+        let line = seatLayerPickerCartSeatsLine(presentation.confirmedCartLines, rowWord: { line in
             let seat = selection.first { $0.label == line.label }
             return seat.map { seatLayerPickerRowWord($0, strings: strings) }
                 ?? seatLayerPickerRowWord(objectType: line.objectType, strings: strings)
-        }
+        }, tableTitle: { seatLayerPickerTableTitle($0, strings: strings) })
         return line.isEmpty ? nil : line
     }
 }

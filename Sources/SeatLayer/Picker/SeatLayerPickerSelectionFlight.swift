@@ -24,6 +24,8 @@ public struct SeatLayerPickerSelectionFlightPlan: Sendable, Equatable {
     public let end: SeatLayerPickerSelectionFlightPoint
     public let durationMilliseconds: Int
     public let skipped: Bool
+    /// Past the cart is the end of the screen: the chip stops there.
+    var calm = false
 }
 
 /// One successful native confirmation. The UUID intentionally makes two
@@ -104,7 +106,8 @@ public enum SeatLayerPickerSelectionFlight {
             durationMilliseconds: SeatLayerPickerMotionDurationTokens.confirmFlight,
             // Not created at all under reduced motion: an indicator that
             // appears and vanishes in the same frame is just a flicker.
-            skipped: reduceMotion
+            skipped: reduceMotion,
+            calm: layout == .wide
         )
     }
 
@@ -133,9 +136,11 @@ public enum SeatLayerPickerSelectionFlight {
 
     /// How much of the way the chip has made at `time`, both from 0 to 1: the
     /// value of `motion.curve.spring`. It is at the cart after two fifths of
-    /// the time, goes a tenth past it and comes back.
-    static func way(at time: Double) -> Double {
+    /// the time, goes a tenth past it and comes back. A `calm` chip goes on
+    /// `motion.curve.easeEnter`, which never passes the cart.
+    static func way(at time: Double, calm: Bool = false) -> Double {
         let t = min(1, max(0, time))
+        let curve = calm ? SeatLayerPickerCurveTokens.easeEnter : SeatLayerPickerCurveTokens.spring
         func bezier(_ first: Double, _ second: Double, _ part: Double) -> Double {
             let rest = 1 - part
             return 3 * rest * rest * part * first + 3 * rest * part * part * second + part * part * part
@@ -144,17 +149,13 @@ public enum SeatLayerPickerSelectionFlight {
         var high = 1.0
         for _ in 0 ..< 24 {
             let middle = (low + high) / 2
-            if bezier(SeatLayerPickerCurveTokens.spring.x1, SeatLayerPickerCurveTokens.spring.x2, middle) < t {
+            if bezier(curve.x1, curve.x2, middle) < t {
                 low = middle
             } else {
                 high = middle
             }
         }
-        return bezier(
-            SeatLayerPickerCurveTokens.spring.y1,
-            SeatLayerPickerCurveTokens.spring.y2,
-            (low + high) / 2
-        )
+        return bezier(curve.y1, curve.y2, (low + high) / 2)
     }
 
     /// How big the chip is at `progress` of its time, and how much of it is
@@ -355,7 +356,7 @@ private struct SeatLayerPickerFlightStep: ViewModifier, Animatable {
 
     func body(content: Content) -> some View {
         let point = SeatLayerPickerSelectionFlight.place(
-            at: SeatLayerPickerSelectionFlight.way(at: time),
+            at: SeatLayerPickerSelectionFlight.way(at: time, calm: plan.calm),
             in: plan
         )
         let figure = SeatLayerPickerSelectionFlight.scaleAndOpacity(at: time)

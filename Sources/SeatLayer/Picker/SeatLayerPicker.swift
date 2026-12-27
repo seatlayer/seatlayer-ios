@@ -556,6 +556,11 @@ private struct SeatLayerPickerReadyLayout: View {
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             }
 
+            if usesWideLayout {
+                sidePanel(palette: palette)
+            }
+
+            // Over the panel, where a tablet's ticket lands.
             if let flight = presentation.selectionFlight,
                let flightColor = selectionFlightColor(flight, palette: palette) {
                 SeatLayerPickerSelectionFlightOverlay(
@@ -566,10 +571,6 @@ private struct SeatLayerPickerReadyLayout: View {
                     anchors: flightAnchors
                 )
                 .id(flight.id)
-            }
-
-            if usesWideLayout {
-                sidePanel(palette: palette)
             }
 
             // Over the map alone: beside it the panel keeps its own shape
@@ -681,6 +682,7 @@ private struct SeatLayerPickerReadyLayout: View {
             showVenueWhileLoading: builders[.loading] == nil
         )
         .covered(by: decision.venueInsets)
+        .shown(in3D: controller.snapshot?.map.isVenue3D == true)
         .spoken(asOneElement: controller.mapIsOneElement(voiceOver: voiceOver)
             ? SeatLayerPickerMapWords(
                 strings: style.strings,
@@ -840,7 +842,8 @@ private struct SeatLayerPickerReadyLayout: View {
                             SeatLayerPickerTestModeIndicator()
                             Spacer(minLength: 0)
                         }
-                        .padding(.horizontal, 10)
+                        .padding(.leading, testBadgeStart)
+                        .padding(.trailing, 10)
                         .padding(.top, testBadgeTop)
                         Spacer(minLength: 0)
                     }
@@ -848,6 +851,14 @@ private struct SeatLayerPickerReadyLayout: View {
             }
         }
         .allowsHitTesting(false)
+    }
+
+    /// Beside the way back out of a section, which has the same corner.
+    private var testBadgeStart: Double {
+        guard decision.backDiscInCorner else { return 10 }
+        return SeatLayerPickerSizeTokens.mapAnchorInset
+            + SeatLayerPickerSizeTokens.mapControlSize
+            + SeatLayerPickerSizeTokens.mapAnchorGap
     }
 
     private var testBadgeTop: Double {

@@ -1,5 +1,11 @@
 import Foundation
 
+/// Whether sales have closed while the buyer looks on. An event that opens with
+/// its sales closed says so in its header, and has not just closed.
+func seatLayerPickerSalesJustClosed(before: Bool?, now: Bool?) -> Bool {
+    before == false && now == true
+}
+
 /// What the picker says about an event whose tickets can not be bought now: one
 /// reason, in the same words in every place.
 struct SeatLayerPickerSalesClosedWords: Sendable, Equatable {

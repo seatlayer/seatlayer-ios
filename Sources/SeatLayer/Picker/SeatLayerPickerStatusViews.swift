@@ -3,11 +3,10 @@ import SwiftUI
 
 /// The venue, not a spinner.
 ///
-/// A spinner says only "something is happening"; three concentric seating
-/// shells around a stage say what is arriving, and they say it in the chart's
-/// own shape. The shells breathe slowly under a diagonal sweep, with a thin
-/// indeterminate strip along the top of the map. `strings.loading` is announced
-/// but never drawn.
+/// A spinner says only "something is happening"; three rows of seating round a
+/// stage say what is arriving, and they say it in the chart's own shape. They
+/// breathe slowly, with a thin indeterminate strip along the top of the map.
+/// `strings.loading` is announced but never drawn.
 ///
 /// Once the page shows the venue's own blocks, all of it gives way to them.
 public struct SeatLayerPickerLoadingView: View {
@@ -102,7 +101,6 @@ private struct SeatLayerPickerTapGround: UIViewRepresentable {
 private struct SeatLayerPickerLoadingPicture: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var breathing = false
-    @State private var sweep = -1.0
     @State private var strip = -1.0
     let palette: SeatLayerPickerPalette
     /// What a slow opening says, once it is due.
@@ -112,25 +110,10 @@ private struct SeatLayerPickerLoadingPicture: View {
         ZStack {
             palette.background
             GeometryReader { geometry in
-                let size = min(geometry.size.width, geometry.size.height)
-                ZStack {
-                    SeatLayerPickerVenueSilhouette()
-                        .stroke(palette.accent, lineWidth: shellStroke)
-                        .frame(width: size * silhouetteFraction, height: size * silhouetteFraction)
-                        .opacity(breathing ? shellOpacityHigh : shellOpacityLow)
-                        .overlay {
-                            if !reduceMotion { sweepBand(width: size * silhouetteFraction) }
-                        }
-                        .mask {
-                            SeatLayerPickerVenueSilhouette()
-                                .stroke(Color.black, lineWidth: shellStroke)
-                                .frame(
-                                    width: size * silhouetteFraction,
-                                    height: size * silhouetteFraction
-                                )
-                        }
-                }
-                .frame(width: geometry.size.width, height: geometry.size.height)
+                SeatLayerPickerVenueSilhouette(color: palette.accent)
+                    .frame(width: silhouetteWidth(in: geometry.size))
+                    .opacity(reduceMotion || breathing ? 1 : breathLow)
+                    .frame(width: geometry.size.width, height: geometry.size.height)
             }
             VStack {
                 progressStrip
@@ -149,17 +132,8 @@ private struct SeatLayerPickerLoadingPicture: View {
         .onAppear(perform: start)
     }
 
-    @ViewBuilder
-    private func sweepBand(width: Double) -> some View {
-        LinearGradient(
-            colors: [.clear, .white.opacity(sweepStrength), .clear],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-        .frame(width: width * sweepWidthFraction)
-        .offset(x: sweep * width)
-        .blendMode(.plusLighter)
-        .allowsHitTesting(false)
+    private func silhouetteWidth(in map: CGSize) -> CGFloat {
+        min(map.width * silhouetteFraction, map.height * silhouetteFraction * 2, CGFloat(silhouetteMost))
     }
 
     private var progressStrip: some View {
@@ -180,66 +154,72 @@ private struct SeatLayerPickerLoadingPicture: View {
         withAnimation(.easeInOut(duration: breatheSeconds).repeatForever(autoreverses: true)) {
             breathing = true
         }
-        withAnimation(.linear(duration: sweepSeconds).repeatForever(autoreverses: false)) {
-            sweep = 1
-        }
         withAnimation(.linear(duration: stripSeconds).repeatForever(autoreverses: false)) {
             strip = 1
         }
     }
 
-    // tokens.json gap: the silhouette's own geometry. `motion.duration.shellSweep`
-    // and `revealDelay` are tokens; the shell weights and opacities are the
-    // Dart-local constants of `picker_status_views.dart`.
-    private let silhouetteFraction = 0.62
-    private let shellStroke = 2.0
-    private let shellOpacityLow = 0.14
-    private let shellOpacityHigh = 0.30
-    private let sweepWidthFraction = 0.45
-    private let sweepStrength = 0.22
-    private let breatheSeconds = 1.8
+    private let silhouetteFraction = 0.78
+    private let silhouetteMost = 420.0
+    private let breathLow = 0.55
+    private let breatheSeconds = Double(SeatLayerPickerMotionDurationTokens.loadingBreath) / 1_000
     private let stripHeight = 2.0
     private let stripTrack = 0.16
     private let stripWidthFraction = 0.32
     private let stripRestOpacity = 0.5
     private let stripSeconds = 1.1
-
-    private var sweepSeconds: Double {
-        SeatLayerPickerMotionDurationTokens.outsideBudget["shellSweep"].map { Double($0) / 1_000 } ?? 1.2
-    }
 }
 
-/// Three concentric seating shells around a stage.
-struct SeatLayerPickerVenueSilhouette: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let centre = CGPoint(x: rect.midX, y: rect.maxY * stageDrop)
-        for index in 0..<shellCount {
-            let radius = rect.width * (firstShell + Double(index) * shellStep) / 2
-            path.addArc(
-                center: centre,
-                radius: radius,
-                startAngle: .degrees(200),
-                endAngle: .degrees(340),
-                clockwise: false
-            )
+/// Three rows of seating round a stage, fainter the farther they are from it.
+private struct SeatLayerPickerVenueSilhouette: View {
+    let color: Color
+
+    var body: some View {
+        GeometryReader { geometry in
+            let unit = geometry.size.width / Self.breadth
+            ZStack {
+                ForEach(Self.rows.indices, id: \.self) { index in
+                    SeatLayerPickerSeatingRow(radius: Self.rows[index].radius)
+                        .stroke(
+                            color.opacity(Self.rows[index].strength),
+                            style: StrokeStyle(lineWidth: Self.depth * unit, lineCap: .round)
+                        )
+                }
+                RoundedRectangle(cornerRadius: Self.depth / 3 * unit)
+                    .fill(color.opacity(Self.stageStrength))
+                    .frame(width: Self.stageWidth * unit, height: Self.depth * unit)
+                    .position(x: geometry.size.width / 2, y: geometry.size.height - Self.depth / 2 * unit)
+            }
         }
-        let stage = CGRect(
-            x: centre.x - rect.width * stageWidth / 2,
-            y: centre.y - rect.height * stageHeight,
-            width: rect.width * stageWidth,
-            height: rect.height * stageHeight
-        )
-        path.addRoundedRect(in: stage, cornerSize: CGSize(width: 4, height: 4))
-        return path
+        .aspectRatio(2, contentMode: .fit)
     }
 
-    private let shellCount = 3
-    private let firstShell = 0.44
-    private let shellStep = 0.24
-    private let stageDrop = 0.78
-    private let stageWidth = 0.30
-    private let stageHeight = 0.07
+    /// All lengths are parts of a drawing 200 wide and 100 high.
+    static let breadth = 200.0
+    private static let depth = 12.0
+    private static let stageWidth = 48.0
+    private static let stageStrength = 0.34
+    private static let rows = [
+        (radius: 46.0, strength: 0.26), (radius: 68.0, strength: 0.18), (radius: 90.0, strength: 0.12),
+    ]
+}
+
+/// One row: a part of a circle whose middle is the front of the stage.
+private struct SeatLayerPickerSeatingRow: Shape {
+    let radius: Double
+
+    func path(in rect: CGRect) -> Path {
+        let unit = rect.width / SeatLayerPickerVenueSilhouette.breadth
+        var path = Path()
+        path.addArc(
+            center: CGPoint(x: rect.midX, y: rect.maxY - 4 * unit),
+            radius: radius * unit,
+            startAngle: .degrees(200),
+            endAngle: .degrees(340),
+            clockwise: false
+        )
+        return path
+    }
 }
 
 /// What stands over the map when the page or its venue did not load, with

@@ -38,12 +38,13 @@ enum SeatLayerPickerCartBar {
 /// when every ticket shares it, then each seat as row-seat ("Dress Circle ·
 /// C-6, C-7"). Seats that share their row too say it once as well ("Dress
 /// Circle · Row C · 6, 7"), with `rowWord` giving each line's word for a row.
-/// A table booked as one, a booth or a standing area is its own name, and the
-/// same place stands once. So does a suite, which is never written as its
+/// A table booked as one, a booth or a standing area is its own name, which
+/// `tableTitle` writes out for a table, "Table 7". The same place stands once. So does a suite, which is never written as its
 /// seats.
 func seatLayerPickerCartSeatsLine(
     _ lines: [SeatLayerPickerCartLine],
-    rowWord: (SeatLayerPickerCartLine) -> String
+    rowWord: (SeatLayerPickerCartLine) -> String,
+    tableTitle: (String) -> String = { $0 }
 ) -> String {
     func trimmed(_ value: String?) -> String {
         (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -72,8 +73,14 @@ func seatLayerPickerCartSeatsLine(
         }
         let section = trimmed(line.sectionLabel)
         let seat = [row(line), trimmed(line.seatNumber)].filter { !$0.isEmpty }.joined(separator: "-")
-        let place = !seat.isEmpty ? seat : (!trimmed(line.displayLabel).isEmpty
-            ? trimmed(line.displayLabel) : trimmed(line.label))
+        let own = !trimmed(line.displayLabel).isEmpty ? trimmed(line.displayLabel) : trimmed(line.label)
+        let place: String
+        if line.objectType == "table", trimmed(line.seatNumber).isEmpty {
+            let name = trimmed(line.rowLabel)
+            place = tableTitle(name.isEmpty ? own : name)
+        } else {
+            place = seat.isEmpty ? own : seat
+        }
         let named = ((one.isEmpty && !section.isEmpty) ? "\(section) " : "") + place
         let text = named.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty, seen.insert(text).inserted else { return nil }

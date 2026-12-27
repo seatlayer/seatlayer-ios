@@ -48,7 +48,7 @@ struct SeatLayerPickerCardPrimary: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .foregroundColor(ink)
-            .padding(.horizontal, SeatLayerPickerSizeTokens.confirmBodyPadX)
+            .padding(.horizontal, seatLayerPickerCardButtonPad)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: SeatLayerPickerSizeTokens.confirmActionHeight)
             .background {
@@ -185,7 +185,7 @@ struct SeatLayerPickerCardGo<Answer: View>: View {
                 boldText: legibilityWeight == .bold
             )
         }
-        return (words.max() ?? 0) + 2 * SeatLayerPickerSizeTokens.confirmBodyPadX
+        return (words.max() ?? 0) + 2 * seatLayerPickerCardButtonPad
     }
 }
 #endif

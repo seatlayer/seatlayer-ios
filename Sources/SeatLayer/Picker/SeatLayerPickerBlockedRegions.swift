@@ -27,7 +27,9 @@ let seatLayerBlockedRegionsCommand = "picker.setBlockedRegions"
 /// The leak this guards against is a touch delivered to the web view after the
 /// host has already handled it, so a control that leaves on its own tap — a
 /// card's Add button, an overview disc — must keep guarding a moment longer.
-public let seatLayerBlockedRegionLinger: TimeInterval = 0.6
+/// Such a touch was seen to arrive some 134 ms late. Much longer, and the next
+/// press of a buyer who closes a card and goes on at once is lost.
+public let seatLayerBlockedRegionLinger: TimeInterval = 0.3
 
 /// One rectangle of native chrome over the map, in the map's own logical
 /// points, measured from the map surface's top-left corner.

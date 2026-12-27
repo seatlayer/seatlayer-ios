@@ -204,6 +204,9 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
     /// On a map too narrow for the test chip beside the Map | 3D control, the
     /// chip goes under the control.
     let testChipUnderControl: Bool
+    /// The way back out of a section stands in the map's leading corner, where
+    /// the test chip would otherwise start.
+    let backDiscInCorner: Bool
     let primaryChromeHeight: Double
     let topChromeHeight: Double
     /// Where the 3D scene's own top line starts, with its way back: under the
@@ -341,6 +344,12 @@ struct SeatLayerPickerLayoutDecision: Sendable, Equatable {
             && !usesWideLayout
             && !context.chipFitsTopLine
         testChipUnderControl = chipUnder
+        backDiscInCorner = chrome.mapControls
+            && !context.hostMapControls
+            && chrome.showsOverview(wide: usesWideLayout)
+            && !visibility.panorama
+            && !visibility.venue3D
+            && snapshot?.map.focusedSectionId != nil
 
         var primary = topRailVisible
             ? SeatLayerPickerReadyMetrics.topRailHeight(railScale: context.railScale)

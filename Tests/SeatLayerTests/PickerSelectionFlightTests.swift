@@ -60,7 +60,7 @@ final class PickerSelectionFlightTests: XCTestCase {
     /// The ticket springs past the cart and is back on it as its time ends, so
     /// it never stands still there before the count answers.
     func testTheTicketSpringsPastTheCartAndComesBack() {
-        let way = SeatLayerPickerSelectionFlight.way(at:)
+        func way(_ time: Double) -> Double { SeatLayerPickerSelectionFlight.way(at: time) }
         XCTAssertEqual(way(0), 0, accuracy: 0.001)
         XCTAssertLessThan(way(0.3), 1)
         XCTAssertEqual(way(0.55), 1.097, accuracy: 0.005)
@@ -77,6 +77,21 @@ final class PickerSelectionFlightTests: XCTestCase {
         )
         XCTAssertEqual(SeatLayerPickerSelectionFlight.place(at: 1.1, in: plan).x, 210, accuracy: 0.001)
         XCTAssertEqual(SeatLayerPickerSelectionFlight.place(at: 1.1, in: plan).y, 640, accuracy: 0.001)
+    }
+
+    /// Past a cart beside the map is the end of the screen.
+    func testTheTicketStopsAtACartBesideTheMap() {
+        func plan(_ layout: SeatLayerPickerSelectionFlightLayout) -> SeatLayerPickerSelectionFlightPlan {
+            SeatLayerPickerSelectionFlight.plan(width: 1180, height: 820, layout: layout, reduceMotion: false)
+        }
+        XCTAssertTrue(plan(.wide).calm)
+        XCTAssertFalse(plan(.phone).calm)
+        let ways = stride(from: 0, through: 1, by: 0.02).map {
+            SeatLayerPickerSelectionFlight.way(at: $0, calm: true)
+        }
+        XCTAssertEqual(ways, ways.sorted())
+        XCTAssertLessThanOrEqual(ways.max() ?? 2, 1)
+        XCTAssertGreaterThan(SeatLayerPickerSelectionFlight.way(at: 0.5, calm: true), 0.9)
     }
 
     func testWideFlightTargetsVisibleCartRail() {
