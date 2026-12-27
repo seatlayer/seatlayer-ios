@@ -34,6 +34,15 @@ final class PickerSheetDetentTests: XCTestCase {
         XCTAssertEqual(detents.top, 240)
     }
 
+    /// A spring starts as fast as the finger was, told in ways to its rest.
+    func testTheSpringStartsAsFastAsTheFingerWas() {
+        XCTAssertEqual(seatLayerPickerSheetSpeed(400, from: 100, to: 200), 4)
+        XCTAssertEqual(seatLayerPickerSheetSpeed(-400, from: 100, to: 0), 4)
+        // Thrown up past the top and on its way back down.
+        XCTAssertEqual(seatLayerPickerSheetSpeed(300, from: 260, to: 200), -5)
+        XCTAssertEqual(seatLayerPickerSheetSpeed(900, from: 200, to: 200.4), 0)
+    }
+
     func testALetGoTakesTheNearestRest() {
         let detents = SeatLayerPickerSheetDetents(content: 200, full: 200)
         XCTAssertEqual(detents.settle(height: 40, velocity: 0), .peek)

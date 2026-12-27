@@ -107,6 +107,13 @@ public func seatLayerPickerSheetStep(
     return detent
 }
 
+/// How fast a sheet let go at `height` starts toward its rest, in ways to go per
+/// second. A spring asks for it that way; `velocity` is in points.
+func seatLayerPickerSheetSpeed(_ velocity: Double, from height: Double, to rest: Double) -> Double {
+    let way = rest - height
+    return abs(way) < 1 ? 0 : velocity / way
+}
+
 /// `raw`, held inside `low...high` by a band that gives rather than stops.
 ///
 /// A hard clamp tells the buyer their finger has stopped working. A rubber
