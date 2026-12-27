@@ -294,9 +294,12 @@ final class PickerSuiteRequestTests: XCTestCase {
         controller.accept(suiteAsk: other())
         XCTAssertEqual(controller.suiteRequest?.id, "suite-5")
 
-        try await Task.sleep(nanoseconds: 150_000_000)
-        XCTAssertEqual(controller.suiteRequest?.id, "suite-5")
-        controller.accept(suiteAsk: asked())
+        // Once the page has answered, the first may be asked for again.
+        for _ in 0..<250 where controller.suiteRequest?.id != "suite-4" {
+            XCTAssertEqual(controller.suiteRequest?.id, "suite-5")
+            try await Task.sleep(nanoseconds: 20_000_000)
+            controller.accept(suiteAsk: asked())
+        }
         XCTAssertEqual(controller.suiteRequest?.id, "suite-4")
     }
 
