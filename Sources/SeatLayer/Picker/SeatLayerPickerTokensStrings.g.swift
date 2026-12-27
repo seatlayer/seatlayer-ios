@@ -275,7 +275,7 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     case accessibilityFiltersActiveOther
     /// Display options
     case displayOptions
-    /// {count} free
+    /// {count} available
     case accessFreeCount
     /// {index} of {total}
     case accessibleStep
@@ -519,13 +519,13 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     case soldOutCopy
     /// Your hold expired and the seats were released. Pick again.
     case holdExpired
-    /// Your hold ended while you were away. That seat is still free.
+    /// Your hold ended while you were away. That seat is still available.
     case holdLapsedStillFreeOne
-    /// Your hold ended while you were away. Those seats are still free.
+    /// Your hold ended while you were away. Those seats are still available.
     case holdLapsedStillFreeOther
-    /// Your hold ended while you were away, and {count} of those seats has been taken. The rest are still free.
+    /// Your hold ended while you were away, and {count} of those seats has been taken. The rest are still available.
     case holdLapsedSomeTakenOne
-    /// Your hold ended while you were away, and {count} of those seats have been taken. The rest are still free.
+    /// Your hold ended while you were away, and {count} of those seats have been taken. The rest are still available.
     case holdLapsedSomeTakenOther
     /// Your hold ended while you were away, and that seat has been taken.
     case holdLapsedAllTakenOne
@@ -1003,7 +1003,7 @@ public enum SeatLayerPickerStringTokens {
         .accessibilityFiltersActiveOne: "{count} accessibility filter active",
         .accessibilityFiltersActiveOther: "{count} accessibility filters active",
         .displayOptions: "Display options",
-        .accessFreeCount: "{count} free",
+        .accessFreeCount: "{count} available",
         .accessibleStep: "{index} of {total}",
         .accessibleSections: "{count} sections",
         .accessibleSectionsOne: "{count} section",
@@ -1125,10 +1125,10 @@ public enum SeatLayerPickerStringTokens {
         .soldOutTitle: "Sold out",
         .soldOutCopy: "No reserved seats are currently available for this event.",
         .holdExpired: "Your hold expired and the seats were released. Pick again.",
-        .holdLapsedStillFreeOne: "Your hold ended while you were away. That seat is still free.",
-        .holdLapsedStillFreeOther: "Your hold ended while you were away. Those seats are still free.",
-        .holdLapsedSomeTakenOne: "Your hold ended while you were away, and {count} of those seats has been taken. The rest are still free.",
-        .holdLapsedSomeTakenOther: "Your hold ended while you were away, and {count} of those seats have been taken. The rest are still free.",
+        .holdLapsedStillFreeOne: "Your hold ended while you were away. That seat is still available.",
+        .holdLapsedStillFreeOther: "Your hold ended while you were away. Those seats are still available.",
+        .holdLapsedSomeTakenOne: "Your hold ended while you were away, and {count} of those seats has been taken. The rest are still available.",
+        .holdLapsedSomeTakenOther: "Your hold ended while you were away, and {count} of those seats have been taken. The rest are still available.",
         .holdLapsedAllTakenOne: "Your hold ended while you were away, and that seat has been taken.",
         .holdLapsedAllTakenOther: "Your hold ended while you were away, and those seats have been taken.",
         .seatsHeldForNeedMoreTime: "Your seats are held for {time}. Need more time?",

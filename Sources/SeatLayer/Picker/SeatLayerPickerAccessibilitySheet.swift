@@ -19,6 +19,7 @@ public struct SeatLayerPickerAccessibilityFilters: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.seatLayerPickerBlockedRegionsReporter) private var regions
     @State private var openNote: String?
     /// The height the sheet's own content asks for, summed from its blocks as
@@ -191,7 +192,9 @@ public struct SeatLayerPickerAccessibilityFilters: View {
                 ? zeroCount
                 : style.strings.text(.accessFreeCount, replacing: ["count": String(free)])
         } ?? ""
-        if controller.supportsAccessibilityFocus, (need.count ?? 0) > 0 {
+        if text.isEmpty, countUnderName {
+            EmptyView()
+        } else if controller.supportsAccessibilityFocus, (need.count ?? 0) > 0 {
             Button { jump(to: need.key) } label: {
                 Text(text)
                     .seatLayerPickerFont(
@@ -297,41 +300,49 @@ public struct SeatLayerPickerAccessibilityFilters: View {
             // The label and its ⓘ share ONE cell: the ⓘ explains the words
             // beside it, not the switch at the far end, so it sits against
             // the label rather than out at the count column.
-            HStack(spacing: 0) {
-                Text(label)
-                    .seatLayerPickerFont(
-                        size: SeatLayerPickerSizeTokens.accessRowLabelFontSize,
-                        weight: .semibold
-                    )
-                    .foregroundColor(palette.text)
-                    // A name that does not fit wraps and its row grows: it is
-                    // never cut.
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, rowPaddingY)
-                if let note {
-                    Button {
-                        openNote = openNote == glyph ? nil : glyph
-                    } label: {
-                        Image(systemName: "info.circle")
-                            .seatLayerPickerFont(
-                                size: SeatLayerPickerSizeTokens.accessNoteIconSize
-                            )
-                            .foregroundColor(
-                                openNote == glyph ? palette.accent : palette.mutedText
-                            )
-                            .frame(
-                                width: noteColumn,
-                                height: SeatLayerPickerSizeTokens.minimumHitTarget
-                            )
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 0) {
+                    Text(label)
+                        .seatLayerPickerFont(
+                            size: SeatLayerPickerSizeTokens.accessRowLabelFontSize,
+                            weight: .semibold
+                        )
+                        .foregroundColor(palette.text)
+                        // A name that does not fit wraps and its row grows: it is
+                        // never cut.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, rowPaddingY)
+                    if let note {
+                        Button {
+                            openNote = openNote == glyph ? nil : glyph
+                        } label: {
+                            Image(systemName: "info.circle")
+                                .seatLayerPickerFont(
+                                    size: SeatLayerPickerSizeTokens.accessNoteIconSize
+                                )
+                                .foregroundColor(
+                                    openNote == glyph ? palette.accent : palette.mutedText
+                                )
+                                .frame(
+                                    width: noteColumn,
+                                    height: SeatLayerPickerSizeTokens.minimumHitTarget
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(note)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(note)
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
+                if countUnderName {
+                    count.padding(.bottom, rowPaddingY)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            count
-                .frame(width: countColumn, alignment: .trailing)
+            if !countUnderName {
+                count
+                    .frame(minWidth: countColumn, alignment: .trailing)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
             Spacer().frame(width: SeatLayerPickerSizeTokens.accessRowSwitchGap)
             SeatLayerPickerAccessSwitch(on: on, palette: palette)
                 .accessibilityHidden(true)
@@ -448,7 +459,11 @@ public struct SeatLayerPickerAccessibilityFilters: View {
     private let rowHeight = 50.0
     /// What keeps a row's text off its hairlines once it has grown.
     private let rowPaddingY = 6.0
+    /// The least width of the count column. Longer words widen it.
     private let countColumn = 68.0
+    /// Past this text size a count stands under its name: beside it neither
+    /// has room.
+    private let countUnderNameScale = 1.3
     private let noteColumn = 36.0
     private let zeroCount = "0"
     private let disabledRowOpacity = 0.58
@@ -465,6 +480,10 @@ public struct SeatLayerPickerAccessibilityFilters: View {
     private let showSeatsForFontSize = 11.0
     private let showSeatsForPadTop = 18.0
     private let showSeatsForPadBottom = 4.0
+
+    private var countUnderName: Bool {
+        seatLayerPickerTypeScale(dynamicTypeSize) > countUnderNameScale
+    }
 
     private var noteIndent: Double {
         SeatLayerPickerSizeTokens.accessRowPaddingX

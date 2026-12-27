@@ -133,12 +133,34 @@ final class ChromeGoldenTests: XCTestCase {
         }
     }
 
+    /// Longer words for the number of seats take their room from the name. In
+    /// large type the number stands under the name.
+    func testTheNumberOfSeatsIsNeverCut() throws {
+        for (name, locale, type) in [
+            ("accessibility-panel-greek", "el", DynamicTypeSize.large),
+            ("accessibility-panel-large", "en", DynamicTypeSize.accessibility1),
+        ] {
+            var fixture = makeFixture(jumpsToSeats: true)
+            fixture.style.strings = SeatLayerPickerStrings(localeIdentifier: locale)
+            try renderBothSchemes(named: name, fixture: fixture) {
+                SeatLayerPickerAccessibilityFilters()
+                    .frame(width: GoldenCanvas.size.width)
+                    .frame(
+                        width: GoldenCanvas.size.width,
+                        height: GoldenCanvas.size.height,
+                        alignment: .bottom
+                    )
+                    .environment(\.dynamicTypeSize, type)
+            }
+        }
+    }
+
     // MARK: - Harness
 
     struct Fixture {
         let controller: SeatLayerPickerController
         let presentation: SeatLayerPickerPresentationModel
-        let style: SeatLayerPickerStyleEnvironment
+        var style: SeatLayerPickerStyleEnvironment
     }
 
     private func renderBothSchemes<Content: View>(
@@ -167,7 +189,8 @@ final class ChromeGoldenTests: XCTestCase {
 
     private func makeFixture(
         confirmSelection: Bool = false,
-        seatCount: Int = 2
+        seatCount: Int = 2,
+        jumpsToSeats: Bool = false
     ) -> Fixture {
         var options = SeatLayerPickerOptions()
         options.confirmSelection = confirmSelection
@@ -182,12 +205,12 @@ final class ChromeGoldenTests: XCTestCase {
             bundleInfo: BundleInfo([
                 "bundle": "golden",
                 "protocol": ["min": 2, "max": 2],
-                "capabilities": .array([
+                "capabilities": .array(([
                     "native-chrome-contract-v1",
                     "access-needs-v1",
                     "colorblind-safe",
                     "viewport-insets-v1",
-                ].map(JSONValue.string)),
+                ] + (jumpsToSeats ? ["accessibility-focus-v1"] : [])).map(JSONValue.string)),
                 "commands": .array([
                     "picker.setAccessibilityFilter",
                     "picker.setLimitedViewFilter",
@@ -197,6 +220,7 @@ final class ChromeGoldenTests: XCTestCase {
                     "picker.zoomOut",
                     "picker.zoomToFit",
                     "picker.bestAvailable",
+                    "picker.focusAccessibilityFilter",
                 ].map(JSONValue.string)),
                 "events": .array(["picker.snapshot"]),
             ]),
