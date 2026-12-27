@@ -183,6 +183,38 @@ final class PickerPresentationTests: XCTestCase {
         _ = continueCancellable
     }
 
+    /// The button says that seats are being secured for the hold alone: a card's
+    /// answer and a ticket that leaves secure none.
+    func testOnlyAPressOnCheckoutSecuresSeats() async throws {
+        let transport = PresentationTransportSpy(
+            responses: ["picker.continue": checkoutResponse()],
+            delayNanoseconds: 30_000_000
+        )
+        let controller = readyController(
+            transport: transport, commands: ["picker.continue", "picker.removeCartLine"]
+        )
+        let presentation = SeatLayerPickerPresentationModel(
+            controller: controller,
+            options: .init(confirmSelection: false)
+        )
+        controller.accept(snapshot: snapshot(
+            revision: 1, labels: ["A-1", "A-2"], seatIds: ["1", "2"]
+        ))
+
+        let removal = Task { try? await presentation.removeCartLine("A-1") }
+        while !presentation.actionInFlight { await Task.yield() }
+        XCTAssertFalse(presentation.makingHold)
+        await removal.value
+
+        let checkout = Task { try await presentation.checkout { _ in
+            XCTAssertFalse(presentation.makingHold, "the app's own step has other words")
+        } }
+        while !presentation.actionInFlight { await Task.yield() }
+        XCTAssertTrue(presentation.makingHold)
+        _ = try await checkout.value
+        XCTAssertFalse(presentation.makingHold)
+    }
+
     /// A press after the handoff asks the runtime again and hands the app the
     /// same hold again, as React Native does: "Continue to checkout" is never
     /// a button that cannot check out.

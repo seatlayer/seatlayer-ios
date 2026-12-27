@@ -174,6 +174,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     /// two are different sentences to the buyer — "securing your seats" and
     /// "opening checkout" — and a single flag could only say one of them.
     @Published public private(set) var handoffInFlight = false
+    /// Whether the hold the buyer pressed checkout for is being made. The answer
+    /// of a card sets `actionInFlight` too, and secures no seats.
+    var makingHold: Bool { checkoutTask != nil && !handoffInFlight }
     /// Seats the buyer has picked since the standing hold was made.
     ///
     /// Zero without a hold. With one it is what the checkout button offers to

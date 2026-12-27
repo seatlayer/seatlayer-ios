@@ -167,7 +167,7 @@ func seatLayerPickerCheckoutCtaInput(
         promptOpen: presentation.activePrompt != nil,
         seatCardOpen: presentation.pendingSeat != nil
             || presentation.candidateSeat != nil,
-        creatingHold: presentation.actionInFlight && !presentation.handoffInFlight,
+        creatingHold: presentation.makingHold,
         handoffInFlight: presentation.handoffInFlight,
         ticketCount: presentation.confirmedTicketCount,
         pendingCount: presentation.pendingCount,
