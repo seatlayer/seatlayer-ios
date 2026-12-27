@@ -1271,7 +1271,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     func publishSelectionFlight(for seat: SelectedSeat, label: String? = nil) {
         selectionFlight = .init(
             seatId: seat.id,
-            label: label ?? seat.suite?.name ?? seat.label,
+            label: label ?? seat.suite?.name ?? seat.buyerFacingLabel,
             categoryKey: seat.categoryKey
         )
     }

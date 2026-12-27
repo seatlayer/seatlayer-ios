@@ -254,7 +254,7 @@ struct SeatLayerPickerCardLookButton: View {
             .foregroundColor(look.action == nil ? resting.opacity(0.5) : resting)
             .padding(.horizontal, onPicture
                 ? SeatLayerPickerSizeTokens.confirmLookPadX
-                : SeatLayerPickerSizeTokens.confirmBodyPadX)
+                : seatLayerPickerCardButtonPad)
             .frame(
                 maxWidth: onPicture ? nil : .infinity,
                 minHeight: onPicture
@@ -293,7 +293,7 @@ struct SeatLayerPickerCardLookButton: View {
         dynamicTypeSize: DynamicTypeSize,
         boldText: Bool
     ) -> Double {
-        2 * SeatLayerPickerSizeTokens.confirmBodyPadX
+        2 * seatLayerPickerCardButtonPad
             + (look.symbol == nil
                 ? 0
                 : SeatLayerPickerSizeTokens.confirmLookIconSize

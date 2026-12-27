@@ -184,6 +184,10 @@ func seatLayerPickerCardInTheMiddle(card: CGSize, map: CGSize) -> CGPoint {
     )
 }
 
+/// The least a button of the card keeps free at each side of its words: closer
+/// round them before two buttons give up their row.
+let seatLayerPickerCardButtonPad: Double = 8
+
 /// How the seat card lays out its row of buttons.
 enum SeatLayerPickerGoRow: Equatable {
     /// Beside each other, the way to look this wide and the answer in the rest.

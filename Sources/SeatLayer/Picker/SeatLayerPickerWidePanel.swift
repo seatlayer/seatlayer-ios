@@ -209,11 +209,18 @@ struct SeatLayerPickerPanelTotalLine: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .fixedSize()
+                    .seatLayerPickerFlightTarget()
             }
         }
         .foregroundColor(ink)
         .animation(seatLayerPickerAnimation(.bump, reduceMotion: reduceMotion), value: swollen)
-        .seatLayerPickerFlightTarget()
+        .overlay(alignment: .trailing) {
+            // The first ticket leaves before there is an amount: it lands where
+            // that will stand.
+            if total == nil {
+                Color.clear.frame(width: 56, height: 1).seatLayerPickerFlightTarget()
+            }
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([summary, total].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(.updatesFrequently)
