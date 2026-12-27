@@ -549,9 +549,15 @@ private struct SeatLayerPickerBoundedSheet: ViewModifier {
             .frame(maxHeight: height, alignment: .top)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(ground.ignoresSafeArea())
-        if #available(iOS 16.0, *) {
-            // The sheet draws its own grabber, so the platform's is off:
-            // two bars stacked is how a sheet says it was assembled twice.
+        // The sheet draws its own grabber, so the platform's is off:
+        // two bars stacked is how a sheet says it was assembled twice.
+        if #available(iOS 16.4, *) {
+            sheet
+                .presentationDetents([.height(height)])
+                .presentationDragIndicator(.hidden)
+                // The strip under the rows belongs to the platform.
+                .presentationBackground(ground)
+        } else if #available(iOS 16.0, *) {
             sheet
                 .presentationDetents([.height(height)])
                 .presentationDragIndicator(.hidden)

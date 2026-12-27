@@ -99,6 +99,8 @@
   longer on it.
 - **The sheet with the accessibility and colour options has one colour down to its
   foot.** A grey strip stood under the last row.
+- **The outline of a venue that stands while the map loads is drawn cleanly.** Slanting
+  lines tied its rows together, and the light that passed over them wiped them out.
 - **An event whose sales closed long ago no longer says that they have just closed.**
   The header says why, as in the other SDKs.
 - **A seat nobody has is "available" in English, never "free".** "Free" is the word for
