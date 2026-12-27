@@ -21,7 +21,6 @@ public struct SeatLayerPickerTicketTierChoices: View {
     @Binding private var selection: String?
 
     /// - Parameters:
-    ///   - compact: Retained for source compatibility; nothing reads it.
     ///   - offers: the ticket offer that sets a type's price, by the type's id.
     ///     A seat's own types do not carry theirs:
     ///     `SeatLayerPickerSnapshot.priceOffer(of:tierId:)` finds it. For a type
@@ -32,7 +31,6 @@ public struct SeatLayerPickerTicketTierChoices: View {
         fallbackCurrency: String,
         selection: Binding<String?>,
         enabled: Bool = true,
-        compact: Bool = false,
         offers: [String: SeatLayerPriceOffer] = [:],
         showPrice: Bool = true
     ) {

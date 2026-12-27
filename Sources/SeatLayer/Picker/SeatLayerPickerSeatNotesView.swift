@@ -53,10 +53,8 @@ public struct SeatLayerPickerSeatNotes: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     private let rows: [SeatLayerSeatNote]
 
-    /// - Parameters:
-    ///   - rows: the notes, in the order they are read in.
-    ///   - compact: Retained for source compatibility; nothing reads it.
-    public init(rows: [SeatLayerSeatNote], compact: Bool = false) {
+    /// - Parameter rows: the notes, in the order they are read in.
+    public init(rows: [SeatLayerSeatNote]) {
         self.rows = rows
     }
 

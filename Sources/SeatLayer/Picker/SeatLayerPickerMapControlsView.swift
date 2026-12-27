@@ -38,11 +38,8 @@ public struct SeatLayerPickerBuyerViewControl: View {
     @EnvironmentObject private var controller: SeatLayerPickerController
     @Environment(\.seatLayerPickerStyle) private var style
     @Environment(\.colorScheme) private var colorScheme
-    private let compact: Bool
 
-    public init(compact: Bool = false) {
-        self.compact = compact
-    }
+    public init() {}
 
     public var body: some View {
         let snapshot = controller.snapshot
@@ -310,7 +307,7 @@ public struct SeatLayerPickerMapControls: View {
             ZStack {
                 if includeBuyerViewControl {
                     anchored(.topTrailing) {
-                        SeatLayerPickerBuyerViewControl(compact: !usesWideLayout)
+                        SeatLayerPickerBuyerViewControl()
                     }
                 }
                 Group {
@@ -454,7 +451,7 @@ public struct SeatLayerPickerMapControls: View {
                 palette: palette
             ) { _ = try await controller.overview() }
         case .viewMode:
-            SeatLayerPickerBuyerViewControl(compact: false)
+            SeatLayerPickerBuyerViewControl()
         case .colorblind:
             colorblindDisc(palette: palette)
         }
