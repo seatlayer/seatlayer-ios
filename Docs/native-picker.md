@@ -514,17 +514,15 @@ source lock.
 label, text, and selection roles. `auto`, `light`, and `dark` are supported.
 
 `SeatLayerPickerChromeOptions` contains the default-part visibility gates.
-`overview`, `zoom`, and `colorblind` remain Boolean master gates for source
-compatibility. Compact layouts place these actions in their native sheets by
-default; `phoneOverview`, `phoneZoom`, and `phoneColorblind` opt an enabled
-master action into direct map chrome. `sectionNavigator`, off by default, lists
+`overview`, `zoom`, `fit` and `colorblind` are the master gates of the map
+controls. Compact layouts place the overview and the color-blind colors in their
+native sheets by default; `phoneOverview` and `phoneColorblind` opt an enabled
+one into direct map chrome. `sectionNavigator`, off by default, lists
 the venue's sections in the wide layout's side panel; the list is drawn all the
 same for a `sectionNavigator` builder and while VoiceOver is on. Layout remains `adaptive`, `phone`, or
 `wide` through `SeatLayerPickerLayoutMode`.
 
-The picker draws no "Powered by SeatLayer" line, on any plan. The `attribution`
-Boolean and `SeatLayerPickerAttribution` are kept so that your app still builds,
-and do nothing.
+The picker draws no "Powered by SeatLayer" line, on any plan.
 
 ## State ownership
 

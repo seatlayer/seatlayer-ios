@@ -121,23 +121,6 @@ final class DesignTokensTests: XCTestCase {
         }
     }
 
-    /// An app may read these. They are no longer in the document.
-    @available(*, deprecated)
-    func testTheMeasuresOfTheOldCartCardKeepTheirValues() {
-        typealias Size = SeatLayerPickerSizeTokens
-        XCTAssertEqual(
-            [Size.cartCardLineGap, Size.cartNameLineHeight, Size.cartFactLineHeight], [2, 19, 18]
-        )
-        typealias Ramp = SeatLayerPickerTypeTokens
-        XCTAssertEqual(
-            [Ramp.cartCardName, Ramp.cartCardPosition, Ramp.cartCardValue, Ramp.cartCardAmount],
-            [
-                .init(size: 15, weight: 700), .init(size: 13, weight: 500),
-                .init(size: 13, weight: 700), .init(size: 15, weight: 800),
-            ]
-        )
-    }
-
     func testMotionCatalogMatchesTheDocumentAndItsBudget() throws {
         let durations = try numbers("motion", "duration")
         let outside = try numbers("motion", "durationOutsideBudget")

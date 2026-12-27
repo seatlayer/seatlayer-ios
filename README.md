@@ -392,9 +392,7 @@ and `controller.refreshAccess()` asks for a new token without a new page.
 
 Missing or throwing builders fall back to the canonical component. Test Mode
 intentionally has no builder slot and follows runtime event truth. The picker
-draws no "Powered by SeatLayer" line. `SeatLayerPickerAttribution` and
-`SeatLayerPickerChromeOptions.attribution` are kept so that your app still
-builds, and do nothing.
+draws no "Powered by SeatLayer" line.
 
 Pass `theme`, `themeMode`, `styles`, `strings`, `options`, and `builders` to
 `SeatLayerPicker`; UIKit can apply theme/string/style changes in place with
@@ -487,10 +485,10 @@ has the offer's mark, with the price before it struck through. In your own
 screen, draw `SeatLayerPickerOfferBanner()`, read `snapshot.offer` for its
 words, and call `snapshot.priceOffer(of: categoryKey, tierId: …)` for one price.
 
-`SeatLayerPickerChromeOptions` keeps the original Boolean `overview`, `zoom`,
-and `colorblind` master switches. Dense phone layouts keep those actions in
-native sheets by default; enable `phoneOverview`, `phoneZoom`, or
-`phoneColorblind` to duplicate an enabled master action directly on the map.
+`overview`, `zoom`, `fit` and `colorblind` of `SeatLayerPickerChromeOptions` are
+the master switches of the map controls. A phone keeps the overview and the
+color-blind colors in its native sheets by default; enable `phoneOverview` or
+`phoneColorblind` to have an enabled one directly on the map as well.
 A tablet's side panel lists the venue's sections only with
 `SeatLayerPickerChromeOptions(sectionNavigator: true)`, with your own
 `sectionNavigator` builder, or while VoiceOver is on.

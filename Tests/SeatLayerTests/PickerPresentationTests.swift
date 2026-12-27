@@ -1504,10 +1504,8 @@ final class PickerPublicOptionTests: XCTestCase {
         let defaults = SeatLayerPickerChromeOptions()
 
         for control in [
-            defaults.showsFit(wide:),
             defaults.showsExtendHoldPrompt(wide:),
             defaults.showsOverview(wide:),
-            defaults.showsZoom(wide:),
             defaults.showsColorblind(wide:),
         ] {
             XCTAssertTrue(control(true))
@@ -1516,12 +1514,10 @@ final class PickerPublicOptionTests: XCTestCase {
 
         let asked = SeatLayerPickerChromeOptions(
             phoneOverview: true,
-            phoneZoom: true,
-            phoneColorblind: true,
-            phoneFit: true
+            phoneColorblind: true
         )
-        XCTAssertTrue(asked.showsFit(wide: false))
         XCTAssertTrue(asked.showsOverview(wide: false))
+        XCTAssertTrue(asked.showsColorblind(wide: false))
     }
 
     func testTheThemeCarriesTheOrganizerLookWithoutInventingOne() {

@@ -175,8 +175,6 @@ public enum SeatLayer {
     public static let hostedWebVersion = "1.7.19"
     /// Runtime retained only for explicit offline demo/test fixtures.
     public static let legacyFixtureWebVersion = "0.59.0"
-    @available(*, deprecated, renamed: "hostedWebVersion")
-    public static let bundledWebVersion = hostedWebVersion
     public static let mobileOrigin = "https://cdn.seatlayer.io"
     public static let mobilePageURL = URL(
         string: "https://cdn.seatlayer.io/seatlayer-js@\(hostedWebVersion)/mobile.html"

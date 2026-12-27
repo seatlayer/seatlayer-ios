@@ -170,9 +170,6 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
     public var dock: Bool
     public var confirmCard: Bool
     public var holdPill: Bool
-    /// Kept so an app that sets it still builds. The picker draws no SeatLayer
-    /// credit, whatever this says.
-    public var attribution: Bool
     public var venue3D: Bool
     public var seatViewChrome: Bool
     public var systemBars: Bool
@@ -188,8 +185,7 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
     public var phoneExtendHoldPrompt: Bool
     /// Dense phone chrome keeps these controls in their native sheets by
     /// default. Set the corresponding flag to expose the enabled control on
-    /// the map as well; the original `overview`, `zoom`, and `colorblind`
-    /// switches remain source-compatible master gates.
+    /// the map as well; `overview` and `colorblind` switch them off altogether.
     public var phoneOverview: Bool
     public var phoneColorblind: Bool
     /// Whether the wide layout's side panel lists the venue's sections. Off by
@@ -198,29 +194,8 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
     /// and while VoiceOver is on.
     public var sectionNavigator: Bool
 
-    /// Retired. The phone's control column now carries `+` and the whole-venue
-    /// disc for every buyer, so there is nothing left for this to reveal.
-    ///
-    /// Still stored and still read by `showsZoom(wide:)` for a host composing
-    /// its own controls; the ready-made picker no longer consults it.
-    @available(*, deprecated, message: "The phone column always carries the zoom controls.")
-    public var phoneZoom: Bool {
-        get { storedPhoneZoom }
-        set { storedPhoneZoom = newValue }
-    }
-
-    /// Retired for the same reason as `phoneZoom`: the whole-venue disc is
-    /// part of the phone column rather than an opt-in.
-    @available(*, deprecated, message: "The phone column always carries the whole-venue control.")
-    public var phoneFit: Bool {
-        get { storedPhoneFit }
-        set { storedPhoneFit = newValue }
-    }
-
     /// Nil until the host says, which is what a layout's own choice needs.
     private var storedFloorStrip: Bool?
-    private var storedPhoneZoom: Bool
-    private var storedPhoneFit: Bool
 
     public init(
         header: Bool = true,
@@ -238,7 +213,6 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
         dock: Bool = false,
         confirmCard: Bool = true,
         holdPill: Bool = true,
-        attribution: Bool = true,
         seatCardGlass: Bool = true,
         extendHoldPrompt: Bool = true,
         phoneExtendHoldPrompt: Bool = false,
@@ -246,9 +220,7 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
         seatViewChrome: Bool = true,
         systemBars: Bool = true,
         phoneOverview: Bool = false,
-        phoneZoom: Bool = false,
         phoneColorblind: Bool = false,
-        phoneFit: Bool = false,
         sectionNavigator: Bool = false
     ) {
         self.header = header
@@ -266,7 +238,6 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
         self.dock = dock
         self.confirmCard = confirmCard
         self.holdPill = holdPill
-        self.attribution = attribution
         self.seatCardGlass = seatCardGlass
         self.extendHoldPrompt = extendHoldPrompt
         self.phoneExtendHoldPrompt = phoneExtendHoldPrompt
@@ -274,9 +245,7 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
         self.seatViewChrome = seatViewChrome
         self.systemBars = systemBars
         self.phoneOverview = phoneOverview
-        self.storedPhoneZoom = phoneZoom
         self.phoneColorblind = phoneColorblind
-        self.storedPhoneFit = phoneFit
         self.sectionNavigator = sectionNavigator
     }
 
@@ -285,9 +254,11 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
     /// levels always has a way to change them.
     public func showsFloorStrip(wide: Bool) -> Bool { storedFloorStrip ?? (wide || !floorSelector) }
     public func showsOverview(wide: Bool) -> Bool { overview && (wide || phoneOverview) }
-    public func showsZoom(wide: Bool) -> Bool { zoom && (wide || storedPhoneZoom) }
+    /// The phone's column carries zoom and the whole venue too, so the width
+    /// does not change these two.
+    public func showsZoom(wide: Bool) -> Bool { zoom }
     public func showsColorblind(wide: Bool) -> Bool { colorblind && (wide || phoneColorblind) }
-    public func showsFit(wide: Bool) -> Bool { fit && (wide || storedPhoneFit) }
+    public func showsFit(wide: Bool) -> Bool { fit }
     public func showsExtendHoldPrompt(wide: Bool) -> Bool {
         extendHoldPrompt && (wide || phoneExtendHoldPrompt)
     }

@@ -386,12 +386,6 @@ public let seatLayerPickerCartChipAim: Double = 24
 // tokens.json gap: Flutter's file-local `_flyRise`.
 public let seatLayerPickerCartChipRise = 0.22
 
-/// The longest section label that counts as a short one: `209`, `A12`,
-/// `Box 4`. The ready-made card names the seat in one sentence, whose section
-/// wraps at any length, and does not read this.
-@available(*, deprecated, message: "The seat card wraps a section's name at any length.")
-public let seatLayerPickerConfirmSectionShortMax = 6
-
 // MARK: - What the card prints
 
 /// How many guests a table that is sold as one is for: "6", or "2–6" where a
