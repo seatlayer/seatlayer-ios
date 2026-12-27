@@ -628,7 +628,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
                 asked.flatMap(\.leaving).forEach { seatRemovalSubject.send($0) }
             } else {
                 for (line, leaving) in asked {
-                    _ = try await controller.removeCartLine(label: line.label)
+                    _ = try await controller.removeObject(line.label)
                     removed.append(line)
                     leaving.forEach { seatRemovalSubject.send($0) }
                 }
@@ -650,7 +650,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         guard let line = try await linesToRemove([label], sessionId: sessionId)?.first else { return }
         defer { endRemoval() }
         let leaving = labelsLeaving(with: label)
-        _ = try await controller.removeCartLine(label: label)
+        _ = try await controller.removeObject(label)
         leaving.forEach { seatRemovalSubject.send($0) }
         beginRemovalUndo(lines: [line], sessionId: sessionId)
     }
@@ -748,7 +748,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             // Remove only the lines restored by this attempt so a retry cannot
             // silently keep a default tier or quantity in the buyer's cart.
             for line in restored.reversed() {
-                _ = try? await controller.removeCartLine(label: line.label)
+                _ = try? await controller.removeObject(line.label)
             }
             throw error
         }
@@ -911,7 +911,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
                 try await handler(handoff)
                 return handoff
             } catch {
-                _ = try? await controller.rejectHandoff(handoff.holdId)
+                _ = try? await controller.rejectCheckoutHandoff(handoff)
                 throw error
             }
         }
@@ -1331,14 +1331,14 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
     private func restoreCartLine(_ line: SeatLayerPickerCartLine) async throws {
         if line.objectType == "ga" {
             if let tierId = line.tierId {
-                _ = try await controller.holdGeneralAdmission(
+                _ = try await controller.setGeneralAdmissionQuantity(
                     areaId: line.objectId,
                     quantity: max(1, line.quantity),
                     tierId: .some(tierId),
                     ttlMs: options.normalizedHoldTtlMs
                 )
             } else {
-                _ = try await controller.holdGeneralAdmission(
+                _ = try await controller.setGeneralAdmissionQuantity(
                     areaId: line.objectId,
                     quantity: max(1, line.quantity),
                     ttlMs: options.normalizedHoldTtlMs
@@ -1367,7 +1367,7 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
             }
             _ = try await controller.setSeatTier(seatId: selectedSeatId, tierId: tierId)
         } catch {
-            _ = try? await controller.removeCartLine(label: line.label)
+            _ = try? await controller.removeObject(line.label)
             throw error
         }
     }

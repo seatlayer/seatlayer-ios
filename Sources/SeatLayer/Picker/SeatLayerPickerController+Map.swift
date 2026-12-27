@@ -32,9 +32,16 @@ extension SeatLayerPickerController {
         ])
     }
 
+    /// Hides the seats with a limited view, or shows them again.
+    @discardableResult
+    public func setLimitedViewHidden(_ hidden: Bool) async throws -> SeatLayerPickerSnapshot? {
+        try await mutation("picker.setLimitedViewFilter", ["on": .bool(hidden)])
+    }
+
+    @available(*, deprecated, renamed: "setLimitedViewHidden(_:)")
     @discardableResult
     public func setLimitedViewFilter(_ enabled: Bool) async throws -> SeatLayerPickerSnapshot? {
-        try await mutation("picker.setLimitedViewFilter", ["on": .bool(enabled)])
+        try await setLimitedViewHidden(enabled)
     }
 
     @discardableResult
@@ -101,7 +108,7 @@ extension SeatLayerPickerController {
             case .accessibility(let types) where available.accessibility:
                 _ = try await setAccessibilityFilter(types)
             case .limitedView(let enabled) where available.limitedView:
-                _ = try await setLimitedViewFilter(enabled)
+                _ = try await setLimitedViewHidden(enabled)
             case .colorblind(let enabled) where available.colorblind:
                 _ = try await setColorblindSafe(enabled)
             default:
@@ -171,8 +178,9 @@ extension SeatLayerPickerController {
         return try await mutation("picker.openVenue360", ["seatId": .string(seatId)])
     }
 
+    /// What a drag does in 3D: `orbit` turns the venue, `pan` moves it.
     @discardableResult
-    public func setVenue3DNavigationMode(_ mode: String) async throws -> SeatLayerPickerSnapshot? {
+    public func set3DNavigationMode(_ mode: String) async throws -> SeatLayerPickerSnapshot? {
         guard ["orbit", "pan"].contains(mode) else {
             throw badPayload("SeatLayer 3D navigation mode must be orbit or pan.")
         }
@@ -180,6 +188,12 @@ extension SeatLayerPickerController {
             return snapshot
         }
         return try await mutation("picker.setVenue3DNavigationMode", ["mode": .string(mode)])
+    }
+
+    @available(*, deprecated, renamed: "set3DNavigationMode(_:)")
+    @discardableResult
+    public func setVenue3DNavigationMode(_ mode: String) async throws -> SeatLayerPickerSnapshot? {
+        try await set3DNavigationMode(mode)
     }
 
     public func zoomIn() async throws { _ = try await mutation("picker.zoomIn") }
@@ -212,8 +226,14 @@ extension SeatLayerPickerController {
         try await presentation("picker.setThemeMode", .object(payload))
     }
 
-    public func setInteractionEnabled(_ enabled: Bool) async throws {
+    /// Whether the map takes touches.
+    public func setMapInteractionEnabled(_ enabled: Bool) async throws {
         try await presentation("picker.setInteractionEnabled", ["enabled": .bool(enabled)])
+    }
+
+    @available(*, deprecated, renamed: "setMapInteractionEnabled(_:)")
+    public func setInteractionEnabled(_ enabled: Bool) async throws {
+        try await setMapInteractionEnabled(enabled)
     }
 
     public func setViewportInsets(_ insets: SeatLayerPickerViewportInsets?) async throws {

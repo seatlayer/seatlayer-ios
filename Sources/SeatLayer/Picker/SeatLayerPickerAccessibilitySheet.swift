@@ -244,7 +244,7 @@ public struct SeatLayerPickerAccessibilityFilters: View {
                     ) {
                         let next = !(controller.snapshot?.map.hideLimitedView == true)
                         runPickerAction(controller) {
-                            _ = try await controller.setLimitedViewFilter(next)
+                            _ = try await controller.setLimitedViewHidden(next)
                         }
                     }
                 }

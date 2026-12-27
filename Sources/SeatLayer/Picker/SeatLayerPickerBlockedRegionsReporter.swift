@@ -84,7 +84,7 @@ final class SeatLayerPickerBlockedRegionsReporter: ObservableObject {
         self.controller = controller
         regionReport = controller.makeBlockedRegionsReport()
         interactionReport = SeatLayerPickerCoalescedReport(equals: ==) { [weak controller] enabled in
-            try? await controller?.setInteractionEnabled(enabled)
+            try? await controller?.setMapInteractionEnabled(enabled)
         }
         regionReport?.report(regions)
     }

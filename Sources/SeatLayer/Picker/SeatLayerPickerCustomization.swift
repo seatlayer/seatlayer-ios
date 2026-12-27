@@ -116,7 +116,7 @@ public struct SeatLayerPickerBuilders {
     public var floorStrip: SeatLayerPickerPartBuilder?
     /// Wide layout only: the list of sections in the side panel.
     public var sectionNavigator: SeatLayerPickerPartBuilder?
-    /// Drawn with `SeatLayerPickerChromeOptions.dock`, which is off by default.
+    /// Drawn with `SeatLayerPickerChromeOptions.showDockBar`, which is off by default.
     public var dockBar: SeatLayerPickerPartBuilder?
     public var accessibilityFilters: SeatLayerPickerPartBuilder?
     public var map: SeatLayerPickerPartBuilder?

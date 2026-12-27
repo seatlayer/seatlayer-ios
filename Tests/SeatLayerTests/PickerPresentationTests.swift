@@ -1496,7 +1496,7 @@ final class PickerPublicOptionTests: XCTestCase {
         XCTAssertTrue(options.showBookedOverlay)
         XCTAssertTrue(options.persistColorblindPreference)
         // The ticket panel already names the section the buyer is in.
-        XCTAssertFalse(options.chrome.dock)
+        XCTAssertFalse(options.chrome.showDockBar)
         XCTAssertTrue(options.chrome.seatCardGlass)
     }
 

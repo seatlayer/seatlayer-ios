@@ -510,7 +510,7 @@ is composed from the same public surface.
 | `floorSelector` | `SeatLayerPickerFloorSelector` | The level button on a phone's map, and the levels and zones in 3D |
 | `floorStrip` | `SeatLayerPickerFloorStrip` | The strip of levels in a tablet's side panel |
 | `sectionNavigator` | `SeatLayerPickerSectionNavigator` | Section context and stepping, where a tablet's side panel lists the sections |
-| `dockBar` | `SeatLayerPickerDockBar` | Focused section and cart entry, with `SeatLayerPickerChromeOptions(dock: true)` |
+| `dockBar` | `SeatLayerPickerDockBar` | Focused section and cart entry, with `SeatLayerPickerChromeOptions(showDockBar: true)` |
 | `accessibilityFilters` | `SeatLayerPickerAccessibilityFilters` | Runtime-authored access needs |
 | `map` | `SeatLayerPickerMap` | The single renderer-owned venue surface |
 | `mapControls` | `SeatLayerPickerMapControls` | Fit, overview, zoom, access, Map/3D/List |

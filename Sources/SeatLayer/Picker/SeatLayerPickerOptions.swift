@@ -167,7 +167,12 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
     /// Off by default at every width: the ticket panel already names the
     /// section the buyer is in, and a second bar under the map takes height
     /// the map needs more.
-    public var dock: Bool
+    public var showDockBar: Bool
+    @available(*, deprecated, renamed: "showDockBar")
+    public var dock: Bool {
+        get { showDockBar }
+        set { showDockBar = newValue }
+    }
     public var confirmCard: Bool
     public var holdPill: Bool
     public var venue3D: Bool
@@ -210,7 +215,7 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
         map3D: Bool = true,
         accessibility: Bool = true,
         cartSheet: Bool = true,
-        dock: Bool = false,
+        showDockBar: Bool = false,
         confirmCard: Bool = true,
         holdPill: Bool = true,
         seatCardGlass: Bool = true,
@@ -235,7 +240,7 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
         self.map3D = map3D
         self.accessibility = accessibility
         self.cartSheet = cartSheet
-        self.dock = dock
+        self.showDockBar = showDockBar
         self.confirmCard = confirmCard
         self.holdPill = holdPill
         self.seatCardGlass = seatCardGlass
@@ -247,6 +252,61 @@ public struct SeatLayerPickerChromeOptions: Sendable, Equatable {
         self.phoneOverview = phoneOverview
         self.phoneColorblind = phoneColorblind
         self.sectionNavigator = sectionNavigator
+    }
+
+    @available(*, deprecated, message: "`dock` is now called `showDockBar`.")
+    public init(
+        header: Bool = true,
+        priceLegend: Bool = true,
+        floorSelector: Bool = true,
+        floorStrip: Bool? = nil,
+        mapControls: Bool = true,
+        overview: Bool = true,
+        zoom: Bool = true,
+        colorblind: Bool = true,
+        fit: Bool = true,
+        map3D: Bool = true,
+        accessibility: Bool = true,
+        cartSheet: Bool = true,
+        dock: Bool,
+        confirmCard: Bool = true,
+        holdPill: Bool = true,
+        seatCardGlass: Bool = true,
+        extendHoldPrompt: Bool = true,
+        phoneExtendHoldPrompt: Bool = false,
+        venue3D: Bool = true,
+        seatViewChrome: Bool = true,
+        systemBars: Bool = true,
+        phoneOverview: Bool = false,
+        phoneColorblind: Bool = false,
+        sectionNavigator: Bool = false
+    ) {
+        self.init(
+            header: header,
+            priceLegend: priceLegend,
+            floorSelector: floorSelector,
+            floorStrip: floorStrip,
+            mapControls: mapControls,
+            overview: overview,
+            zoom: zoom,
+            colorblind: colorblind,
+            fit: fit,
+            map3D: map3D,
+            accessibility: accessibility,
+            cartSheet: cartSheet,
+            showDockBar: dock,
+            confirmCard: confirmCard,
+            holdPill: holdPill,
+            seatCardGlass: seatCardGlass,
+            extendHoldPrompt: extendHoldPrompt,
+            phoneExtendHoldPrompt: phoneExtendHoldPrompt,
+            venue3D: venue3D,
+            seatViewChrome: seatViewChrome,
+            systemBars: systemBars,
+            phoneOverview: phoneOverview,
+            phoneColorblind: phoneColorblind,
+            sectionNavigator: sectionNavigator
+        )
     }
 
     /// Whether a layout draws the strip of levels. Where the host has not said,

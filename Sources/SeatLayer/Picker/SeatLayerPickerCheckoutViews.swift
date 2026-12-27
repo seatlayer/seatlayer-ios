@@ -327,7 +327,7 @@ public struct SeatLayerPickerActionError: View {
         Task { @MainActor in
             defer { releasing = false }
             do {
-                _ = try await controller.rejectHandoff(handoff.holdId)
+                _ = try await controller.rejectCheckoutHandoff(handoff)
                 presentation.dismissActionError()
                 presentation.resumeAfterCheckout()
             } catch let error as SeatLayerError {

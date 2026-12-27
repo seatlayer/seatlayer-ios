@@ -419,7 +419,7 @@ final class PickerSuiteTests: XCTestCase {
             transport: PickerPageTransport(refusals: ["picker.removeCartLine": refusal])
         )
         controller.accept(snapshot: page(revision: 1, selected: stallsDSeats))
-        _ = try? await controller.removeCartLine(label: "D-3")
+        _ = try? await controller.removeObject("D-3")
         XCTAssertEqual(controller.failure(for: refusal)?.label, "Stalls D")
     }
 

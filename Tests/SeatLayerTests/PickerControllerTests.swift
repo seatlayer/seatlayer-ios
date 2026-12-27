@@ -714,7 +714,7 @@ final class PickerControllerTests: XCTestCase {
         let controller = readyController(transport: transport, commands: ["picker.holdGA"])
 
         do {
-            _ = try await controller.holdGeneralAdmission(areaId: "ga-1", quantity: 2)
+            _ = try await controller.setGeneralAdmissionQuantity(areaId: "ga-1", quantity: 2)
             XCTFail("held: false should throw, so the prompt stays open")
         } catch let error as SeatLayerError {
             XCTAssertEqual(error.code, "hold_unavailable")

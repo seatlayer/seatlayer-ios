@@ -618,7 +618,7 @@ private struct SeatLayerPickerReadyLayout: View {
     private func chrome(palette: SeatLayerPickerPalette) -> some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
-            if style.options.chrome.dock, chromeVisibility.dock {
+            if style.options.chrome.showDockBar, chromeVisibility.dock {
                 SeatLayerPickerPartHost(.dockBar) { SeatLayerPickerDockBar() }
             }
             if style.options.chrome.cartSheet,

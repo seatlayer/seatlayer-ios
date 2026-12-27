@@ -10,8 +10,9 @@ import Foundation
 extension SeatLayerPickerController {
     // MARK: - Holds and checkout
 
+    /// Holds this many places of a standing area for the buyer.
     @discardableResult
-    public func holdGeneralAdmission(
+    public func setGeneralAdmissionQuantity(
         areaId: String,
         quantity: Int,
         tierId: String?? = nil,
@@ -43,6 +44,19 @@ extension SeatLayerPickerController {
         // The question about that area is answered, whoever asked it.
         if generalAdmissionCandidate?.id == areaId { dismissGeneralAdmissionCandidate() }
         return updated
+    }
+
+    @available(*, deprecated, renamed: "setGeneralAdmissionQuantity(areaId:quantity:tierId:ttlMs:)")
+    @discardableResult
+    public func holdGeneralAdmission(
+        areaId: String,
+        quantity: Int,
+        tierId: String?? = nil,
+        ttlMs: Int? = nil
+    ) async throws -> SeatLayerPickerSnapshot? {
+        try await setGeneralAdmissionQuantity(
+            areaId: areaId, quantity: quantity, tierId: tierId, ttlMs: ttlMs
+        )
     }
 
     @discardableResult
@@ -86,8 +100,21 @@ extension SeatLayerPickerController {
         try await mutation("picker.abort")
     }
 
+    /// Hands a checkout back to the picker, by the handoff your app was given.
+    @discardableResult
+    public func rejectCheckoutHandoff(
+        _ handoff: SeatLayerPickerCheckoutHandoff
+    ) async throws -> SeatLayerPickerSnapshot? {
+        try await giveBackHandoff(holdId: handoff.holdId)
+    }
+
+    @available(*, deprecated, message: "Pass the handoff itself: rejectCheckoutHandoff(_:).")
     @discardableResult
     public func rejectHandoff(_ holdId: String) async throws -> SeatLayerPickerSnapshot? {
+        try await giveBackHandoff(holdId: holdId)
+    }
+
+    private func giveBackHandoff(holdId: String) async throws -> SeatLayerPickerSnapshot? {
         try validateNonEmpty(holdId, named: "holdId")
         return try await mutation("picker.rejectHandoff", ["holdId": .string(holdId)])
     }

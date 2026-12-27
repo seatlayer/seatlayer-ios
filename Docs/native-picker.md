@@ -236,7 +236,7 @@ the suite as one.
 - `snapshot.cartCountText` ("1 suite · 8 guests") takes the place of the ticket
   count. `presentation.confirmedCountText` is the same for the confirmed cart:
   while a card asks about something new it stays as it was before.
-- `controller.removeCartLine(label:)` with any one label of the suite, or
+- `controller.removeObject(_:)` with any one label of the suite, or
   `controller.deselectObjects(_:)` with any one of its seats, gives back all of
   it. Send one command, not one for each seat.
 
@@ -415,7 +415,7 @@ The canonical 29 parts are:
 | `floorSelector` | `SeatLayerPickerFloorSelector` | Both | The chart has two levels or more. In the wide layout with `floorStrip: false`, and in 3D |
 | `floorStrip` | `SeatLayerPickerFloorStrip` | Both | The chart has two levels or more. In the phone layout with `floorStrip: true` or a builder of your own |
 | `sectionNavigator` | `SeatLayerPickerSectionNavigator` | Wide only | With `sectionNavigator: true`, a builder of your own, or VoiceOver on |
-| `dockBar` | `SeatLayerPickerDockBar` | Both | With `dock: true`, while a section is open |
+| `dockBar` | `SeatLayerPickerDockBar` | Both | With `showDockBar: true`, while a section is open |
 | `accessibilityFilters` | `SeatLayerPickerAccessibilityFilters` | Both | In the sheet of the accessibility button |
 | `map` | `SeatLayerPickerMap` | Both | Always |
 | `mapControls` | `SeatLayerPickerMapControls` | Both | On the map. A builder of your own is not called in 3D |
