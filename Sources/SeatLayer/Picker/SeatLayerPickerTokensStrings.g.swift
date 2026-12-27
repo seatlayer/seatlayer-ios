@@ -505,6 +505,8 @@ public enum SeatLayerPickerStringKey: String, CaseIterable, Sendable {
     case salesCloseHeldOther
     /// Online sales just closed. The seat map is now view-only.
     case salesCloseSwitch
+    /// Seats can’t be picked: online sales have closed
+    case salesCloseTap
     /// This event has ended
     case eventEndedTitle
     /// This event has ended.
@@ -1116,6 +1118,7 @@ public enum SeatLayerPickerStringTokens {
         .salesCloseHeldOne: "Your {count} seat is still held for you. Finish paying to keep it.",
         .salesCloseHeldOther: "Your {count} seats are still held for you. Finish paying to keep them.",
         .salesCloseSwitch: "Online sales just closed. The seat map is now view-only.",
+        .salesCloseTap: "Seats can’t be picked: online sales have closed",
         .eventEndedTitle: "This event has ended",
         .eventEndedToast: "This event has ended.",
         .soldOutEyebrow: "This event",

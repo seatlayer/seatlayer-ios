@@ -18,7 +18,7 @@ enum SeatLayerPickerRefusedPress: Sendable, Equatable {
         snapshot: SeatLayerPickerSnapshot? = nil
     ) -> String {
         switch self {
-        case .salesClosed: return SeatLayerPickerSalesClosedWords(snapshot, strings: strings).toast
+        case .salesClosed: return SeatLayerPickerSalesClosedWords(snapshot, strings: strings).press
         case .soldOut: return strings.text(.soldOutTitle)
         case .onHold(let notice): return strings.text(notice.title)
         case .orderLimit(let limit): return seatLayerPickerLimitWords(limit, strings: strings)

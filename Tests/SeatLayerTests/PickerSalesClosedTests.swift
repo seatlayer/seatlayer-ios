@@ -110,7 +110,7 @@ final class PickerSalesClosedTests: XCTestCase {
         )
         XCTAssertEqual(
             SeatLayerPickerRefusedPress.salesClosed.words(strings, snapshot: try snapshot("paused")),
-            strings.text(.salesCloseSwitch)
+            "Seats can’t be picked: online sales have closed"
         )
     }
 

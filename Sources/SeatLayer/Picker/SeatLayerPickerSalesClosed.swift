@@ -13,6 +13,8 @@ struct SeatLayerPickerSalesClosedWords: Sendable, Equatable {
     let button: String
     /// Said once, when the sale closes while the picker is open.
     let toast: String
+    /// Said about a press that is given back. The sale may have closed long before it.
+    let press: String
 
     /// Reads the reason from the event.
     ///
@@ -34,6 +36,7 @@ struct SeatLayerPickerSalesClosedWords: Sendable, Equatable {
             pill = title
             button = title
             toast = sentence
+            press = sentence
         case "paused", "live":
             title = strings.text(.salesCloseTitle)
             sentence = held > 0
@@ -42,6 +45,7 @@ struct SeatLayerPickerSalesClosedWords: Sendable, Equatable {
             pill = strings.text(.salesClosedPill)
             button = strings.text(.salesClosedCta)
             toast = strings.text(.salesCloseSwitch)
+            press = strings.text(.salesCloseTap)
         case seatLayerPickerEventEnded:
             title = strings.text(.eventEndedTitle)
             // The event's own date stands under the title and says when.
@@ -49,12 +53,14 @@ struct SeatLayerPickerSalesClosedWords: Sendable, Equatable {
             pill = title
             button = strings.text(.salesClosedCta)
             toast = strings.text(.eventEndedToast)
+            press = toast
         default:
             title = strings.text(.salesClosed)
             sentence = strings.text(.salesClosedCopy)
             pill = strings.text(.salesClosedPill)
             button = strings.text(.salesClosedCta)
             toast = strings.text(.salesClosedToast)
+            press = toast
         }
     }
 
