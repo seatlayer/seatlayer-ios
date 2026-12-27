@@ -330,6 +330,27 @@ final class PickerLayoutDecisionTests: XCTestCase {
         XCTAssertFalse(live.testChipUnderControl)
     }
 
+    func testTheWayBackOutOfASectionHasTheCornerOfAWideMap() throws {
+        let section = try makeSnapshot(mode: "test", rung: "seats", focusedSection: "s-1")
+        func decide(
+            _ snapshot: SeatLayerPickerSnapshot,
+            wide: Bool = true,
+            chrome: SeatLayerPickerChromeOptions = SeatLayerPickerChromeOptions()
+        ) -> Bool {
+            SeatLayerPickerLayoutDecision(makeContext(
+                snapshot: snapshot,
+                options: SeatLayerPickerOptions(chrome: chrome),
+                containerWidth: wide ? 1032 : 393,
+                containerHeight: wide ? 1376 : 852
+            )).backDiscInCorner
+        }
+
+        XCTAssertTrue(decide(section))
+        XCTAssertFalse(decide(section, wide: false), "the phone's column has its own way back")
+        XCTAssertFalse(decide(try makeSnapshot(mode: "test")), "the whole venue has no step back")
+        XCTAssertFalse(decide(section, chrome: SeatLayerPickerChromeOptions(overview: false)))
+    }
+
     func testTheLevelsKeepTheirOwnLineUprightOrWhenTheyDoNotFit() throws {
         let floors = try makeSnapshot(floors: ["Stalls", "Circle"])
         let cases: [(String, SeatLayerPickerLayoutContext)] = [

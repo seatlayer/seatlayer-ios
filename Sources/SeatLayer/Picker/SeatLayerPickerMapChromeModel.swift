@@ -403,10 +403,12 @@ public enum SeatLayerPickerMapControlModel {
             if !inScene, zoomInRetires(map) { retired.insert(.zoomIn) }
             if wide {
                 controls.append(.zoomOut)
-                // Live only among the seats: at a section's own frame the only
-                // step back is the whole venue, and two discs for one move
-                // read as a puzzle.
-                if !inScene, !canStepBack(map) || map?.rung != "seats" {
+                // Live among the seats, and only there: at a section's own
+                // frame the only step back is the whole venue, and two discs
+                // for one move read as a puzzle. `atVenueFit` is not asked:
+                // the page reports it with a change of rung, and a hall whose
+                // seats show from the start is zoomed in without one.
+                if !inScene, map?.rung != "seats" {
                     retired.insert(.zoomOut)
                 }
             }

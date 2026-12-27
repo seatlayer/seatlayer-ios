@@ -14,6 +14,8 @@
   `setBuyerView("list")`, `supportsSeatList` and `snapshot.map.isList`.
 - **`initialBuyerView: .list` opens the picker in the list,** with a map page that
   names `first-view-list-v1`. An older page opens on the map.
+- **`enableList: false` in `SeatLayerPickerOptions` takes the list out,** for a picker
+  with only the map and 3D.
 - **3D opens at once from the map.** The venue is drawn behind the map while the buyer
   looks at it, and again when they come back to the app.
 - **A Season or a run opens with the seat card of any event:** the view from the seat, the
@@ -87,6 +89,17 @@
 
 **Fixed**
 
+- **Under the total a table is "Table 7".** It said "7", which reads like a row or a
+  seat. The cart named it right already.
+- **On a tablet a small hall can be zoomed out again.** `−` stayed off after `+` until a
+  card was opened and closed.
+- **On an iPad the ticket is seen flying to the cart.** It went behind the side panel.
+- **On an iPad the test mode sign stands beside the way back out of a section,** no
+  longer on it.
+- **The sheet with the accessibility and colour options has one colour down to its
+  foot.** A grey strip stood under the last row.
+- **An event whose sales closed long ago no longer says that they have just closed.**
+  The header says why, as in the other SDKs.
 - **A seat nobody has is "available" in English, never "free".** "Free" is the word for
   a price of 0. It stood beside the kinds of seat in the accessibility list, and in the
   words after a hold has ended.

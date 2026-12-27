@@ -41,7 +41,7 @@ struct SeatLayerPickerToastFeed: ViewModifier {
                 let previous = reportedSalesClosed
                 reportedSalesClosed = closed
                 // An event whose waiting line speaks has not opened yet.
-                guard closed == true, previous != true,
+                guard seatLayerPickerSalesJustClosed(before: previous, now: closed),
                       !controller.lineShape.speaks else { return }
                 say(SeatLayerPickerToast(
                     SeatLayerPickerSalesClosedWords(controller.snapshot, strings: style.strings).toast,

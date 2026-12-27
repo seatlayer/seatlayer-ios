@@ -59,6 +59,15 @@ final class PickerSalesClosedTests: XCTestCase {
         XCTAssertFalse(seatLayerPickerClosedForThisBuyer(try snapshot("testable"), lineSpeaks: true))
     }
 
+    func testOnlySalesThatCloseWhileTheBuyerLooksOnHaveJustClosed() {
+        XCTAssertTrue(seatLayerPickerSalesJustClosed(before: false, now: true))
+        // The first word of the page about an event that closed long ago.
+        XCTAssertFalse(seatLayerPickerSalesJustClosed(before: nil, now: true))
+        XCTAssertFalse(seatLayerPickerSalesJustClosed(before: true, now: true))
+        XCTAssertFalse(seatLayerPickerSalesJustClosed(before: nil, now: false))
+        XCTAssertFalse(seatLayerPickerSalesJustClosed(before: false, now: nil))
+    }
+
     func testTheButtonSaysWhy() {
         func button(_ state: String?, held: Bool = false) -> SeatLayerPickerCheckoutCta {
             seatLayerCheckoutCtaState(

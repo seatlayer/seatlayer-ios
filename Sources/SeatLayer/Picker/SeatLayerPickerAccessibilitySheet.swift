@@ -43,8 +43,7 @@ public struct SeatLayerPickerAccessibilityFilters: View {
                 .onPreferenceChange(SeatLayerAccessSheetBlockHeight.self) { total in
                     measuredContent = total + sheetPadBottom
                 }
-                .background(palette.surface)
-                .modifier(SeatLayerPickerBoundedSheet(height: sheetHeight))
+                .modifier(SeatLayerPickerBoundedSheet(height: sheetHeight, ground: palette.surface))
                 .accessibilityIdentifier("seatlayer-access-sheet")
                 .onAppear { guardMapWhileUp(true) }
                 .onDisappear { guardMapWhileUp(false) }
@@ -538,19 +537,26 @@ struct SeatLayerPickerLetterSpacing: ViewModifier {
 /// On iOS 15 the system sheet has no detent API and takes the height it takes;
 /// the row list still scrolls inside its own bound, so nothing is lost but the
 /// map staying visible behind it.
+///
+/// The platform gives the sheet more room than it asked for, down to the edge
+/// of the screen, so the ground fills all of it and not the rows' height alone.
 private struct SeatLayerPickerBoundedSheet: ViewModifier {
     let height: Double
+    let ground: Color
 
     func body(content: Content) -> some View {
+        let sheet = content
+            .frame(maxHeight: height, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(ground.ignoresSafeArea())
         if #available(iOS 16.0, *) {
             // The sheet draws its own grabber, so the platform's is off:
             // two bars stacked is how a sheet says it was assembled twice.
-            content
-                .frame(maxHeight: height, alignment: .top)
+            sheet
                 .presentationDetents([.height(height)])
                 .presentationDragIndicator(.hidden)
         } else {
-            content.frame(maxHeight: height, alignment: .top)
+            sheet
         }
     }
 }

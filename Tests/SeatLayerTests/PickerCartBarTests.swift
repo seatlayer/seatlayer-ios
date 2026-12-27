@@ -7,11 +7,12 @@ final class PickerCartBarTests: XCTestCase {
         section: String? = nil,
         row: String? = nil,
         seat: String? = nil,
-        display: String? = nil
+        display: String? = nil,
+        type: String = "seat"
     ) -> SeatLayerPickerCartLine {
         SeatLayerPickerCartLine(
             lineKey: label, label: label, displayLabel: display, displayType: nil,
-            objectId: label, objectType: "seat", categoryKey: "c", tierId: nil, tierName: nil,
+            objectId: label, objectType: type, categoryKey: "c", tierId: nil, tierName: nil,
             unitPrice: 10, currency: "EUR", quantity: 1, seatId: nil,
             sectionLabel: section, rowLabel: row, seatNumber: seat
         )
@@ -56,6 +57,21 @@ final class PickerCartBarTests: XCTestCase {
         XCTAssertEqual(said(["Table", "Table"]), "Hall · Table 5 · 1, 2")
         XCTAssertEqual(said(["Table", "Table"], row: "Table 5"), "Hall · Table 5 · 1, 2")
         XCTAssertEqual(said(["Table", "Row"]), "Hall · 5-1, 5-2")
+    }
+
+    /// The page sends such a table with its name as the row and no seat number.
+    func testATableBookedAsOneIsCalledATable() {
+        func said(_ lines: [SeatLayerPickerCartLine]) -> String {
+            seatLayerPickerCartSeatsLine(lines, rowWord: { _ in "Row" }, tableTitle: {
+                seatLayerPickerTableTitle($0, strings: SeatLayerPickerStrings(localeIdentifier: "en"))
+            })
+        }
+        let seven = line("t7", section: "Terrace", row: "7", type: "table")
+        XCTAssertEqual(said([seven]), "Terrace · Table 7")
+        XCTAssertEqual(said([seven, line("t8", section: "Terrace", row: "Table 8", type: "table")]), "Terrace · Table 7, Table 8")
+        XCTAssertEqual(said([line("t9", display: "9", type: "table")]), "Table 9")
+        // A chair at a table that is sold by the seat.
+        XCTAssertEqual(said([line("t7-2", section: "Terrace", row: "7", seat: "2", type: "table")]), "Terrace · 7-2")
     }
 
     func testSeveralSectionsNameEachSeatsSection() {
