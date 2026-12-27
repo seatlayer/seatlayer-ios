@@ -580,21 +580,22 @@ final class PickerPresentationTests: XCTestCase {
         let transport = PresentationTransportSpy(
             responses: [
                 "picker.deselectObjects": ["snapshot": snapshot(
-                    revision: 5,
+                    revision: 3,
                     labels: [],
-                    buyerView: "map"
+                    buyerView: "venue3d",
+                    mapAdditions: targetedMap
                 )],
                 "picker.abort": ["snapshot": snapshot(revision: 6, labels: [])],
             ],
             responseSequences: [
                 "picker.setBuyerView": [
                     ["snapshot": snapshot(
-                        revision: 3,
-                        labels: ["A-1"],
+                        revision: 4,
+                        labels: [],
                         buyerView: "venue3d",
                         mapAdditions: overviewMap
                     )],
-                    ["snapshot": snapshot(revision: 4, labels: ["A-1"])],
+                    ["snapshot": snapshot(revision: 5, labels: [])],
                 ],
             ]
         )
@@ -618,24 +619,24 @@ final class PickerPresentationTests: XCTestCase {
         var steps: [SeatLayerPickerBackStep] = []
         steps.append(await presentation.back())
         steps.append(await presentation.back())
-        steps.append(await presentation.back())
         XCTAssertEqual(presentation.pendingSeat?.label, "A-1")
-        steps.append(await presentation.back())
-        XCTAssertEqual(presentation.pendingSeat?.label, "A-1")
+        // The card goes before the view it stands over.
         steps.append(await presentation.back())
         XCTAssertNil(presentation.pendingSeat)
+        steps.append(await presentation.back())
+        steps.append(await presentation.back())
         var hostCloseCount = 0
         steps.append(await presentation.back { hostCloseCount += 1 })
 
-        XCTAssertEqual(steps, [.prompt, .cart, .venue, .venue, .confirmation, .close])
+        XCTAssertEqual(steps, [.prompt, .cart, .confirmation, .venue, .venue, .close])
         XCTAssertEqual(hostCloseCount, 1)
         let calls = await transport.recordedCalls()
         XCTAssertEqual(calls.map(\.name), [
-            "picker.setBuyerView", "picker.setBuyerView", "picker.deselectObjects", "picker.abort",
+            "picker.deselectObjects", "picker.setBuyerView", "picker.setBuyerView", "picker.abort",
         ])
-        XCTAssertEqual(calls[0].payload, ["view": "venue3d", "resetView": true])
-        XCTAssertEqual(calls[1].payload, ["view": "map"])
-        XCTAssertEqual(calls[2].payload, ["objects": ["A-1"]])
+        XCTAssertEqual(calls[0].payload, ["objects": ["A-1"]])
+        XCTAssertEqual(calls[1].payload, ["view": "venue3d", "resetView": true])
+        XCTAssertEqual(calls[2].payload, ["view": "map"])
     }
 
     func testBackWalksOne2DMapRungAtATime() async {

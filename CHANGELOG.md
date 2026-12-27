@@ -91,6 +91,7 @@
 
 - **Under the total a table is "Table 7".** It said "7", which reads like a row or a
   seat. The cart named it right already.
+- **A step back in 3D closes the seat card first,** before it leaves the 3D view.
 - **On a tablet a small hall can be zoomed out again.** `−` stayed off after `+` until a
   card was opened and closed.
 - **On an iPad the ticket is seen flying to the cart.** It went behind the side panel.
@@ -164,7 +165,8 @@
 - **An offer stands beside the name of its ticket type,** as in the other SDKs. It took
   a line of its own, also where there was room.
 - **A picker that opens in 3D shows no flat map first.** The venue is built beside the map,
-  and its picture stays until 3D stands.
+  and its picture stays until 3D stands. The page
+  opens in the app's colours, so it builds 3D once.
 - **A Season lists only the ticket types it sells.** The others stood there without a use.
 - **A hold whose answer never came is asked for again,** and the buyer keeps the seats they
   had when other seats are taken instead.

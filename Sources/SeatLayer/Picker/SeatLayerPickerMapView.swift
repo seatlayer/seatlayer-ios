@@ -24,6 +24,8 @@ public final class SeatLayerPickerMapView: UIView {
     private var spokenAsOne: SeatLayerPickerMapWords?
     /// What the page is asked to show before its map.
     private(set) var venueSketch: SeatLayerPickerVenueSketch?
+    /// The mode and the colours a page opens in.
+    private(set) var openingTheme: SeatLayerPickerPageTheme?
     /// Whether the app is in front. Read when the system ends the page.
     var applicationIsActive: () -> Bool {
         get { loader.applicationIsActive }
@@ -128,6 +130,14 @@ public final class SeatLayerPickerMapView: UIView {
         chartView.setVenueSketch(sketch)
     }
 
+    /// Has a page loaded from now on open in `theme`. An open one hears of a
+    /// change by `SeatLayerPickerController.setThemeMode(_:mapTheme:)`.
+    func open(in theme: SeatLayerPickerPageTheme) {
+        guard theme != openingTheme else { return }
+        openingTheme = theme
+        chartView.setOpeningTheme(theme)
+    }
+
     /// The system ended the page after it was ready, mostly to free memory.
     /// It is loaded again, at once when the app is in front and otherwise when
     /// it comes back, and asked for the hold handed to checkout. Two pages
@@ -172,6 +182,7 @@ extension SeatLayerPickerMapView: SeatLayerPickerPageHost {
         )
         if controller.initialHoldSpent { chartView.dropInitialHoldFromPageStart() }
         chartView.setVenueSketch(venueSketch)
+        if let openingTheme { chartView.setOpeningTheme(openingTheme) }
         loader = SeatLayerSurfaceLoader(view: chartView, surface: configuration)
         loader.applicationIsActive = left.applicationIsActive
         showPage()

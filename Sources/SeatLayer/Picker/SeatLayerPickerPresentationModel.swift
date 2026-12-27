@@ -334,8 +334,9 @@ public final class SeatLayerPickerPresentationModel: ObservableObject {
         if askedSuite != nil { return .confirmation }
         if sheetDetent == .open { return .cart }
         guard let map = controller.snapshot?.map else { return .close }
-        if !map.isList, map.buyerView != "map" { return .venue }
+        // The card stands over the view it was opened in: 3D, the list or the map.
         if pendingSeat != nil || candidateSeat != nil { return .confirmation }
+        if !map.isList, map.buyerView != "map" { return .venue }
         if map.isList { return map.listSectionId == nil ? .venue : .section }
         // A venue without zones reads as "sections" when all of it is on the screen, and a
         // small one as "seats": there the camera has no step left.

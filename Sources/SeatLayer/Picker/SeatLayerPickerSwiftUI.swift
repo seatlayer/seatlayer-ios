@@ -72,13 +72,14 @@ public struct SeatLayerPickerMap: UIViewRepresentable {
     private let configuration: SeatLayerConfiguration
     private let options: SeatLayerPickerOptions
     private let controller: SeatLayerPickerController
-    private let themeMode: SeatLayerPickerThemeMode?
-    private let mapTheme: SeatLayerPickerMapTheme?
+    private let theme: SeatLayerPickerPageTheme
     private let showVenueWhileLoading: Bool
     /// What the ready-made picker has VoiceOver say of a map it cannot go into.
     var spokenAsOne: SeatLayerPickerMapWords?
     /// What the ready-made picker will cover of the map.
     var venueInsets: SeatLayerPickerVenueInsets?
+    /// Whether the ready-made picker shows the venue in 3D now.
+    var in3D = false
 
     /// The map for a layout of your own.
     ///
@@ -99,8 +100,7 @@ public struct SeatLayerPickerMap: UIViewRepresentable {
         self.configuration = configuration
         self.options = options
         self.controller = controller
-        self.themeMode = themeMode
-        self.mapTheme = mapTheme
+        theme = SeatLayerPickerPageTheme(mode: themeMode, mapTheme: mapTheme)
         self.showVenueWhileLoading = showVenueWhileLoading
     }
 
@@ -112,13 +112,16 @@ public struct SeatLayerPickerMap: UIViewRepresentable {
         )
         context.coordinator.mapView = view
         view.showVenue(venueSketch(in: context.environment))
+        view.open(in: theme)
         // Known before the page is ready, so a page loaded again after a first
         // one that failed has its colours too.
-        controller.themeRequest = (themeMode, mapTheme)
+        controller.themeRequest = (theme.mode, theme.mapTheme)
         Task { @MainActor in
             do {
                 _ = try await view.load()
-                try await controller.setThemeMode(themeMode, mapTheme: mapTheme)
+                // What changed while it loaded. The page leaves out what it has.
+                let now = controller.themeRequest ?? (theme.mode, theme.mapTheme)
+                try await controller.setThemeMode(now.mode, mapTheme: now.mapTheme)
             } catch let error as SeatLayerError {
                 controller.record(error)
             } catch {
@@ -141,12 +144,11 @@ public struct SeatLayerPickerMap: UIViewRepresentable {
                 try? await controller.setPricing(sent)
             }
         }
-        guard context.coordinator.themeMode != themeMode
-                || context.coordinator.mapTheme != mapTheme else { return }
-        context.coordinator.themeMode = themeMode
-        context.coordinator.mapTheme = mapTheme
+        uiView.open(in: theme)
+        guard context.coordinator.theme.hears(of: theme, in3D: in3D) else { return }
+        context.coordinator.theme = theme
         Task { @MainActor in
-            try? await controller.setThemeMode(themeMode, mapTheme: mapTheme)
+            try? await controller.setThemeMode(theme.mode, mapTheme: theme.mapTheme)
         }
     }
 
@@ -162,12 +164,18 @@ public struct SeatLayerPickerMap: UIViewRepresentable {
         return map
     }
 
+    func shown(in3D: Bool) -> SeatLayerPickerMap {
+        var map = self
+        map.in3D = in3D
+        return map
+    }
+
     /// The blocks in the colours the map has now, or nil where nobody asks.
     private func venueSketch(in environment: EnvironmentValues) -> SeatLayerPickerVenueSketch? {
         guard showVenueWhileLoading else { return nil }
         var style = environment.seatLayerPickerStyle
-        if let themeMode, themeMode != .auto { style.mode = themeMode }
-        if let background = mapTheme?.background { style.theme.map.background = background }
+        if let mode = theme.mode, mode != .auto { style.mode = mode }
+        if let background = theme.mapTheme?.background { style.theme.map.background = background }
         let palette = resolveSeatLayerPickerPalette(
             style: style,
             colorScheme: environment.colorScheme,
@@ -186,23 +194,17 @@ public struct SeatLayerPickerMap: UIViewRepresentable {
     }
 
     public func makeCoordinator() -> Coordinator {
-        Coordinator(themeMode: themeMode, mapTheme: mapTheme, pricing: options.pricing?.bridgeValue)
+        Coordinator(theme: theme, pricing: options.pricing?.bridgeValue)
     }
 
     public final class Coordinator {
         fileprivate weak var mapView: SeatLayerPickerMapView?
-        fileprivate var themeMode: SeatLayerPickerThemeMode?
-        fileprivate var mapTheme: SeatLayerPickerMapTheme?
+        fileprivate var theme: SeatLayerPickerPageTheme
         /// The prices the page was last given: at load, then by `setPricing`.
         fileprivate var pricing: JSONValue?
 
-        fileprivate init(
-            themeMode: SeatLayerPickerThemeMode?,
-            mapTheme: SeatLayerPickerMapTheme?,
-            pricing: JSONValue?
-        ) {
-            self.themeMode = themeMode
-            self.mapTheme = mapTheme
+        fileprivate init(theme: SeatLayerPickerPageTheme, pricing: JSONValue?) {
+            self.theme = theme
             self.pricing = pricing
         }
     }

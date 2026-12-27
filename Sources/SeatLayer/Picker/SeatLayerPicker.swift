@@ -682,6 +682,7 @@ private struct SeatLayerPickerReadyLayout: View {
             showVenueWhileLoading: builders[.loading] == nil
         )
         .covered(by: decision.venueInsets)
+        .shown(in3D: controller.snapshot?.map.isVenue3D == true)
         .spoken(asOneElement: controller.mapIsOneElement(voiceOver: voiceOver)
             ? SeatLayerPickerMapWords(
                 strings: style.strings,

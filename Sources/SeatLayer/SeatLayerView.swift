@@ -852,6 +852,11 @@ public final class SeatLayerView: UIView {
     func setVenueSketch(_ sketch: SeatLayerPickerVenueSketch?) {
         bridgeProfile = bridgeProfile.asking(for: sketch)
     }
+
+    /// The mode and the colours the next page opens in.
+    func setOpeningTheme(_ theme: SeatLayerPickerPageTheme) {
+        bridgeProfile = bridgeProfile.opening(in: theme)
+    }
 }
 
 /// native→web over `callAsyncJavaScript`.
